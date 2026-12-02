@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>broke · widget</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <style>
+      body { margin: 0; padding: 32px; font-family: var(--font-ui); background: var(--bg); color: var(--text); }
+      .wall { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+      .home { padding: 28px; border-radius: 36px; display: flex; flex-wrap: wrap; gap: 22px; }
+      .home.dark { background: linear-gradient(160deg, #1d2a4d, #0b0f1c); }
+      .home.light { background: linear-gradient(160deg, #cfd9f2, #eef1f7); }
+      .w { border-radius: 22px; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; }
+      .w.dark { background: #000; color: #f5f5f5; --gain: #6ee38a; --loss: #ff7a70; --muted: #8a8a8a; }
+      .w.light { background: #fff; color: #0b0b0b; --gain: #17803a; --loss: #c8322b; --muted: #6b6b6b; }
+      .small { width: 170px; height: 170px; }
+      .medium { width: 364px; height: 170px; flex-direction: row; gap: 14px; }
+      .brand { font-size: 13px; font-weight: 600; letter-spacing: -0.02em; }
+      .label { font-size: 12px; color: var(--muted); margin-top: auto; }
+      .val { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+      .val small { font-size: 15px; }
+      .chg { font-size: 13px; font-weight: 500; color: var(--gain); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 3px; }
+      .upd { font-size: 11px; color: var(--muted); margin-top: 6px; }
+      .left { display: flex; flex-direction: column; width: 150px; }
+      .spark { flex: 1; display: flex; }
+      .spark svg { width: 100%; height: 100%; }
+      h2 { font-size: 15px; font-weight: 600; margin: 0 0 12px; color: var(--text-2); }
+      p { color: var(--text-2); max-width: 640px; font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <h2>Widget della Home Screen (iPhone e iPad)</h2>
+    <p>Valore totale e variazione della giornata, con l'ora dell'ultimo aggiornamento. Si aggiorna solo con la VPN attiva; altrimenti mostra l'ultimo dato e l'ora in cui è stato scaricato.</p>
+    <div class="wall" id="wall"></div>
+    <script>
+      const up = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 17 17 7M9 7h8v8"/></svg>';
+      // Last session, previous close to now (+0,31%): a smooth bridge with a little noise.
+      const spark = (() => {
+        let seed = 11, w = 0; const n = 60, noise = [];
+        for (let i = 0; i < n; i++) { seed = (seed * 9301 + 49297) % 233280; w += (seed / 233280 - 0.5) * 0.9; noise.push(w); }
+        const pts = noise.map((x, i) => x - noise[n - 1] * (i / (n - 1)) + (i / (n - 1)) * 6);
+        const min = Math.min(...pts, 0), max = Math.max(...pts);
+        const y = (v) => 66 - ((v - min) / (max - min)) * 60;
+        const d = pts.map((p, i) => `${i ? "L" : "M"}${((i / (n - 1)) * 180).toFixed(1)},${y(p).toFixed(1)}`).join("");
+        return `<svg viewBox="0 0 180 74" preserveAspectRatio="none"><line x1="0" x2="180" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)" stroke-dasharray="2 4" stroke-width="1"/><path d="${d}" fill="none" stroke="var(--gain)" stroke-width="2"/></svg>`;
+      })();
+      const small = (t) => `<div class="w small ${t}"><div class="brand">broke</div><div class="label">Totale</div><div class="val">116.049<small>,64 €</small></div><div class="chg">${up}+358,65 € oggi</div><div class="chg">+0,31%</div><div class="upd">Ven 17:35</div></div>`;
+      const medium = (t) => `<div class="w medium ${t}"><div class="left"><div class="brand">broke</div><div class="label">Totale</div><div class="val">116.049<small>,64 €</small></div><div class="chg">${up}+358,65 € · +0,31%</div><div class="upd">Aggiornato ven 17:35</div></div><div class="spark">${spark}</div></div>`;
+      document.getElementById("wall").innerHTML = ["dark", "light"].map((t) => `<div class="home ${t}">${small(t)}${medium(t)}</div>`).join("");
+    </script>
+  </body>
+</html>

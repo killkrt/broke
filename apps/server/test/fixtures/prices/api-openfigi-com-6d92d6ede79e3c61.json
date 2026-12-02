@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://api.openfigi.com/v3/mapping",
+    "body": "[{\"idType\":\"TICKER\",\"idValue\":\"LDO\",\"exchCode\":\"IM\"}]",
+    "headers": {}
+  },
+  "response": {
+    "status": 200,
+    "body": "[{\"data\":[{\"figi\":\"BBG000BVVRJ4\",\"name\":\"LEONARDO SPA\",\"ticker\":\"LDO\",\"exchCode\":\"IM\",\"compositeFIGI\":\"BBG000BVVR77\",\"securityType\":\"Common Stock\",\"marketSector\":\"Equity\",\"shareClassFIGI\":\"BBG001SDD3P0\",\"securityType2\":\"Common Stock\",\"securityDescription\":\"LDO\"}]}]"
+  }
+}

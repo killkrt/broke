@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://api.openfigi.com/v3/mapping",
+    "body": "[{\"idType\":\"ID_ISIN\",\"idValue\":\"IE00B4L5Y983\",\"exchCode\":\"IM\"}]",
+    "headers": {}
+  },
+  "response": {
+    "status": 200,
+    "body": "[{\"data\":[{\"figi\":\"BBG000Q66D39\",\"name\":\"ISHARES CORE MSCI WORLD\",\"ticker\":\"SWDA\",\"exchCode\":\"IM\",\"compositeFIGI\":\"BBG000Q66CY7\",\"securityType\":\"ETP\",\"marketSector\":\"Equity\",\"shareClassFIGI\":\"BBG001T5K109\",\"securityType2\":\"Mutual Fund\",\"securityDescription\":\"SWDA\"}]}]"
+  }
+}

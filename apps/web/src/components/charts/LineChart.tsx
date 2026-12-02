@@ -1,0 +1,146 @@
+import { useId } from "react";
+import { ChartFrame, Grid, type Tip } from "./ChartFrame.tsx";
+import { type Box, niceTicks, paddedRange, runs, spread } from "./scale.ts";
+
+export interface LinePoint {
+  readonly y: number;
+  readonly dashed?: boolean;
+  readonly axis: string;
+  readonly tip: Tip;
+}
+
+/** A line over evenly spaced points, with a dotted baseline (design.md "Charts"). */
+export function LineChart(props: {
+  label: string;
+  points: readonly LinePoint[];
+  base: number | null;
+  /** A second line to compare with, one value per point; null where it has none. */
+  compare?: readonly (number | null)[] | null;
+  formatTick: (value: number, step: number) => string;
+}) {
+  const id = useId();
+  const { points, base } = props;
+  const compare = props.compare ?? null;
+  const n = points.length;
+  const xOf = (i: number, box: Box) =>
+    n <= 1 ? box.width - box.right : box.left + (i / (n - 1)) * (box.width - box.left - box.right);
+  const indexAt = (x: number, box: Box) =>
+    Math.round(((x - box.left) / (box.width - box.left - box.right)) * (n - 1));
+
+  return (
+    <ChartFrame
+      label={props.label}
+      count={n}
+      xOf={xOf}
+      indexAt={indexAt}
+      tip={(i) => (points[i] as LinePoint).tip}
+    >
+      {(box, active) => {
+        const [min, max] = paddedRange([
+          ...points.map((p) => p.y),
+          ...(base === null ? [] : [base]),
+          ...(compare ?? []).filter((v) => v !== null),
+        ]);
+        const bottom = box.height - box.bottom;
+        const y = (v: number) => box.top + (1 - (v - min) / (max - min)) * (bottom - box.top);
+        const path = (from: number, to: number) => {
+          let d = "";
+          for (let i = from; i <= to; i++) {
+            const p = points[i] as LinePoint;
+            d += `${i === from ? "M" : "L"}${xOf(i, box).toFixed(1)},${y(p.y).toFixed(1)}`;
+          }
+          return d;
+        };
+        let comparePath = "";
+        for (const [i, v] of (compare ?? []).entries()) {
+          if (v === null || i >= n) continue;
+          comparePath += `${comparePath === "" ? "M" : "L"}${xOf(i, box).toFixed(1)},${y(v).toFixed(1)}`;
+        }
+        const ticks = niceTicks(min, max);
+        const labels = spread(n, box.width < 480 ? 3 : 5);
+        const shown = points[active ?? n - 1];
+        const shownX = xOf(active ?? n - 1, box);
+        return (
+          <>
+            <defs>
+              <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stopColor="var(--chart-fill-top)" />
+                <stop offset="1" stopColor="var(--chart-fill-top)" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <Grid
+              box={box}
+              ticks={ticks.values}
+              y={y}
+              format={(v) => props.formatTick(v, ticks.step)}
+            />
+            {base !== null && (
+              <line
+                x1={box.left}
+                x2={box.width - box.right}
+                y1={y(base)}
+                y2={y(base)}
+                stroke="var(--text-3)"
+                strokeDasharray="2 4"
+              />
+            )}
+            {n > 1 && (
+              <path
+                d={`${path(0, n - 1)}L${xOf(n - 1, box)},${bottom}L${box.left},${bottom}Z`}
+                fill={`url(#${id})`}
+              />
+            )}
+            {runs(points.map((p) => p.dashed === true)).map((r) => (
+              <path
+                key={r.from}
+                className={r.flag ? "line-stale" : undefined}
+                d={path(r.from, r.to)}
+                fill="none"
+                stroke="var(--chart-line)"
+                strokeWidth="2"
+                strokeLinejoin="round"
+                strokeDasharray={r.flag ? "5 4" : undefined}
+              />
+            ))}
+            {comparePath !== "" && (
+              <path
+                className="line-compare"
+                d={comparePath}
+                fill="none"
+                stroke="var(--bench)"
+                strokeWidth="1.6"
+                strokeLinejoin="round"
+                strokeDasharray="5 4"
+              />
+            )}
+            {labels.map((i) => (
+              <text
+                key={i}
+                x={xOf(i, box)}
+                y={box.height - 6}
+                fontSize="11"
+                fill="var(--text-3)"
+                textAnchor={i === 0 && n > 1 ? "start" : i === n - 1 ? "end" : "middle"}
+              >
+                {(points[i] as LinePoint).axis}
+              </text>
+            ))}
+            {active !== null && (
+              <line x1={shownX} x2={shownX} y1={box.top} y2={bottom} stroke="var(--text-3)" />
+            )}
+            {shown && (
+              <circle
+                cx={shownX}
+                cy={y(shown.y)}
+                r="4.5"
+                fill="var(--chart-line)"
+                stroke="var(--surface)"
+                strokeWidth="2"
+              />
+            )}
+          </>
+        );
+      }}
+    </ChartFrame>
+  );
+}

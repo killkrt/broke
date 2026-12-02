@@ -1,0 +1,119 @@
+import type { AssetMovement, Trade } from "../src/position.ts";
+import type { SeriesPosition } from "../src/series.ts";
+
+/** Inputs of domain.md Examples E, I and J. */
+const trade = (
+  type: "buy" | "sell",
+  date: string,
+  quantity: string,
+  price: string,
+  extra: Partial<Trade> = {},
+): Trade => ({
+  id: `${type}-${date}`,
+  type,
+  date,
+  quantity,
+  price,
+  fees: "0",
+  fxRate: "1",
+  ...extra,
+});
+
+const asPrices = (movements: readonly AssetMovement[]) =>
+  movements.flatMap((m) => ("price" in m ? [{ date: m.date, price: m.price }] : []));
+const asRates = (movements: readonly AssetMovement[]) =>
+  movements.flatMap((m) => ("price" in m ? [{ date: m.date, rate: m.fxRate }] : []));
+
+function position(
+  p: Pick<SeriesPosition, "type" | "movements" | "prices"> & Partial<SeriesPosition>,
+): SeriesPosition {
+  return {
+    restatable: true,
+    rates: null,
+    tradePrices: asPrices(p.movements),
+    tradeRates: asRates(p.movements),
+    ...p,
+  };
+}
+
+const prices = (...list: [string, string][]) => list.map(([date, price]) => ({ date, price }));
+
+export const exampleE = [
+  position({
+    type: "etf",
+    movements: [
+      trade("buy", "2025-01-06", "10", "100"),
+      trade("buy", "2025-01-08", "10", "110"),
+      trade("sell", "2025-01-09", "5", "105"),
+    ],
+    prices: prices(
+      ["2025-01-06", "100"],
+      ["2025-01-07", "110"],
+      ["2025-01-08", "99"],
+      ["2025-01-09", "105"],
+    ),
+  }),
+];
+
+export const exampleI = [
+  position({
+    type: "stock",
+    movements: [
+      trade("buy", "2025-06-02", "10", "100", { fxRate: "1.11", fees: "3" }),
+      { id: "split", type: "split", date: "2025-06-06", splitNew: "4", splitOld: "1" },
+      {
+        id: "dividend",
+        type: "dividend",
+        date: "2025-06-09",
+        grossAmount: "12",
+        taxWithheld: "3",
+        fxRate: "1.07",
+      },
+      trade("sell", "2025-06-10", "20", "28", { fxRate: "1.05", fees: "3" }),
+      trade("sell", "2025-06-11", "20", "27.5", { fxRate: "1.05", fees: "3" }),
+    ],
+    prices: prices(
+      ["2025-06-03", "25"],
+      ["2025-06-04", "26"],
+      ["2025-06-05", "25.5"],
+      ["2025-06-06", "27"],
+      ["2025-06-09", "26.5"],
+      ["2025-06-10", "28"],
+    ),
+    rates: [
+      { date: "2025-06-02", rate: "1.1" },
+      { date: "2025-06-03", rate: "1.12" },
+      { date: "2025-06-05", rate: "1.08" },
+      { date: "2025-06-10", rate: "1.05" },
+    ],
+  }),
+  position({
+    type: "bond",
+    movements: [
+      trade("buy", "2025-06-04", "5000", "99", { fees: "2", accruedInterest: "15" }),
+      trade("sell", "2025-06-11", "5000", "100", { fees: "2", accruedInterest: "20" }),
+      {
+        id: "coupon",
+        type: "coupon",
+        date: "2025-06-13",
+        grossAmount: "50",
+        taxWithheld: "6.25",
+        fxRate: "1",
+      },
+    ],
+    prices: prices(["2025-06-04", "99.2"], ["2025-06-06", "99.5"]),
+  }),
+];
+
+export const exampleJ = [
+  position({
+    type: "etf",
+    movements: [
+      trade("buy", "2025-06-02", "10", "50"),
+      trade("buy", "2025-06-03", "5", "51", { fees: "1" }),
+      { id: "split", type: "split", date: "2025-06-06", splitNew: "2", splitOld: "1" },
+    ],
+    prices: prices(["2025-06-04", "52"], ["2025-06-10", "27"]),
+    restatable: false,
+  }),
+];

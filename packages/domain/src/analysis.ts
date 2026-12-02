@@ -1,0 +1,335 @@
+import type { Decimal } from "decimal.js";
+import { couponAmount, couponDates } from "./bond.ts";
+import { type Area, areaOf } from "./countries.ts";
+import { monthsBefore } from "./days.ts";
+import { type DecimalString, dec, toDecimalString } from "./decimal.ts";
+import {
+  type AssetMovement,
+  type AssetType,
+  computePosition,
+  type Income,
+  isIncome,
+  processingOrder,
+} from "./position.ts";
+import type { DatedPrice, DatedRate } from "./series.ts";
+
+/**
+ * Calculation engine, part 3: allocation, benchmark, calendar and latent tax (docs/domain.md,
+ * "Analysis views" and "Latent tax estimate"). No I/O.
+ */
+
+const ZERO = dec("0");
+const ONE = dec("1");
+const HUNDRED = dec("100");
+
+export type TaxClass = "standard" | "government";
+
+const TAX_RATE: Readonly<Record<TaxClass, Decimal>> = {
+  standard: dec("0.26"),
+  government: dec("0.125"),
+};
+
+// --- Allocation ---
+
+export interface Holding {
+  /** Identifies the security: the same one in two portfolios is one group. */
+  readonly key: string;
+  readonly type: AssetType;
+  readonly currency: string;
+  /** EUR. */
+  readonly value: DecimalString;
+  /** Country weights in percent of the value; null or empty when nothing is known. */
+  readonly countries:
+    | readonly { readonly country: string; readonly percent: DecimalString }[]
+    | null;
+}
+
+export interface Share<K extends string = string> {
+  readonly key: K;
+  readonly value: DecimalString;
+  /** Fraction of the total. */
+  readonly share: DecimalString;
+}
+
+export interface AreaShare extends Share<Area> {
+  readonly countries: readonly Share[];
+}
+
+export interface Allocation {
+  readonly total: DecimalString;
+  readonly type: readonly Share<AssetType>[];
+  readonly currency: readonly Share[];
+  readonly security: readonly Share[];
+  readonly area: readonly AreaShare[];
+}
+
+function add(into: Map<string, Decimal>, key: string, value: Decimal): void {
+  into.set(key, (into.get(key) ?? ZERO).plus(value));
+}
+
+function shares<K extends string>(
+  groups: ReadonlyMap<string, Decimal>,
+  total: Decimal,
+): Share<K>[] {
+  return [...groups]
+    .filter(([, v]) => !v.isZero())
+    .sort((a, b) => b[1].comparedTo(a[1]) || a[0].localeCompare(b[0]))
+    .map(([key, v]) => ({
+      key: key as K,
+      value: toDecimalString(v),
+      share: toDecimalString(v.div(total)),
+    }));
+}
+
+export function allocation(holdings: readonly Holding[]): Allocation {
+  const type = new Map<string, Decimal>();
+  const currency = new Map<string, Decimal>();
+  const security = new Map<string, Decimal>();
+  const area = new Map<string, Decimal>();
+  const countries = new Map<string, Map<string, Decimal>>();
+  let total = ZERO;
+  for (const h of holdings) {
+    const value = dec(h.value);
+    if (value.isZero()) continue;
+    total = total.plus(value);
+    add(type, h.type, value);
+    add(currency, h.currency, value);
+    add(security, h.key, value);
+    const weights = (h.countries ?? [])
+      .map((c) => ({ country: c.country, percent: dec(c.percent) }))
+      .filter((c) => c.percent.greaterThan(ZERO));
+    if (weights.length === 0 || h.type === "etc_etn") {
+      add(area, "unassigned", value);
+      continue;
+    }
+    const sum = weights.reduce((s, w) => s.plus(w.percent), ZERO);
+    const base = sum.greaterThan(HUNDRED) ? sum : HUNDRED;
+    let rest = value;
+    for (const w of weights) {
+      const part = value.times(w.percent).div(base);
+      const key = areaOf(w.country);
+      rest = rest.minus(part);
+      add(area, key, part);
+      if (key === "other") continue;
+      const list = countries.get(key) ?? new Map<string, Decimal>();
+      countries.set(key, list);
+      add(list, w.country, part);
+    }
+    // 50-digit divisions may leave a residue far below any displayed figure.
+    if (sum.lessThan(HUNDRED)) add(area, "other", rest);
+  }
+  return {
+    total: toDecimalString(total),
+    type: shares<AssetType>(type, total),
+    currency: shares(currency, total),
+    security: shares(security, total),
+    area: shares<Area>(area, total).map((a) => ({
+      ...a,
+      countries: shares(countries.get(a.key) ?? new Map(), total),
+    })),
+  };
+}
+
+// --- Latent tax ---
+
+/** Estimate on one position's unrealised gain (EUR); 0 at a loss. */
+export function latentTax(gain: DecimalString, taxClass: TaxClass): DecimalString {
+  const g = dec(gain);
+  return toDecimalString(g.greaterThan(ZERO) ? g.times(TAX_RATE[taxClass]) : ZERO);
+}
+
+// --- Calendar ---
+
+/** The same day `months` later; the last day of the month when it does not exist there. */
+export function monthsAfter(date: string, months: number): string {
+  return monthsBefore(date, -months);
+}
+
+export interface CalendarPosition {
+  readonly type: AssetType;
+  readonly taxClass: TaxClass;
+  /** Movements of the asset in one portfolio. */
+  readonly movements: readonly AssetMovement[];
+  readonly bond: {
+    readonly maturity: string;
+    /** Annual, percent. */
+    readonly rate: DecimalString;
+    readonly frequency: number;
+  } | null;
+  /** Today's rate of the asset currency. */
+  readonly fxRate: DecimalString;
+  /** Today's rate of the currency a dividend was recorded in. */
+  readonly rateOf: (dividend: Income) => DecimalString;
+}
+
+export type CalendarKind = "coupon" | "redemption" | "dividend";
+
+export interface CalendarEvent {
+  readonly date: string;
+  readonly kind: CalendarKind;
+  /** EUR, at today's rate. */
+  readonly gross: DecimalString;
+  readonly withheld: DecimalString;
+  readonly net: DecimalString;
+  readonly estimate: boolean;
+}
+
+/** Coupons and expected dividends of the next year, and the redemption whatever its date. */
+export function calendarEvents(position: CalendarPosition, today: string): CalendarEvent[] {
+  const ordered = processingOrder(position.movements);
+  const { steps, state } = computePosition(position.type, ordered);
+  const held = dec(state.quantity);
+  if (held.isZero()) return [];
+  const until = monthsAfter(today, 12);
+  const out: CalendarEvent[] = [];
+  const push = (
+    date: string,
+    kind: CalendarKind,
+    gross: Decimal,
+    withheld: Decimal,
+    rate: DecimalString,
+  ) => {
+    const x = dec(rate);
+    out.push({
+      date,
+      kind,
+      gross: toDecimalString(gross.div(x)),
+      withheld: toDecimalString(withheld.div(x)),
+      net: toDecimalString(gross.minus(withheld).div(x)),
+      estimate: kind === "dividend",
+    });
+  };
+
+  if (position.bond) {
+    const { maturity, rate, frequency } = position.bond;
+    if (!dec(rate).isZero()) {
+      const recorded = new Set(ordered.flatMap((m) => (m.type === "coupon" ? [m.date] : [])));
+      for (const date of couponDates(maturity, frequency, today, until)) {
+        if (recorded.has(date)) continue;
+        const gross = dec(couponAmount(state.quantity, rate, frequency));
+        push(date, "coupon", gross, gross.times(TAX_RATE[position.taxClass]), position.fxRate);
+      }
+    }
+    if (maturity >= today) push(maturity, "redemption", held, ZERO, position.fxRate);
+  }
+
+  for (const m of ordered) {
+    if (m.type !== "dividend" || m.date > today) continue;
+    const date = monthsAfter(m.date, 12);
+    if (date <= today) continue;
+    // Quantity at the end of the day before, in today's units.
+    let before = ZERO;
+    for (const [i, s] of ordered.entries()) {
+      if (s.date < m.date) before = dec(steps[i]?.quantity ?? "0");
+      else if (s.type === "split") before = before.times(dec(s.splitNew)).div(dec(s.splitOld));
+    }
+    if (before.isZero()) continue;
+    const scale = held.div(before);
+    push(
+      date,
+      "dividend",
+      dec(m.grossAmount).times(scale),
+      dec(m.taxWithheld).times(scale),
+      position.rateOf(m),
+    );
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export interface YearIncome {
+  readonly year: number;
+  /** Net of withholding, EUR, like every amount here. */
+  readonly dividends: DecimalString;
+  readonly coupons: DecimalString;
+  /** Accrued interest received on sells minus paid on buys. */
+  readonly accrued: DecimalString;
+  readonly total: DecimalString;
+}
+
+/** Income received per calendar year, from the first movement's year to `lastYear`. */
+export function incomeByYear(movements: readonly AssetMovement[], lastYear: number): YearIncome[] {
+  let first = lastYear;
+  const sums = new Map<number, { dividend: Decimal; coupon: Decimal; accrued: Decimal }>();
+  for (const m of movements) {
+    const year = Number(m.date.slice(0, 4));
+    if (year < first) first = year;
+    const s = sums.get(year) ?? { dividend: ZERO, coupon: ZERO, accrued: ZERO };
+    sums.set(year, s);
+    if (isIncome(m)) {
+      s[m.type] = s[m.type].plus(dec(m.grossAmount).minus(dec(m.taxWithheld)).div(dec(m.fxRate)));
+    } else if (m.type !== "split" && m.accruedInterest) {
+      const a = dec(m.accruedInterest).div(dec(m.fxRate));
+      s.accrued = m.type === "buy" ? s.accrued.minus(a) : s.accrued.plus(a);
+    }
+  }
+  const out: YearIncome[] = [];
+  for (let year = first; year <= lastYear; year++) {
+    const s = sums.get(year) ?? { dividend: ZERO, coupon: ZERO, accrued: ZERO };
+    out.push({
+      year,
+      dividends: toDecimalString(s.dividend),
+      coupons: toDecimalString(s.coupon),
+      accrued: toDecimalString(s.accrued),
+      total: toDecimalString(s.dividend.plus(s.coupon).plus(s.accrued)),
+    });
+  }
+  return out;
+}
+
+// --- Benchmark ---
+
+export interface BenchmarkInput {
+  /** Known prices, oldest first, one per date. */
+  readonly prices: readonly DatedPrice[];
+  /** ECB rates of its currency, oldest first; null when it is EUR. */
+  readonly rates: readonly DatedRate[] | null;
+}
+
+export interface BenchmarkSeries {
+  /** The day the line starts from 0: the horizon's start, or the first price known after it. */
+  readonly since: string;
+  /** Price in EUR on `since`. */
+  readonly basePrice: DecimalString;
+  /** One per date asked for; null before `since`. */
+  readonly values: readonly (DecimalString | null)[];
+}
+
+/** Last known value on or before each day; dates ascending. */
+function lookup<T extends { date: string }>(points: readonly T[]) {
+  let i = -1;
+  return (date: string): T | null => {
+    while (i + 1 < points.length && (points[i + 1] as T).date <= date) i++;
+    return points[i] ?? null;
+  };
+}
+
+/**
+ * Return from `start` on each of `dates` (ascending, from `start` on); null when no price is known
+ * by the last of them.
+ */
+export function benchmarkSeries(
+  input: BenchmarkInput,
+  start: string,
+  dates: readonly string[],
+): BenchmarkSeries | null {
+  const last = dates.at(-1) ?? start;
+  const firstPrice = input.prices[0]?.date;
+  if (firstPrice === undefined || firstPrice > last) return null;
+  // Without a rate it cannot be compared in euro.
+  if (input.rates?.length === 0) return null;
+  const since = firstPrice > start ? firstPrice : start;
+  const price = lookup(input.prices);
+  const rate = lookup(input.rates ?? []);
+  const inEur = (date: string): Decimal => {
+    const p = dec((price(date) as DatedPrice).price);
+    if (input.rates === null) return p;
+    return p.div(dec((rate(date) ?? input.rates[0])?.rate ?? "1"));
+  };
+  const base = inEur(since);
+  if (base.isZero()) return null;
+  return {
+    since,
+    basePrice: toDecimalString(base),
+    values: dates.map((d) => (d < since ? null : toDecimalString(inEur(d).div(base).minus(ONE)))),
+  };
+}

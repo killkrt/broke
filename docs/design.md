@@ -1,0 +1,114 @@
+# broke — Design
+
+**State: approved by the user at the M0 review (2026-11-29).** Derived from the user's reference on 2026-11-29 (base style: getquin; both themes, following the system). The mockups in [design/mockups/](design/mockups/) illustrate it; open `design/mockups/index.html` in a browser.
+
+## How this document is produced
+
+1. The user puts reference material in [design/reference/](design/reference/): screenshots, names of apps or sites they like, notes on what they like about each.
+2. M0-T4 derives the visual language below from it and builds navigable HTML mockups of the key screens in `docs/design/mockups/`, at desktop, iPhone and iPad sizes.
+3. The user approves or corrects the mockups. After approval this document is the reference for the web app, in the browser and installed on iPhone and iPad (D27); the mockups stay as illustration.
+
+If the reference is ambiguous or contradicts the concept, ask the user rather than guess.
+
+## Fixed by the concept
+
+- Simple to use; modern and pleasant look.
+- Italian interface; numbers as `1.234,56 €`, Italian dates.
+- Three form factors: desktop browser, iPhone, iPad. Same visual language, navigation adapted to each.
+- The headline of every portfolio screen is current value and invested capital, then the charts.
+- Prices are delayed; the time of the last update is always visible.
+- The latent tax figure is an estimate and must look like one.
+
+## Screen inventory
+
+Derived from the concept. Mockups cover the ones marked ★.
+
+| Screen | Browser | Installed on iPhone / iPad | Notes |
+| --- | --- | --- | --- |
+| Login | yes | yes | |
+| Portfolio ★ | yes | yes | value, invested capital, value chart, return charts, positions |
+| Total ★ | yes | yes | same layout on the sum of all portfolios |
+| Position detail | yes | yes | one security: movements, cost basis, gain/loss |
+| Transactions list ★ | yes | yes | filter by broker label, multi-select to move |
+| Transaction form ★ | yes | yes | variants: buy/sell, dividend/coupon, split, tax, bond |
+| Allocation | yes | yes | by type, currency, security, geography if available |
+| Benchmark | yes | yes | overlay on the TWR chart |
+| Calendar | yes | yes | upcoming receipts, maturities, total per year |
+| Tax register | yes | yes | per year and kind, withholdings included; "Tasse" in the sidebar, also from "Tasse pagate" (confirmed by the user on 2026-11-29) |
+| Import wizard (CSV, Directa PDF) | yes | not hidden | four steps; designed for a computer |
+| Settings and export | yes | not hidden | backup and user administration designed for a computer |
+
+## Visual language
+
+Base: getquin (chosen by the user). Calm, near-monochrome surfaces; colour is reserved for gain, loss, charts and estimates. Large numbers carry the page.
+
+### Colour
+
+Tokens are defined once in [design/mockups/tokens.css](design/mockups/tokens.css), with the same names in the web app (CSS custom properties).
+
+| Token | Dark | Light | Use |
+| --- | --- | --- | --- |
+| `bg` | `#000000` | `#f3f3f0` | page |
+| `surface` | `#131313` | `#ffffff` | cards |
+| `surface-2` | `#1f1f1f` | `#ececea` | selected pills, inputs, inner cards |
+| `surface-3` | `#2a2a2a` | `#e0e0dd` | tooltips, floating action bar |
+| `border` | `#262626` | `#e3e3df` | dividers, outlined controls |
+| `text` / `text-2` / `text-3` | `#f5f5f5` / `#a6a6a6` / `#858585` | `#0b0b0b` / `#5b5b5b` / `#6b6b6b` | primary, secondary, tertiary text |
+| `gain` | `#6ee38a` | `#17803a` | positive amounts, value line |
+| `loss` | `#ff7a70` | `#c8322b` | negative amounts |
+| `primary` / `on-primary` | white / black | black / white | the one primary button per view |
+| `estimate` | `#e8c46b` | `#9a6b00` | anything that is an estimate |
+| `bench` | `#8aa8ff` | `#2e45d6` | benchmark line, focus ring |
+| `series-1…6` | blues → teal → grey | same, darker | allocation and other categorical charts |
+
+- The theme follows the system (`prefers-color-scheme`). No in-app switch in v1.
+- Gain and loss never rely on colour alone: every signed amount has a `+` or `−` sign and an arrow (↗ / ↘).
+- Text, gain and loss colours pass WCAG AA (4.5:1) on their page and card backgrounds in both themes.
+
+### Typography
+
+- System font: SF Pro on Apple platforms, Segoe UI on Windows, Inter or Roboto as fallback. No downloaded fonts.
+- Every amount, price, quantity and percentage uses tabular figures.
+- Scale: display 48 (34 on iPhone) for the headline value, with the decimals at half size; title 28; card heading 19; body 15; small 13; caption 12. Weights 400, 500 for numbers, 600 for headings.
+
+### Shape and spacing
+
+- 4 px grid: 4, 8, 12, 16, 24, 32, 48.
+- Radius: cards 20, controls 12, pills fully rounded. No shadows on cards; separation comes from the surface colour. Only floating elements (action bar, add button) have a shadow.
+
+### Components
+
+- **Card**: `surface`, radius 20, padding 24 (16 on iPhone), heading row with optional chevron to the full view.
+- **Segmented control**: text buttons, the selected one on `surface-2`. Used for horizons, chart type and allocation grouping.
+- **Portfolio tabs**: "Totale" plus one tab per portfolio, under the page title, as in getquin.
+- **Positions table**: two-line cells (amount above, unit value below). Columns: security (logo, name, ticker, quantity chip), cost and average price, value and price, gain/loss in euro and percent. Bonds show nominal and prices as % of nominal. On iPhone the cost column is dropped and gain/loss moves under the value.
+- **Estimate**: dashed border in `estimate`, an "≈" before the amount and a "STIMA" tag. Used for latent tax and expected dividends.
+- **Last update**: a small dot and "Aggiornato ven 27 nov, 17:35 · ritardo ~15 min" near the headline, always visible.
+- **Explanation**: an (i) button after the name of every headline figure opens a short text (press, not hover, so it works on touch); one open at a time (user's review of M5, 2026-11-30).
+- **Forms**: label above, filled input on `surface-2`, unit inside the field on the right, hint below. A live summary at the bottom shows the totals in euro before saving.
+- **Multi-select**: checkboxes on rows; when at least one is selected a floating action bar shows the count and "Sposta in…", "Elimina", cancel.
+- **Without a connection** (installed app): a notice at the top of every page says the server is not reachable, when the data on screen were downloaded and that they are read-only, with "Riprova"; everything that changes data is disabled, dialogs can still be closed, a half-filled form is kept. A new version of the app is announced by the same kind of notice, with "Aggiorna".
+- **Empty and error states**: one sentence and one action inside the card that would hold the data (for example "Nessun movimento. Aggiungi il primo acquisto." with the button). Errors keep the last data visible with the time it refers to. Not mocked; built with each screen.
+
+## Charts
+
+- **Value**: line with a soft gradient fill in `gain`; dotted baseline at the horizon's starting value; current point marked; y axis on the right.
+- **Return (TWR)**: percentage line from 0% at the horizon start; benchmark as a dashed `bench` line with a legend; picking the benchmark is the button at the top right of the chart (each portfolio and the Total have their own; picking one switches to this chart).
+- **Change per period**: bars in `gain` / `loss` around zero; days up to a month, weeks up to about four months, months beyond.
+- **Allocation**: ring with gaps between segments, total in the middle, a list with amount and percent next to it; grouping by type, currency, security, area (countries under each area on the page). More than six groups: the sixth colour stands for all the others.
+- **Horizons**: `1G`, `1S`, `1M`, `YTD`, `1A`, `Max`, and a calendar button for a custom range. `1G` shows the last session minute by minute against the previous close (dotted line).
+- **Income figure**: "Cedole e dividendi" shows the current year with the total since the start beside it (confirmed by the user on 2026-11-29).
+- **Hover and touch**: a vertical crosshair snaps to the nearest point; the tooltip shows the value (and the benchmark) and the date. On touch, press and drag.
+- **Numbers**: Italian formats everywhere (`1.234,56 €`, `+3,32%`); axis labels abbreviated (`120k`) only on value axes.
+- **Missing prices**: the line carries the last known price forward; a gap longer than five trading days is drawn dashed, and the tooltip says "prezzo non aggiornato dal …". On a portfolio, a day is dashed when positions with a price that old make up more than half of its value.
+
+## Navigation
+
+- **Web (desktop)**: left sidebar with Totale; Portafogli and the list of portfolios; Movimenti; Allocazione; Calendario; Importa; Impostazioni at the bottom. Top bar with page title, search by ISIN/ticker/name, refresh prices, and the primary "Movimento" button. Portfolio switching also through the tabs under the title.
+- **iPad**: the same structure, with the sidebar. In portrait the side cards move under the main column and secondary table columns (movement details, portfolio, broker) fold into the row.
+- **iPhone**: tab bar with Portafogli (Totale and portfolio tabs), Movimenti, Analisi (allocation, calendar, benchmark), Impostazioni; a floating "+" button for a new movement. Cards stack in one column: headline, chart, portfolios, positions, allocation, calendar, tax estimate.
+- **Installed app** (iPhone and iPad): a round back button before the title on pages reached from another one; nothing under the notch, the clock or the home indicator; touch targets of at least 44 px; files go through the system share sheet.
+
+## Mockups
+
+[design/mockups/index.html](design/mockups/index.html) shows every screen side by side at desktop (1440×960), iPad landscape (1180×820), iPad portrait (820×1180) and iPhone (390×844), in dark and light. Screens: Totale, Portafoglio, Movimenti (with two rows selected), Nuovo movimento (ETF, BTP, USD variants and every movement type), Widget (dropped by D27). The data is illustrative; its numbers are internally consistent (value, deposits, TWR and change per period follow [domain.md](domain.md)) but not computed by the real engine.

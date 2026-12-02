@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+import {
+  formatBondPrice,
+  formatEuro,
+  formatSignedEuro,
+  formatSignedPercent,
+  parseUserDecimal,
+  splitEuro,
+} from "../src/format.ts";
+
+const n = (s: string) => s.replace(/\s/g, " ");
+
+describe("formatEuro", () => {
+  it("uses Italian grouping and decimal separator", () => {
+    expect(n(formatEuro("1234.56"))).toBe("1.234,56 €");
+  });
+
+  it("does not lose digits on large values", () => {
+    expect(n(formatEuro("12345678901234.56"))).toBe("12.345.678.901.234,56 €");
+  });
+
+  it("never shows a negative zero", () => {
+    expect(n(formatEuro("-0.004"))).toBe("0,00 €");
+  });
+
+  it("rounds half away from zero", () => {
+    expect(n(formatEuro("8.125"))).toBe("8,13 €");
+    expect(n(formatEuro("-8.125"))).toBe("-8,13 €");
+  });
+});
+
+describe("signed amounts", () => {
+  it("always show a sign, with a real minus", () => {
+    expect(n(formatSignedEuro("189"))).toBe("+189,00 €");
+    expect(n(formatSignedEuro("-80.625"))).toBe("−80,63 €");
+    expect(n(formatSignedEuro("0.001"))).toBe("0,00 €");
+    expect(formatSignedPercent("0.2019230769")).toBe("+20,19%");
+    expect(formatSignedPercent("-0.0053066765")).toBe("−0,53%");
+  });
+
+  it("splits the headline value", () => {
+    const { int, rest } = splitEuro("1125");
+    expect(n(int + rest)).toBe("1.125,00 €");
+    expect(n(rest)).toBe(",00 €");
+  });
+
+  it("formats bond prices as a percentage of nominal", () => {
+    expect(formatBondPrice("98.5")).toBe("98,50%");
+  });
+});
+
+describe("parseUserDecimal", () => {
+  it("reads Italian input and decimal points", () => {
+    expect(parseUserDecimal("1.234,56")).toBe("1234.56");
+    expect(parseUserDecimal("126,9")).toBe("126.9");
+    expect(parseUserDecimal("126.9")).toBe("126.9");
+    expect(parseUserDecimal("0.125")).toBe("0.125");
+    expect(parseUserDecimal(" 5 ")).toBe("5");
+  });
+
+  it("a lone dot is a decimal point in prices (MOT quotes have 3 decimals)", () => {
+    expect(parseUserDecimal("100.413")).toBe("100.413");
+    expect(parseUserDecimal("52.180")).toBe("52.18");
+  });
+
+  it("in quantities a dot before three digits groups thousands", () => {
+    expect(parseUserDecimal("10.000", { thousandsDot: true })).toBe("10000");
+    expect(parseUserDecimal("0.125", { thousandsDot: true })).toBe("0.125");
+    expect(parseUserDecimal("10.000.000")).toBe("10000000");
+  });
+
+  it("rejects what it cannot read without guessing", () => {
+    expect(parseUserDecimal("1,234.56")).toBeNull();
+    expect(parseUserDecimal("1,2,3")).toBeNull();
+    expect(parseUserDecimal("abc")).toBeNull();
+    expect(parseUserDecimal("")).toBeNull();
+  });
+});

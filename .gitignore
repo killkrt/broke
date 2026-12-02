@@ -1,0 +1,12 @@
+node_modules/
+dist/
+data/
+*.tsbuildinfo
+.DS_Store
+apps/web/src/api/schema.ts
+
+# Real user data (broker exports). Never committed.
+private/
+
+# Where the image goes (the user's registry)
+deploy/release.env

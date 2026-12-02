@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://charts.borsaitaliana.it/charts/services/ChartWService.asmx/GetPricesWithVolume",
+    "body": "{\"request\":{\"SampleTime\":\"1d\",\"TimeFrame\":\"1m\",\"RequestedDataSetType\":\"ohlc\",\"ChartPriceType\":\"price\",\"Key\":\"US78378X1072.MOT\",\"OffSet\":0,\"FromDate\":null,\"ToDate\":null,\"UseDelay\":true,\"KeyType\":\"Topic\",\"KeyType2\":\"Topic\",\"Language\":\"it-IT\"}}",
+    "headers": {}
+  },
+  "response": {
+    "status": 200,
+    "body": "{\"d\":[]}"
+  }
+}

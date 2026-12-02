@@ -1,0 +1,176 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { countryCode, countryService } from "../src/prices/countries.ts";
+import { fixtureHttp } from "../src/prices/http.ts";
+import { FIXTURES, setup, type TestContext, userAgent } from "./helpers.ts";
+import { clients, RECORDED_AT, scenarios } from "./price-scenarios.ts";
+
+describe("country data (recorded fixtures)", () => {
+  const c = clients(fixtureHttp(FIXTURES));
+
+  it("reads a fund's breakdown, a company's and an issuer's country", async () => {
+    const swda = await scenarios.countriesSwda(c);
+    expect(swda?.asOf).toBe("2026-10-30");
+    expect(swda?.weights[0]).toEqual({ country: "US", percent: "70.23" });
+    // Cash is listed among the countries: it is kept apart, as other.
+    expect(swda?.weights.find((w) => w.country === "ZZ")).toBeDefined();
+    expect(await scenarios.countryStock(c)).toEqual({
+      asOf: null,
+      weights: [{ country: "IT", percent: "100" }],
+    });
+    expect((await scenarios.countryBond(c))?.weights[0]?.country).toBe("RO");
+    expect(await scenarios.countryUnknown(c)).toBeNull();
+    expect(await c.countries("etc_etn", "IE00B579F325")).toBeNull();
+  });
+
+  it("maps German names, never guessing", () => {
+    expect(["USA", "Großbritannien", "Südkorea", "Kayman Inseln"].map(countryCode)).toEqual([
+      "US",
+      "GB",
+      "KR",
+      "KY",
+    ]);
+    expect(countryCode("Barmittel")).toBe("ZZ");
+    expect(countryCode("Euroland")).toBe("ZZ");
+  });
+});
+
+describe("allocation", () => {
+  let ctx: TestContext;
+  let anna: Awaited<ReturnType<typeof userAgent>>;
+  let bruno: Awaited<ReturnType<typeof userAgent>>;
+  let portfolio: number;
+  let swda: number;
+
+  const asset = async (type: "etf" | "stock" | "etc_etn", name: string, isin: string | null) => {
+    const { id } = await ctx.db
+      .insertInto("assets")
+      .values({
+        type,
+        name,
+        quote_currency: "EUR",
+        tax_class: "standard",
+        price_provider: "borsa_italiana",
+        price_key: `${name}.ETF`,
+        created_at: "now",
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    if (isin) await ctx.db.insertInto("asset_isins").values({ asset_id: id, isin }).execute();
+    return id;
+  };
+
+  const buy = (portfolioId: number, assetId: number, quantity: string) =>
+    anna({
+      method: "POST",
+      url: "/api/movements",
+      payload: {
+        portfolioId,
+        assetId,
+        type: "buy",
+        date: "2025-01-10",
+        quantity,
+        price: "100",
+        currency: "EUR",
+        fxRate: "1",
+        fees: "0",
+      },
+    });
+
+  const get = async (q = "") => (await anna({ method: "GET", url: `/api/allocation${q}` })).json();
+
+  beforeEach(async () => {
+    ctx = await setup();
+    anna = await userAgent(ctx, "anna");
+    bruno = await userAgent(ctx, "bruno");
+    portfolio = (
+      await anna({ method: "POST", url: "/api/portfolios", payload: { name: "Lungo" } })
+    ).json().id;
+    swda = await asset("etf", "SWDA", "IE00B4L5Y983");
+    const stock = await asset("stock", "ACME", "US0378331005");
+    const gold = await asset("etc_etn", "GOLD", "IE00B579F325");
+    await buy(portfolio, swda, "60");
+    await buy(portfolio, stock, "30");
+    await buy(portfolio, gold, "10");
+  });
+  afterEach(() => ctx.close());
+
+  it("before any country data: the ISIN for stocks, unassigned for the rest", async () => {
+    const a = await get();
+    expect(a.total).toBe("10000");
+    expect(a.byType.map((g: { key: string; share: string }) => [g.key, g.share])).toEqual([
+      ["etf", "0.6"],
+      ["stock", "0.3"],
+      ["etc_etn", "0.1"],
+    ]);
+    expect(a.bySecurity[0]).toMatchObject({ assetId: swda, name: "SWDA", value: "6000" });
+    expect(a.byArea.map((g: { key: string; value: string }) => [g.key, g.value])).toEqual([
+      ["unassigned", "7000"],
+      ["north_america", "3000"],
+    ]);
+  });
+
+  it("country data arrives with the scheduler, once a week, and survives a failing source", async () => {
+    await ctx.prices.service.tick();
+    const a = await get();
+    const north = a.byArea.find((g: { key: string }) => g.key === "north_america");
+    // 60 at the last close (127.17) × 70.23%, plus the stock.
+    expect(north.countries[0]).toMatchObject({ key: "US", value: "8358.68946" });
+    const profiles = await ctx.db.selectFrom("asset_profiles").selectAll().execute();
+    // The stock has no fixture: the failure leaves it due, the ETC is never asked for.
+    expect(profiles).toEqual([
+      { asset_id: swda, as_of: "2026-10-30", fetched_at: RECORDED_AT.toISOString() },
+    ]);
+  });
+
+  it("renaming keeps the countries; another type asks for them again", async () => {
+    await ctx.prices.service.tick();
+    const admin = await userAgent(ctx, "capo", true);
+    const patch = (type: string) =>
+      admin({
+        method: "PATCH",
+        url: `/api/assets/${swda}`,
+        payload: {
+          type,
+          name: "Nuovo nome",
+          isins: ["IE00B4L5Y983"],
+          ticker: "SWDA",
+          taxClass: "standard",
+        },
+      });
+    const known = async () =>
+      (
+        await ctx.db
+          .selectFrom("asset_countries")
+          .select("country")
+          .where("asset_id", "=", swda)
+          .execute()
+      ).length;
+    expect((await patch("etf")).statusCode).toBe(200);
+    expect(await known()).toBeGreaterThan(10);
+    expect((await patch("stock")).statusCode).toBe(200);
+    expect(await known()).toBe(0);
+  });
+
+  it("an answer about a security corrected meanwhile is dropped", async () => {
+    const service = countryService({
+      db: ctx.db,
+      source: async (type) => {
+        if (type !== "etf") return null;
+        await ctx.db.updateTable("assets").set({ type: "stock" }).where("id", "=", swda).execute();
+        return { asOf: null, weights: [{ country: "US", percent: "100" }] };
+      },
+      now: () => RECORDED_AT,
+      log: { info: () => {}, warn: () => {} },
+    });
+    await service.refreshDue(() => false);
+    const rows = await ctx.db.selectFrom("asset_profiles").select("asset_id").execute();
+    expect(rows.map((r) => r.asset_id)).not.toContain(swda);
+  });
+
+  it("is scoped to the owner's portfolios", async () => {
+    expect((await bruno({ method: "GET", url: "/api/allocation" })).json().total).toBe("0");
+    const res = await bruno({ method: "GET", url: `/api/allocation?portfolioId=${portfolio}` });
+    expect(res.statusCode).toBe(404);
+    expect((await get(`?portfolioId=${portfolio}`)).total).toBe("10000");
+  });
+});

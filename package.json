@@ -1,0 +1,32 @@
+{
+  "name": "broke",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "workspaces": [
+    "packages/domain",
+    "apps/server",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @broke/server & npm run dev -w @broke/web",
+    "contract": "npm run contract -w @broke/server && npm run gen:api -w @broke/web",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "vitest run",
+    "build": "npm run build -w @broke/web",
+    "check": "npm run lint && npm run contract && test -z \"$(git status --porcelain -- api/openapi.json)\" && npm run typecheck && npm run test && npm run build",
+    "e2e": "./e2e/run.sh"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@types/node": "^26.6.11",
+    "playwright": "^1.65.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

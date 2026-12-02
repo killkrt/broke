@@ -1,0 +1,337 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  formatAxisEuro,
+  formatAxisPercent,
+  formatDate,
+  formatDateShort,
+  formatDayMonth,
+  formatDayTime,
+  formatEuro,
+  formatMonthYear,
+  formatSignedEuro,
+  formatSignedPercent,
+  formatTime,
+  todayRome,
+} from "../format.ts";
+import { Icon } from "../icons.tsx";
+import { useOffline } from "../offline/connection.ts";
+import {
+  HORIZONS,
+  type HorizonState,
+  type Performance,
+  useBenchmark,
+  usePerformance,
+} from "../queries.ts";
+import { BenchmarkDialog } from "./BenchmarkDialog.tsx";
+import { BarChart } from "./charts/BarChart.tsx";
+import { LineChart } from "./charts/LineChart.tsx";
+import { ErrorAlert } from "./ErrorText.tsx";
+import { Segmented } from "./Segmented.tsx";
+
+export type ChartKind = "value" | "twr" | "bars";
+const CHARTS = ["value", "twr", "bars"] as const;
+
+type Points = Performance["points"];
+
+/** The date labels of an axis depend on how long it is. */
+function axisDate(date: string, length: number): string {
+  return length <= 100 ? formatDayMonth(date) : formatMonthYear(date);
+}
+
+function isWeekend(date: string): boolean {
+  return [0, 6].includes(new Date(`${date}T00:00:00Z`).getUTCDay());
+}
+
+function CustomRange(props: {
+  initial: { from: string; to: string };
+  onApply: (from: string, to: string) => void;
+}) {
+  const { t } = useTranslation();
+  const [from, setFrom] = useState(props.initial.from);
+  const [to, setTo] = useState(props.initial.to);
+  const today = todayRome();
+  const valid = /^\d{4}-/.test(from) && /^\d{4}-/.test(to) && from < to && to <= today;
+  return (
+    <form
+      className="custom-range"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (valid) props.onApply(from, to);
+      }}
+    >
+      <label>
+        <span className="muted">{t("charts.from")}</span>
+        <input
+          className="input-field"
+          type="date"
+          value={from}
+          max={today}
+          onChange={(e) => setFrom(e.target.value)}
+        />
+      </label>
+      <label>
+        <span className="muted">{t("charts.to")}</span>
+        <input
+          className="input-field"
+          type="date"
+          value={to}
+          max={today}
+          onChange={(e) => setTo(e.target.value)}
+        />
+      </label>
+      <button type="submit" className="btn btn-primary" disabled={!valid}>
+        {t("charts.apply")}
+      </button>
+      {from !== "" && to !== "" && !valid && (
+        <span className="field-error">{t("charts.invalidRange")}</span>
+      )}
+    </form>
+  );
+}
+
+export function PerformanceCard(props: {
+  portfolioId: number | null;
+  /** Of the portfolio, for the legend. */
+  name: string;
+  horizon: HorizonState;
+  onHorizon: (h: HorizonState) => void;
+  chart: ChartKind;
+  onChart: (c: ChartKind) => void;
+}) {
+  const { t } = useTranslation();
+  const { horizon, chart } = props;
+  const offline = useOffline();
+  const [picking, setPicking] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const benchmark = useBenchmark(props.portfolioId).data?.benchmark ?? null;
+  const main = usePerformance(props.portfolioId, horizon);
+  // One day has a single bar: "1G" shows the daily changes of the last month instead.
+  const dayBars = horizon.kind === "1d" && chart === "bars";
+  const month = usePerformance(props.portfolioId, { kind: "1m" }, dayBars);
+  const q = dayBars ? month : main;
+  const p = q.data?.performance ?? null;
+  const session = main.data?.session ?? null;
+  // The line of a benchmark just changed is the old one until the new answer arrives.
+  const loaded = main.data?.benchmark ?? null;
+  const line = loaded && loaded.assetId === benchmark?.assetId ? loaded : null;
+  const percentLine = (points: readonly (string | null)[] | null | undefined) =>
+    points?.map((v) => (v === null ? null : Number(v) * 100)) ?? null;
+  const compareTip = (v: string | null | undefined) =>
+    line && v != null
+      ? [t("charts.compareTip", { name: line.name, pct: formatSignedPercent(v) })]
+      : [];
+
+  const staleLine = (since: string | null) =>
+    since === null ? [] : [t("charts.stale", { date: formatDateShort(since) })];
+
+  const body = () => {
+    if (q.isError && !q.data) return <ErrorAlert error={q.error} />;
+    if (!q.data) return <div className="chart-wrap" aria-busy="true" />;
+    if (!p) return <p className="empty muted">{t("charts.empty")}</p>;
+    if (chart === "bars") return bars(p);
+    if (horizon.kind === "1d") return day();
+    return chart === "value" ? value(p.points) : twr(p.points);
+  };
+
+  const value = (points: Points) => (
+    <LineChart
+      label={t("charts.valueLabel")}
+      base={Number(points[0]?.value ?? 0)}
+      formatTick={formatAxisEuro}
+      points={points.map((x) => ({
+        y: Number(x.value),
+        dashed: x.staleSince !== null,
+        axis: axisDate(x.date, points.length),
+        tip: {
+          title: formatEuro(x.value),
+          lines: [formatDate(x.date), ...staleLine(x.staleSince)],
+        },
+      }))}
+    />
+  );
+
+  const twr = (points: Points) => (
+    <LineChart
+      label={t("charts.twrLabel")}
+      base={0}
+      compare={percentLine(line?.points)}
+      formatTick={formatAxisPercent}
+      points={points.map((x, i) => ({
+        y: Number(x.twr) * 100,
+        dashed: x.staleSince !== null,
+        axis: axisDate(x.date, points.length),
+        tip: {
+          title: formatSignedPercent(x.twr),
+          lines: [...compareTip(line?.points[i]), formatDate(x.date), ...staleLine(x.staleSince)],
+        },
+      }))}
+    />
+  );
+
+  const day = () => {
+    if (!session && main.isPlaceholderData) return <div className="chart-wrap" aria-busy="true" />;
+    if (!session) return <p className="empty muted">{t("charts.noIntraday")}</p>;
+    const percent = chart === "twr";
+    const baseline = Number(session.baseline);
+    return (
+      <LineChart
+        label={t(percent ? "charts.twrLabel" : "charts.valueLabel")}
+        // Selling most of a holding in the session can push the line below zero: no line then.
+        base={percent ? 0 : baseline > 0 ? baseline : null}
+        compare={percent ? percentLine(line?.session) : null}
+        formatTick={percent ? formatAxisPercent : formatAxisEuro}
+        points={session.points.map((x, i) => ({
+          y: percent ? Number(x.twr) * 100 : Number(x.value),
+          axis: formatTime(x.at),
+          tip: {
+            title: percent ? formatSignedPercent(x.twr) : formatEuro(x.value),
+            lines: [...(percent ? compareTip(line?.session?.[i]) : []), formatDayTime(x.at)],
+          },
+        }))}
+      />
+    );
+  };
+
+  const bars = (perf: Performance) => {
+    // Markets are closed at weekends: an empty bar there would only be a hole in the chart.
+    const list =
+      perf.barUnit === "day"
+        ? perf.bars.filter((b) => Number(b.change) !== 0 || !isWeekend(b.from))
+        : perf.bars;
+    const when = (b: { from: string; to: string }) =>
+      b.from === b.to
+        ? formatDate(b.from)
+        : t("charts.period", { from: formatDateShort(b.from), to: formatDateShort(b.to) });
+    return (
+      <BarChart
+        label={t("charts.barsLabel")}
+        formatTick={(v, step) => formatAxisEuro(v, step, true)}
+        bars={list.map((b) => ({
+          key: b.from,
+          y: Number(b.change),
+          axis: perf.barUnit === "month" ? formatMonthYear(b.from) : formatDayMonth(b.from),
+          tip: { title: formatSignedEuro(b.change), lines: [when(b)] },
+        }))}
+      />
+    );
+  };
+
+  const note =
+    chart === "bars"
+      ? dayBars
+        ? t("charts.barsLastMonth")
+        : p && t(`charts.barsBy.${p.barUnit}`)
+      : horizon.kind === "1d" && session
+        ? t("charts.session", { date: formatDate(session.date) })
+        : horizon.kind === "custom"
+          ? t("charts.period", {
+              from: formatDateShort(horizon.from),
+              to: formatDateShort(horizon.to),
+            })
+          : null;
+
+  return (
+    <section className="card" aria-label={t("charts.title")}>
+      <div className="card-head chart-head">
+        <Segmented
+          label={t("charts.kind")}
+          options={CHARTS}
+          value={chart}
+          text={(c) => t(`charts.${c}`)}
+          onChange={props.onChart}
+        />
+        <div className="spacer" />
+        {note && <span className="faint chart-note">{note}</span>}
+        <button
+          type="button"
+          className="btn btn-ghost bench-btn"
+          aria-haspopup="dialog"
+          title={t(offline ? "connection.readOnly" : "benchmark.title")}
+          disabled={offline}
+          onClick={() => setChoosing(true)}
+        >
+          <Icon name={benchmark ? "bench" : "plus"} />
+          <span>{benchmark?.name ?? t("benchmark.compare")}</span>
+        </button>
+      </div>
+      <div className={q.isPlaceholderData ? "chart-loading" : undefined}>{body()}</div>
+      <div className="chart-foot">
+        <Segmented
+          label={t("charts.horizon")}
+          options={HORIZONS}
+          value={horizon.kind === "custom" ? ("" as (typeof HORIZONS)[number]) : horizon.kind}
+          text={(h) => t(`charts.h.${h}`)}
+          onChange={(kind) => {
+            setPicking(false);
+            props.onHorizon({ kind });
+          }}
+        >
+          <button
+            type="button"
+            className="calendar-btn"
+            aria-pressed={horizon.kind === "custom"}
+            aria-expanded={picking}
+            aria-label={t("charts.custom")}
+            title={t("charts.custom")}
+            onClick={() => setPicking(!picking)}
+          >
+            <Icon name="calendar" />
+          </button>
+        </Segmented>
+        {chart === "twr" && benchmark && p && (
+          <div className="legends">
+            <span className="legend">
+              <i style={{ background: "var(--chart-line)" }} />
+              {props.name} <b className="num">{formatSignedPercent(p.twr)}</b>
+            </span>
+            <span className="legend">
+              <i style={{ background: "var(--bench)" }} />
+              {benchmark.name}{" "}
+              {line ? (
+                <>
+                  <b className="num">{formatSignedPercent(line.twr)}</b>
+                  {line.since > p.start && (
+                    <span className="faint">
+                      {t("benchmark.since", { date: formatDateShort(line.since) })}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span className="faint">
+                  {t(main.isFetching ? "benchmark.loading" : "benchmark.noPrices")}
+                </span>
+              )}
+            </span>
+          </div>
+        )}
+      </div>
+      {choosing && (
+        <BenchmarkDialog
+          portfolioId={props.portfolioId}
+          name={props.name}
+          current={benchmark}
+          onClose={() => setChoosing(false)}
+          onChosen={() => {
+            setChoosing(false);
+            props.onChart("twr");
+          }}
+        />
+      )}
+      {picking && (
+        <CustomRange
+          initial={
+            horizon.kind === "custom"
+              ? { from: horizon.from, to: horizon.to }
+              : { from: p?.start ?? "", to: p?.end ?? todayRome() }
+          }
+          onApply={(from, to) => {
+            setPicking(false);
+            props.onHorizon({ kind: "custom", from, to });
+          }}
+        />
+      )}
+      {main.isError && main.data && <ErrorAlert error={main.error} shown />}
+    </section>
+  );
+}

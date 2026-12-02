@@ -1,0 +1,302 @@
+{
+  "L": {
+    "total": "12000",
+    "type": [
+      {
+        "key": "etf",
+        "value": "6000",
+        "share": "0.5"
+      },
+      {
+        "key": "stock",
+        "value": "3000",
+        "share": "0.25"
+      },
+      {
+        "key": "etc_etn",
+        "value": "2000",
+        "share": "0.1666666667"
+      },
+      {
+        "key": "bond",
+        "value": "1000",
+        "share": "0.0833333333"
+      }
+    ],
+    "currency": [
+      {
+        "key": "EUR",
+        "value": "9000",
+        "share": "0.75"
+      },
+      {
+        "key": "USD",
+        "value": "3000",
+        "share": "0.25"
+      }
+    ],
+    "area": [
+      {
+        "key": "north_america",
+        "value": "7200",
+        "share": "0.6",
+        "countries": [
+          {
+            "key": "US",
+            "value": "7200"
+          }
+        ]
+      },
+      {
+        "key": "unassigned",
+        "value": "2000",
+        "share": "0.1666666667",
+        "countries": []
+      },
+      {
+        "key": "europe",
+        "value": "1900",
+        "share": "0.1583333333",
+        "countries": [
+          {
+            "key": "IT",
+            "value": "1000"
+          },
+          {
+            "key": "GB",
+            "value": "900"
+          }
+        ]
+      },
+      {
+        "key": "asia_pacific",
+        "value": "600",
+        "share": "0.05",
+        "countries": [
+          {
+            "key": "JP",
+            "value": "600"
+          }
+        ]
+      },
+      {
+        "key": "other",
+        "value": "300",
+        "share": "0.025",
+        "countries": []
+      }
+    ]
+  },
+  "L2": {
+    "total": "1750",
+    "area": [
+      {
+        "key": "north_america",
+        "value": "1227.2727272727",
+        "share": "0.7012987013",
+        "countries": [
+          {
+            "key": "US",
+            "value": "1227.2727272727"
+          }
+        ]
+      },
+      {
+        "key": "asia_pacific",
+        "value": "272.7272727273",
+        "share": "0.1558441558",
+        "countries": [
+          {
+            "key": "JP",
+            "value": "272.7272727273"
+          }
+        ]
+      },
+      {
+        "key": "unassigned",
+        "value": "250",
+        "share": "0.1428571429",
+        "countries": []
+      }
+    ]
+  },
+  "M": {
+    "s0102": [
+      {
+        "date": "2025-01-03",
+        "value": "0"
+      },
+      {
+        "date": "2025-01-04",
+        "value": "0"
+      },
+      {
+        "date": "2025-01-05",
+        "value": "0"
+      },
+      {
+        "date": "2025-01-06",
+        "value": "0.0099009901"
+      },
+      {
+        "date": "2025-01-07",
+        "value": "0"
+      }
+    ],
+    "s0101": {
+      "since": "2025-01-02",
+      "values": [
+        {
+          "date": "2025-01-02",
+          "value": "0"
+        },
+        {
+          "date": "2025-01-03",
+          "value": "0"
+        },
+        {
+          "date": "2025-01-04",
+          "value": "0"
+        },
+        {
+          "date": "2025-01-05",
+          "value": "0"
+        },
+        {
+          "date": "2025-01-06",
+          "value": "0.0099009901"
+        },
+        {
+          "date": "2025-01-07",
+          "value": "0"
+        }
+      ]
+    }
+  },
+  "N": {
+    "events": [
+      {
+        "date": "2027-03-01",
+        "kind": "coupon",
+        "asset": "btp",
+        "gross": "150",
+        "withheld": "18.75",
+        "net": "131.25",
+        "estimate": false
+      },
+      {
+        "date": "2027-05-20",
+        "kind": "dividend",
+        "asset": "stock",
+        "gross": "62.5",
+        "withheld": "16.25",
+        "net": "46.25",
+        "estimate": true
+      },
+      {
+        "date": "2027-09-01",
+        "kind": "coupon",
+        "asset": "btp",
+        "gross": "150",
+        "withheld": "18.75",
+        "net": "131.25",
+        "estimate": false
+      },
+      {
+        "date": "2030-03-01",
+        "kind": "redemption",
+        "asset": "btp",
+        "gross": "10000",
+        "withheld": "0",
+        "net": "10000",
+        "estimate": false
+      }
+    ],
+    "years": [
+      {
+        "year": "2025",
+        "dividends": "29.6",
+        "coupons": "0",
+        "accrued": "-58.01",
+        "total": "-28.41"
+      },
+      {
+        "year": "2026",
+        "dividends": "37",
+        "coupons": "262.5",
+        "accrued": "0",
+        "total": "299.5"
+      }
+    ]
+  },
+  "N2": {
+    "events": [
+      {
+        "date": "2028-05-31",
+        "kind": "coupon",
+        "asset": "btp",
+        "gross": "50",
+        "withheld": "13",
+        "net": "37",
+        "estimate": false
+      },
+      {
+        "date": "2028-06-15",
+        "kind": "dividend",
+        "asset": "stock",
+        "gross": "5.8181818182",
+        "withheld": "0.8727272727",
+        "net": "4.9454545455",
+        "estimate": true
+      },
+      {
+        "date": "2028-08-31",
+        "kind": "coupon",
+        "asset": "btp",
+        "gross": "50",
+        "withheld": "13",
+        "net": "37",
+        "estimate": false
+      },
+      {
+        "date": "2028-08-31",
+        "kind": "redemption",
+        "asset": "btp",
+        "gross": "5000",
+        "withheld": "0",
+        "net": "5000",
+        "estimate": false
+      },
+      {
+        "date": "2029-02-28",
+        "kind": "dividend",
+        "asset": "stock",
+        "gross": "2.9090909091",
+        "withheld": "0.4363636364",
+        "net": "2.4727272727",
+        "estimate": true
+      }
+    ],
+    "years": [
+      {
+        "year": "2027",
+        "dividends": "6.4761904762",
+        "coupons": "37",
+        "accrued": "-17",
+        "total": "26.4761904762"
+      },
+      {
+        "year": "2028",
+        "dividends": "3.1481481481",
+        "coupons": "37",
+        "accrued": "0",
+        "total": "40.1481481481"
+      }
+    ]
+  },
+  "P": {
+    "portfolio1": "26",
+    "portfolio2": "8.125",
+    "total": "34.125"
+  }
+}

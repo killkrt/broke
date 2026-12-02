@@ -1,0 +1,11 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://api.onvista.de/api/v1/stocks/ISIN:XS0000000009/snapshot",
+    "headers": {}
+  },
+  "response": {
+    "status": 404,
+    "body": "{\"errorMessage\":\"Entity not found [STOCK/ISIN:XS0000000009]\",\"statusCode\":404,\"errorCode\":1500,\"identifier\":\"4e6b8da7-e1f6-4c76-85aa-aa14d63e7028\",\"displayErrorMessage\":\"Es ist ein Fehler aufgetreten.\"}"
+  }
+}

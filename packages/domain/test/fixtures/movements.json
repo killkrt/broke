@@ -1,0 +1,543 @@
+{
+  "note": "Computed independently from docs/domain.md. Results rounded to 10 decimals, half away from zero.",
+  "examples": [
+    {
+      "id": "C",
+      "description": "BTP 3.00% semi-annual, maturity 2030-03-01: buy with accrued interest, two coupons; valued on 2026-11-29 at 99.20.",
+      "assetType": "bond",
+      "movements": [
+        {
+          "id": "c1",
+          "sequence": 0,
+          "type": "buy",
+          "date": "2025-11-10",
+          "quantity": "10000",
+          "price": "98.5",
+          "fees": "5",
+          "fxRate": "1",
+          "accruedInterest": "58.01"
+        },
+        {
+          "id": "c2",
+          "sequence": 1,
+          "type": "coupon",
+          "date": "2026-03-01",
+          "grossAmount": "150",
+          "taxWithheld": "18.75",
+          "fxRate": "1"
+        },
+        {
+          "id": "c3",
+          "sequence": 2,
+          "type": "coupon",
+          "date": "2026-09-01",
+          "grossAmount": "150",
+          "taxWithheld": "18.75",
+          "fxRate": "1"
+        }
+      ],
+      "taxes": [],
+      "after": [
+        {
+          "movementId": "c1",
+          "quantity": "10000",
+          "totalCost": "9855",
+          "averagePrice": "98.55",
+          "realisedGain": "0",
+          "netDeposits": "9855",
+          "netIncome": "0",
+          "accruedIncome": "-58.01",
+          "taxWithheld": "0"
+        },
+        {
+          "movementId": "c2",
+          "quantity": "10000",
+          "totalCost": "9855",
+          "averagePrice": "98.55",
+          "realisedGain": "0",
+          "netDeposits": "9855",
+          "netIncome": "131.25",
+          "accruedIncome": "-58.01",
+          "taxWithheld": "18.75"
+        },
+        {
+          "movementId": "c3",
+          "quantity": "10000",
+          "totalCost": "9855",
+          "averagePrice": "98.55",
+          "realisedGain": "0",
+          "netDeposits": "9855",
+          "netIncome": "262.5",
+          "accruedIncome": "-58.01",
+          "taxWithheld": "37.5"
+        }
+      ],
+      "valuation": {
+        "price": "99.2",
+        "fxRate": "1",
+        "value": "9920",
+        "gain": "65",
+        "gainPercent": "0.0065956367"
+      },
+      "summary": {
+        "incomeReceived": "204.49",
+        "taxesPaid": "37.5",
+        "netDeposits": "9855",
+        "realisedGain": "0",
+        "investedCapital": "9855"
+      }
+    },
+    {
+      "id": "C-redemption",
+      "description": "Example C followed by the redemption of the whole nominal at 100 on 2030-03-01 (no valuation).",
+      "assetType": "bond",
+      "movements": [
+        {
+          "id": "c1",
+          "sequence": 0,
+          "type": "buy",
+          "date": "2025-11-10",
+          "quantity": "10000",
+          "price": "98.5",
+          "fees": "5",
+          "fxRate": "1",
+          "accruedInterest": "58.01"
+        },
+        {
+          "id": "c2",
+          "sequence": 1,
+          "type": "coupon",
+          "date": "2026-03-01",
+          "grossAmount": "150",
+          "taxWithheld": "18.75",
+          "fxRate": "1"
+        },
+        {
+          "id": "c3",
+          "sequence": 2,
+          "type": "coupon",
+          "date": "2026-09-01",
+          "grossAmount": "150",
+          "taxWithheld": "18.75",
+          "fxRate": "1"
+        },
+        {
+          "id": "c4",
+          "sequence": 3,
+          "type": "redemption",
+          "date": "2030-03-01",
+          "quantity": "10000",
+          "price": "100",
+          "fees": "0",
+          "fxRate": "1"
+        }
+      ],
+      "taxes": [],
+      "after": [
+        {
+          "movementId": "c1",
+          "quantity": "10000",
+          "totalCost": "9855",
+          "averagePrice": "98.55",
+          "realisedGain": "0",
+          "netDeposits": "9855",
+          "netIncome": "0",
+          "accruedIncome": "-58.01",
+          "taxWithheld": "0"
+        },
+        {
+          "movementId": "c2",
+          "quantity": "10000",
+          "totalCost": "9855",
+          "averagePrice": "98.55",
+          "realisedGain": "0",
+          "netDeposits": "9855",
+          "netIncome": "131.25",
+          "accruedIncome": "-58.01",
+          "taxWithheld": "18.75"
+        },
+        {
+          "movementId": "c3",
+          "quantity": "10000",
+          "totalCost": "9855",
+          "averagePrice": "98.55",
+          "realisedGain": "0",
+          "netDeposits": "9855",
+          "netIncome": "262.5",
+          "accruedIncome": "-58.01",
+          "taxWithheld": "37.5"
+        },
+        {
+          "movementId": "c4",
+          "quantity": "0",
+          "totalCost": "0",
+          "averagePrice": "0",
+          "realisedGain": "145",
+          "netDeposits": "-145",
+          "netIncome": "262.5",
+          "accruedIncome": "-58.01",
+          "taxWithheld": "37.5"
+        }
+      ],
+      "summary": {
+        "incomeReceived": "204.49",
+        "taxesPaid": "37.5",
+        "netDeposits": "-145",
+        "realisedGain": "145",
+        "investedCapital": "0"
+      }
+    },
+    {
+      "id": "D",
+      "description": "EUR ETF: buy 10 @ 100 fees 5, buy 5 @ 110 fees 5, then a 3:1 split; valued at 40.",
+      "assetType": "etf",
+      "movements": [
+        {
+          "id": "d1",
+          "sequence": 0,
+          "type": "buy",
+          "date": "2025-01-10",
+          "quantity": "10",
+          "price": "100",
+          "fees": "5",
+          "fxRate": "1"
+        },
+        {
+          "id": "d2",
+          "sequence": 1,
+          "type": "buy",
+          "date": "2025-03-05",
+          "quantity": "5",
+          "price": "110",
+          "fees": "5",
+          "fxRate": "1"
+        },
+        {
+          "id": "d3",
+          "sequence": 2,
+          "type": "split",
+          "date": "2025-07-01",
+          "splitNew": "3",
+          "splitOld": "1"
+        }
+      ],
+      "taxes": [],
+      "after": [
+        {
+          "movementId": "d1",
+          "quantity": "10",
+          "totalCost": "1005",
+          "averagePrice": "100.5",
+          "realisedGain": "0",
+          "netDeposits": "1005",
+          "netIncome": "0",
+          "accruedIncome": "0",
+          "taxWithheld": "0"
+        },
+        {
+          "movementId": "d2",
+          "quantity": "15",
+          "totalCost": "1560",
+          "averagePrice": "104",
+          "realisedGain": "0",
+          "netDeposits": "1560",
+          "netIncome": "0",
+          "accruedIncome": "0",
+          "taxWithheld": "0"
+        },
+        {
+          "movementId": "d3",
+          "quantity": "45",
+          "totalCost": "1560",
+          "averagePrice": "34.6666666667",
+          "realisedGain": "0",
+          "netDeposits": "1560",
+          "netIncome": "0",
+          "accruedIncome": "0",
+          "taxWithheld": "0"
+        }
+      ],
+      "valuation": {
+        "price": "40",
+        "fxRate": "1",
+        "value": "1800",
+        "gain": "240",
+        "gainPercent": "0.1538461538"
+      },
+      "summary": {
+        "incomeReceived": "0",
+        "taxesPaid": "0",
+        "netDeposits": "1560",
+        "realisedGain": "0",
+        "investedCapital": "1560"
+      }
+    },
+    {
+      "id": "G",
+      "description": "USD stock with dividends, a 2:1 split processed before a same-day sell entered earlier, and a capital gains tax movement; valued at 32 USD, rate 1.16.",
+      "assetType": "stock",
+      "movements": [
+        {
+          "id": "g1",
+          "sequence": 0,
+          "type": "buy",
+          "date": "2025-02-03",
+          "quantity": "20",
+          "price": "50",
+          "fees": "2",
+          "fxRate": "1.04"
+        },
+        {
+          "id": "g2",
+          "sequence": 1,
+          "type": "dividend",
+          "date": "2025-05-15",
+          "grossAmount": "10",
+          "taxWithheld": "2.6",
+          "fxRate": "1.12"
+        },
+        {
+          "id": "g3",
+          "sequence": 2,
+          "type": "sell",
+          "date": "2025-06-10",
+          "quantity": "10",
+          "price": "30",
+          "fees": "2",
+          "fxRate": "1.14"
+        },
+        {
+          "id": "g4",
+          "sequence": 3,
+          "type": "split",
+          "date": "2025-06-10",
+          "splitNew": "2",
+          "splitOld": "1"
+        },
+        {
+          "id": "g6",
+          "sequence": 5,
+          "type": "buy",
+          "date": "2025-09-01",
+          "quantity": "5",
+          "price": "28",
+          "fees": "1",
+          "fxRate": "1.17"
+        },
+        {
+          "id": "g7",
+          "sequence": 6,
+          "type": "dividend",
+          "date": "2025-11-14",
+          "grossAmount": "7",
+          "taxWithheld": "1.82",
+          "fxRate": "1.16"
+        }
+      ],
+      "taxes": [
+        {
+          "id": "g5",
+          "date": "2025-06-10",
+          "kind": "capital_gain",
+          "amount": "5.27"
+        }
+      ],
+      "after": [
+        {
+          "movementId": "g1",
+          "quantity": "20",
+          "totalCost": "963.5384615385",
+          "averagePrice": "48.1769230769",
+          "realisedGain": "0",
+          "netDeposits": "963.5384615385",
+          "netIncome": "0",
+          "accruedIncome": "0",
+          "taxWithheld": "0"
+        },
+        {
+          "movementId": "g2",
+          "quantity": "20",
+          "totalCost": "963.5384615385",
+          "averagePrice": "48.1769230769",
+          "realisedGain": "0",
+          "netDeposits": "963.5384615385",
+          "netIncome": "6.6071428571",
+          "accruedIncome": "0",
+          "taxWithheld": "2.3214285714"
+        },
+        {
+          "movementId": "g4",
+          "quantity": "40",
+          "totalCost": "963.5384615385",
+          "averagePrice": "24.0884615385",
+          "realisedGain": "0",
+          "netDeposits": "963.5384615385",
+          "netIncome": "6.6071428571",
+          "accruedIncome": "0",
+          "taxWithheld": "2.3214285714"
+        },
+        {
+          "movementId": "g3",
+          "quantity": "30",
+          "totalCost": "722.6538461538",
+          "averagePrice": "24.0884615385",
+          "realisedGain": "20.2732793522",
+          "netDeposits": "702.3805668016",
+          "netIncome": "6.6071428571",
+          "accruedIncome": "0",
+          "taxWithheld": "2.3214285714"
+        },
+        {
+          "movementId": "g6",
+          "quantity": "35",
+          "totalCost": "843.311965812",
+          "averagePrice": "24.0946275946",
+          "realisedGain": "20.2732793522",
+          "netDeposits": "823.0386864597",
+          "netIncome": "6.6071428571",
+          "accruedIncome": "0",
+          "taxWithheld": "2.3214285714"
+        },
+        {
+          "movementId": "g7",
+          "quantity": "35",
+          "totalCost": "843.311965812",
+          "averagePrice": "24.0946275946",
+          "realisedGain": "20.2732793522",
+          "netDeposits": "823.0386864597",
+          "netIncome": "11.0726600985",
+          "accruedIncome": "0",
+          "taxWithheld": "3.8903940887"
+        }
+      ],
+      "valuation": {
+        "price": "32",
+        "fxRate": "1.16",
+        "value": "965.5172413793",
+        "gain": "122.2052755673",
+        "gainPercent": "0.144911113"
+      },
+      "summary": {
+        "incomeReceived": "11.0726600985",
+        "taxesPaid": "9.1603940887",
+        "netDeposits": "823.0386864597",
+        "realisedGain": "20.2732793522",
+        "investedCapital": "843.311965812"
+      }
+    },
+    {
+      "id": "H",
+      "description": "EUR ETF: buy 25 @ 4 fees 1, reverse split 1:10 (25 -> 2.5), sell of the 0.5 leftover @ 41 fees 0; valued at 42.",
+      "assetType": "etf",
+      "movements": [
+        {
+          "id": "h1",
+          "sequence": 0,
+          "type": "buy",
+          "date": "2025-01-08",
+          "quantity": "25",
+          "price": "4",
+          "fees": "1",
+          "fxRate": "1"
+        },
+        {
+          "id": "h2",
+          "sequence": 1,
+          "type": "split",
+          "date": "2025-04-01",
+          "splitNew": "1",
+          "splitOld": "10"
+        },
+        {
+          "id": "h3",
+          "sequence": 2,
+          "type": "sell",
+          "date": "2025-04-03",
+          "quantity": "0.5",
+          "price": "41",
+          "fees": "0",
+          "fxRate": "1"
+        }
+      ],
+      "taxes": [],
+      "after": [
+        {
+          "movementId": "h1",
+          "quantity": "25",
+          "totalCost": "101",
+          "averagePrice": "4.04",
+          "realisedGain": "0",
+          "netDeposits": "101",
+          "netIncome": "0",
+          "accruedIncome": "0",
+          "taxWithheld": "0"
+        },
+        {
+          "movementId": "h2",
+          "quantity": "2.5",
+          "totalCost": "101",
+          "averagePrice": "40.4",
+          "realisedGain": "0",
+          "netDeposits": "101",
+          "netIncome": "0",
+          "accruedIncome": "0",
+          "taxWithheld": "0"
+        },
+        {
+          "movementId": "h3",
+          "quantity": "2",
+          "totalCost": "80.8",
+          "averagePrice": "40.4",
+          "realisedGain": "0.3",
+          "netDeposits": "80.5",
+          "netIncome": "0",
+          "accruedIncome": "0",
+          "taxWithheld": "0"
+        }
+      ],
+      "valuation": {
+        "price": "42",
+        "fxRate": "1",
+        "value": "84",
+        "gain": "3.2",
+        "gainPercent": "0.0396039604"
+      },
+      "summary": {
+        "incomeReceived": "0",
+        "taxesPaid": "0",
+        "netDeposits": "80.5",
+        "realisedGain": "0.3",
+        "investedCapital": "80.8"
+      }
+    },
+    {
+      "id": "H-refused",
+      "description": "Example H's buy plus a 1:10 split dated 2024-12-31: processed in date order the split comes first and is refused, nothing held.",
+      "assetType": "etf",
+      "movements": [
+        {
+          "id": "h1",
+          "sequence": 0,
+          "type": "buy",
+          "date": "2025-01-08",
+          "quantity": "25",
+          "price": "4",
+          "fees": "1",
+          "fxRate": "1"
+        },
+        {
+          "id": "h0",
+          "sequence": 1,
+          "type": "split",
+          "date": "2024-12-31",
+          "splitNew": "1",
+          "splitOld": "10"
+        }
+      ],
+      "taxes": [],
+      "error": "nothing_held",
+      "errorDate": "2024-12-31",
+      "errorMovementId": "h0"
+    }
+  ]
+}

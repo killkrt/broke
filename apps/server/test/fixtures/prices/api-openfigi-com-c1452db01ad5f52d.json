@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://api.openfigi.com/v3/mapping",
+    "body": "[{\"idType\":\"ID_ISIN\",\"idValue\":\"IE00B579F325\",\"exchCode\":\"IM\"}]",
+    "headers": {}
+  },
+  "response": {
+    "status": 200,
+    "body": "[{\"data\":[{\"figi\":\"BBG007LSVJ85\",\"name\":\"INVESCO PHYSICAL GOLD ETC\",\"ticker\":\"SGLD\",\"exchCode\":\"IM\",\"compositeFIGI\":\"BBG007LSVJ76\",\"securityType\":\"ETP\",\"marketSector\":\"Equity\",\"shareClassFIGI\":\"BBG001T4RPD8\",\"securityType2\":\"Mutual Fund\",\"securityDescription\":\"SGLD\"}]}]"
+  }
+}

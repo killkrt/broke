@@ -1,0 +1,11 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A?startPeriod=2026-11-30&format=csvdata&detail=dataonly",
+    "headers": {}
+  },
+  "response": {
+    "status": 200,
+    "body": ""
+  }
+}

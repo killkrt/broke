@@ -1,0 +1,309 @@
+{
+  "note": "Computed independently from docs/domain.md (decimal arithmetic, 70 digits); every number rounded to 10 decimals half away from zero. dailyReturn includes income credited under the zero-denominator rule.",
+  "series": {
+    "E": [
+      {
+        "date": "2025-01-06",
+        "value": "1000",
+        "deposits": "1000",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "0",
+        "dailyReturn": "0"
+      },
+      {
+        "date": "2025-01-07",
+        "value": "1100",
+        "deposits": "0",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "100",
+        "dailyReturn": "0.1"
+      },
+      {
+        "date": "2025-01-08",
+        "value": "1980",
+        "deposits": "1100",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "-220",
+        "dailyReturn": "-0.1"
+      },
+      {
+        "date": "2025-01-09",
+        "value": "1575",
+        "deposits": "0",
+        "withdrawals": "525",
+        "income": "0",
+        "change": "120",
+        "dailyReturn": "0.0606060606"
+      }
+    ],
+    "I": [
+      {
+        "date": "2025-06-02",
+        "value": "909.0909090909",
+        "deposits": "903.9009009009",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "5.19000819",
+        "dailyReturn": "0.0057417889"
+      },
+      {
+        "date": "2025-06-03",
+        "value": "892.8571428571",
+        "deposits": "0",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "-16.2337662338",
+        "dailyReturn": "-0.0178571429"
+      },
+      {
+        "date": "2025-06-04",
+        "value": "5888.5714285714",
+        "deposits": "4952",
+        "withdrawals": "0",
+        "income": "-15",
+        "change": "28.7142857143",
+        "dailyReturn": "0.0049127438"
+      },
+      {
+        "date": "2025-06-05",
+        "value": "5904.4444444444",
+        "deposits": "0",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "15.873015873",
+        "dailyReturn": "0.0026955631"
+      },
+      {
+        "date": "2025-06-06",
+        "value": "5975",
+        "deposits": "0",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "70.5555555556",
+        "dailyReturn": "0.0119495672"
+      },
+      {
+        "date": "2025-06-07",
+        "value": "5975",
+        "deposits": "0",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "0",
+        "dailyReturn": "0"
+      },
+      {
+        "date": "2025-06-08",
+        "value": "5975",
+        "deposits": "0",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "0",
+        "dailyReturn": "0"
+      },
+      {
+        "date": "2025-06-09",
+        "value": "5956.4814814815",
+        "deposits": "0",
+        "withdrawals": "0",
+        "income": "8.4112149533",
+        "change": "-10.1073035652",
+        "dailyReturn": "-0.0016915989"
+      },
+      {
+        "date": "2025-06-10",
+        "value": "5508.3333333333",
+        "deposits": "0",
+        "withdrawals": "530.3333333333",
+        "income": "0",
+        "change": "82.1851851852",
+        "dailyReturn": "0.0137976061"
+      },
+      {
+        "date": "2025-06-11",
+        "value": "0",
+        "deposits": "0",
+        "withdrawals": "5518.8095238095",
+        "income": "20",
+        "change": "30.4761904762",
+        "dailyReturn": "0.0134752539"
+      },
+      {
+        "date": "2025-06-12",
+        "value": "0",
+        "deposits": "0",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "0",
+        "dailyReturn": "0"
+      },
+      {
+        "date": "2025-06-13",
+        "value": "0",
+        "deposits": "0",
+        "withdrawals": "0",
+        "income": "43.75",
+        "change": "43.75",
+        "dailyReturn": "0"
+      },
+      {
+        "date": "2025-06-14",
+        "value": "0",
+        "deposits": "0",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "0",
+        "dailyReturn": "0"
+      }
+    ],
+    "J": [
+      {
+        "date": "2025-06-02",
+        "value": "500",
+        "deposits": "500",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "0",
+        "dailyReturn": "0"
+      },
+      {
+        "date": "2025-06-03",
+        "value": "765",
+        "deposits": "256",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "9",
+        "dailyReturn": "0.0119047619"
+      },
+      {
+        "date": "2025-06-04",
+        "value": "780",
+        "deposits": "0",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "15",
+        "dailyReturn": "0.0196078431"
+      },
+      {
+        "date": "2025-06-05",
+        "value": "780",
+        "deposits": "0",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "0",
+        "dailyReturn": "0"
+      },
+      {
+        "date": "2025-06-06",
+        "value": "780",
+        "deposits": "0",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "0",
+        "dailyReturn": "0"
+      },
+      {
+        "date": "2025-06-07",
+        "value": "780",
+        "deposits": "0",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "0",
+        "dailyReturn": "0"
+      },
+      {
+        "date": "2025-06-08",
+        "value": "780",
+        "deposits": "0",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "0",
+        "dailyReturn": "0"
+      },
+      {
+        "date": "2025-06-09",
+        "value": "780",
+        "deposits": "0",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "0",
+        "dailyReturn": "0"
+      },
+      {
+        "date": "2025-06-10",
+        "value": "810",
+        "deposits": "0",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "30",
+        "dailyReturn": "0.0384615385"
+      },
+      {
+        "date": "2025-06-11",
+        "value": "810",
+        "deposits": "0",
+        "withdrawals": "0",
+        "income": "0",
+        "change": "0",
+        "dailyReturn": "0"
+      }
+    ]
+  },
+  "horizons": {
+    "E": {
+      "twr": "0.05",
+      "change": "0"
+    },
+    "I": [
+      {
+        "s": "2025-06-01",
+        "e": "2025-06-14",
+        "twr": "0.0331101069",
+        "change": "250.4031711952"
+      },
+      {
+        "s": "2025-06-05",
+        "e": "2025-06-10",
+        "twr": "0.024176617",
+        "change": "142.6334371755"
+      },
+      {
+        "s": "2025-06-11",
+        "e": "2025-06-14",
+        "twr": "0",
+        "change": "43.75"
+      }
+    ],
+    "J": [
+      {
+        "s": "2025-06-01",
+        "e": "2025-06-11",
+        "twr": "0.0714285714",
+        "change": "54"
+      }
+    ]
+  },
+  "bars": {
+    "I": {
+      "weeks": [
+        {
+          "from": "2025-06-02",
+          "to": "2025-06-08",
+          "change": "104.0990990991"
+        },
+        {
+          "from": "2025-06-09",
+          "to": "2025-06-14",
+          "change": "146.3040720961"
+        }
+      ]
+    }
+  },
+  "xirr": {
+    "F": "0.1341113404",
+    "K1": "0.0636072861",
+    "K2": "-0.3027706814"
+  }
+}

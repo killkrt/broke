@@ -1,0 +1,15 @@
+# Local run: `docker compose up --build`, then open http://localhost:8080
+services:
+  broke:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: broke:dev
+    ports:
+      - "8080:3000"
+    volumes:
+      - broke-data:/data
+    restart: unless-stopped
+
+volumes:
+  broke-data:

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>broke · mockup M0</title>
+    <style>
+      :root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+      body { margin: 0; background: #2b2b2e; color: #eee; }
+      header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; padding: 14px 24px; background: #1c1c1e; border-bottom: 1px solid #333; }
+      header b { font-size: 17px; letter-spacing: -0.02em; }
+      .group { display: flex; gap: 4px; align-items: center; }
+      .group span { color: #999; font-size: 12px; margin-right: 6px; }
+      button { font: inherit; font-size: 13px; color: #ccc; background: transparent; border: 1px solid #444; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+      button[aria-pressed="true"] { background: #fff; color: #000; border-color: #fff; }
+      main { display: flex; flex-wrap: wrap; gap: 32px; padding: 28px 24px; align-items: flex-start; }
+      figure { margin: 0; }
+      figcaption { font-size: 12px; color: #aaa; margin-bottom: 8px; }
+      .frame { overflow: hidden; border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.45); background: #000; }
+      .frame.phone { border-radius: 44px; border: 10px solid #111; }
+      .frame.tablet { border-radius: 26px; border: 12px solid #111; }
+      iframe { border: 0; display: block; transform-origin: 0 0; }
+      .note { color: #aaa; font-size: 13px; padding: 0 24px; max-width: 900px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b>broke · mockup</b>
+      <div class="group" id="screens"><span>Schermata</span></div>
+      <div class="group" id="devices"><span>Dispositivo</span></div>
+      <div class="group" id="themes"><span>Tema</span></div>
+    </header>
+    <p class="note">Mockup navigabili: dentro ogni schermo puoi cliccare menu, schede dei portafogli, orizzonti (1G…Max), tipo di grafico, allocazione, selezione dei movimenti e tipo di movimento. I dati sono di esempio.</p>
+    <main id="stage"></main>
+    <script>
+      const SCREENS = [
+        ["Totale", "app.html#/totale"],
+        ["Portafoglio", "app.html#/portafoglio/reddito"],
+        ["Movimenti", "app.html#/movimenti"],
+        ["Nuovo movimento", "app.html#/nuovo?tipo=buy&titolo=swda"],
+        ["Movimento BTP", "app.html#/nuovo?tipo=buy&titolo=btp31"],
+        ["Widget iOS", "widget.html"],
+      ];
+      const DEVICES = {
+        desktop: { label: "Desktop", w: 1440, h: 960, cls: "" },
+        ipad: { label: "iPad", w: 1180, h: 820, cls: "tablet" },
+        ipadv: { label: "iPad verticale", w: 820, h: 1180, cls: "tablet" },
+        iphone: { label: "iPhone", w: 390, h: 844, cls: "phone" },
+        all: { label: "Tutti" },
+      };
+      const st = { screen: 0, device: "all", theme: "dark" };
+      function btns(id, items, key) {
+        const g = document.getElementById(id);
+        g.querySelectorAll("button").forEach((b) => b.remove());
+        for (const [val, label] of items) {
+          const b = document.createElement("button");
+          b.textContent = label;
+          b.setAttribute("aria-pressed", String(st[key] === val));
+          b.onclick = () => { st[key] = val; draw(); };
+          g.append(b);
+        }
+      }
+      function frame(dev, src) {
+        const d = DEVICES[dev];
+        const avail = document.body.clientWidth - 48 - (d.cls ? 24 : 0);
+        const fit = st.device === "all" ? { desktop: 0.5, ipad: 0.5, ipadv: 0.5, iphone: 0.75 }[dev] : Math.min(1, avail / d.w);
+        const fig = document.createElement("figure");
+        fig.innerHTML = `<figcaption>${d.label} · ${d.w}×${d.h}${fit < 1 ? ` · ridotto al ${Math.round(fit * 100)}%` : ""}</figcaption>`;
+        const box = document.createElement("div");
+        box.className = `frame ${d.cls}`;
+        box.style.width = `${d.w * fit}px`;
+        box.style.height = `${d.h * fit}px`;
+        const f = document.createElement("iframe");
+        f.width = d.w; f.height = d.h; f.style.transform = `scale(${fit})`;
+        const [file, hash] = src.split("#");
+        f.src = `${file}?theme=${st.theme}${hash ? `#${hash}` : ""}`;
+        box.append(f); fig.append(box);
+        return fig;
+      }
+      function draw() {
+        btns("screens", SCREENS.map((s, i) => [i, s[0]]), "screen");
+        btns("devices", Object.entries(DEVICES).map(([k, v]) => [k, v.label]), "device");
+        btns("themes", [["dark", "Scuro"], ["light", "Chiaro"]], "theme");
+        const stage = document.getElementById("stage");
+        stage.innerHTML = "";
+        const src = SCREENS[st.screen][1];
+        const devs = st.device === "all" ? ["desktop", "ipad", "ipadv", "iphone"] : [st.device];
+        for (const d of devs) stage.append(frame(d, src));
+      }
+      draw();
+      addEventListener("resize", draw);
+    </script>
+  </body>
+</html>

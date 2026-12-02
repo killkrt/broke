@@ -1,0 +1,674 @@
+{
+  "note": "Computed independently from docs/domain.md. Values rounded to 10 decimals, half away from zero.",
+  "examples": [
+    {
+      "id": "A",
+      "description": "domain.md Example A: EUR ETF, two buys and a partial sell",
+      "assetType": "etf",
+      "movements": [
+        {
+          "id": "m1",
+          "type": "buy",
+          "date": "2025-01-10",
+          "quantity": "10",
+          "price": "100",
+          "fees": "5",
+          "fxRate": "1",
+          "accruedInterest": "0"
+        },
+        {
+          "id": "m2",
+          "type": "buy",
+          "date": "2025-03-05",
+          "quantity": "5",
+          "price": "110",
+          "fees": "5",
+          "fxRate": "1",
+          "accruedInterest": "0"
+        },
+        {
+          "id": "m3",
+          "type": "sell",
+          "date": "2025-06-02",
+          "quantity": "6",
+          "price": "120",
+          "fees": "5",
+          "fxRate": "1",
+          "accruedInterest": "0"
+        }
+      ],
+      "after": [
+        {
+          "movementId": "m1",
+          "quantity": "10",
+          "totalCost": "1005",
+          "averagePrice": "100.5",
+          "realisedGain": "0"
+        },
+        {
+          "movementId": "m2",
+          "quantity": "15",
+          "totalCost": "1560",
+          "averagePrice": "104",
+          "realisedGain": "0"
+        },
+        {
+          "movementId": "m3",
+          "quantity": "9",
+          "totalCost": "936",
+          "averagePrice": "104",
+          "realisedGain": "91"
+        }
+      ],
+      "valuation": {
+        "price": "125",
+        "fxRate": "1",
+        "quantity": "9",
+        "value": "1125",
+        "investedCapital": "936",
+        "gain": "189",
+        "gainPercent": "0.2019230769",
+        "netDeposits": "845",
+        "realisedGain": "91",
+        "accruedIncome": "0"
+      }
+    },
+    {
+      "id": "B",
+      "description": "domain.md Example B: USD stock bought at FX 1.10, valued at 200 USD with FX 1.25",
+      "assetType": "stock",
+      "movements": [
+        {
+          "id": "m1",
+          "type": "buy",
+          "date": "2025-02-03",
+          "quantity": "10",
+          "price": "150",
+          "fees": "2",
+          "fxRate": "1.1",
+          "accruedInterest": "0"
+        }
+      ],
+      "after": [
+        {
+          "movementId": "m1",
+          "quantity": "10",
+          "totalCost": "1365.6363636364",
+          "averagePrice": "136.5636363636",
+          "realisedGain": "0"
+        }
+      ],
+      "valuation": {
+        "price": "200",
+        "fxRate": "1.25",
+        "quantity": "10",
+        "value": "1600",
+        "investedCapital": "1365.6363636364",
+        "gain": "234.3636363636",
+        "gainPercent": "0.1716149647",
+        "netDeposits": "1365.6363636364",
+        "realisedGain": "0",
+        "accruedIncome": "0"
+      }
+    },
+    {
+      "id": "C",
+      "description": "domain.md Example C (BTP), buy only: nominal 10000 @ 98.50 with accrued paid 58.01",
+      "assetType": "bond",
+      "movements": [
+        {
+          "id": "m1",
+          "type": "buy",
+          "date": "2025-11-10",
+          "quantity": "10000",
+          "price": "98.5",
+          "fees": "5",
+          "fxRate": "1",
+          "accruedInterest": "58.01"
+        }
+      ],
+      "after": [
+        {
+          "movementId": "m1",
+          "quantity": "10000",
+          "totalCost": "9855",
+          "averagePrice": "98.55",
+          "realisedGain": "0"
+        }
+      ],
+      "valuation": {
+        "price": "99.2",
+        "fxRate": "1",
+        "quantity": "10000",
+        "value": "9920",
+        "investedCapital": "9855",
+        "gain": "65",
+        "gainPercent": "0.0065956367",
+        "netDeposits": "9855",
+        "realisedGain": "0",
+        "accruedIncome": "-58.01"
+      }
+    },
+    {
+      "id": "reopen",
+      "description": "EUR ETF sold entirely then bought again: cost basis restarts from zero",
+      "assetType": "etf",
+      "movements": [
+        {
+          "id": "m1",
+          "type": "buy",
+          "date": "2025-01-15",
+          "quantity": "10",
+          "price": "50",
+          "fees": "2",
+          "fxRate": "1",
+          "accruedInterest": "0"
+        },
+        {
+          "id": "m2",
+          "type": "sell",
+          "date": "2025-04-10",
+          "quantity": "10",
+          "price": "60",
+          "fees": "2",
+          "fxRate": "1",
+          "accruedInterest": "0"
+        },
+        {
+          "id": "m3",
+          "type": "buy",
+          "date": "2025-07-01",
+          "quantity": "4",
+          "price": "55",
+          "fees": "1",
+          "fxRate": "1",
+          "accruedInterest": "0"
+        }
+      ],
+      "after": [
+        {
+          "movementId": "m1",
+          "quantity": "10",
+          "totalCost": "502",
+          "averagePrice": "50.2",
+          "realisedGain": "0"
+        },
+        {
+          "movementId": "m2",
+          "quantity": "0",
+          "totalCost": "0",
+          "averagePrice": "0",
+          "realisedGain": "96"
+        },
+        {
+          "movementId": "m3",
+          "quantity": "4",
+          "totalCost": "221",
+          "averagePrice": "55.25",
+          "realisedGain": "96"
+        }
+      ],
+      "valuation": {
+        "price": "58",
+        "fxRate": "1",
+        "quantity": "4",
+        "value": "232",
+        "investedCapital": "221",
+        "gain": "11",
+        "gainPercent": "0.0497737557",
+        "netDeposits": "125",
+        "realisedGain": "96",
+        "accruedIncome": "0"
+      }
+    },
+    {
+      "id": "bond-partial-sell",
+      "description": "EUR bond, buy with accrued paid then partial sell with accrued received",
+      "assetType": "bond",
+      "movements": [
+        {
+          "id": "m1",
+          "type": "buy",
+          "date": "2025-02-12",
+          "quantity": "20000",
+          "price": "101.25",
+          "fees": "7.5",
+          "fxRate": "1",
+          "accruedInterest": "120.33"
+        },
+        {
+          "id": "m2",
+          "type": "sell",
+          "date": "2025-09-18",
+          "quantity": "5000",
+          "price": "102.1",
+          "fees": "4",
+          "fxRate": "1",
+          "accruedInterest": "45.1"
+        }
+      ],
+      "after": [
+        {
+          "movementId": "m1",
+          "quantity": "20000",
+          "totalCost": "20257.5",
+          "averagePrice": "101.2875",
+          "realisedGain": "0"
+        },
+        {
+          "movementId": "m2",
+          "quantity": "15000",
+          "totalCost": "15193.125",
+          "averagePrice": "101.2875",
+          "realisedGain": "36.625"
+        }
+      ],
+      "valuation": {
+        "price": "100.75",
+        "fxRate": "1",
+        "quantity": "15000",
+        "value": "15112.5",
+        "investedCapital": "15193.125",
+        "gain": "-80.625",
+        "gainPercent": "-0.0053066765",
+        "netDeposits": "15156.5",
+        "realisedGain": "36.625",
+        "accruedIncome": "-75.23"
+      }
+    },
+    {
+      "id": "usd-stock-three-rates",
+      "description": "USD stock bought at two FX rates, partly sold at a third, valued at a fourth",
+      "assetType": "stock",
+      "movements": [
+        {
+          "id": "m1",
+          "type": "buy",
+          "date": "2025-01-20",
+          "quantity": "20",
+          "price": "180",
+          "fees": "3",
+          "fxRate": "1.08",
+          "accruedInterest": "0"
+        },
+        {
+          "id": "m2",
+          "type": "buy",
+          "date": "2025-05-14",
+          "quantity": "10",
+          "price": "195.5",
+          "fees": "3",
+          "fxRate": "1.12",
+          "accruedInterest": "0"
+        },
+        {
+          "id": "m3",
+          "type": "sell",
+          "date": "2025-10-03",
+          "quantity": "12",
+          "price": "210.25",
+          "fees": "2.5",
+          "fxRate": "1.05",
+          "accruedInterest": "0"
+        }
+      ],
+      "after": [
+        {
+          "movementId": "m1",
+          "quantity": "20",
+          "totalCost": "3336.3333333333",
+          "averagePrice": "166.8166666667",
+          "realisedGain": "0"
+        },
+        {
+          "movementId": "m2",
+          "quantity": "30",
+          "totalCost": "5084.869047619",
+          "averagePrice": "169.4956349206",
+          "realisedGain": "0"
+        },
+        {
+          "movementId": "m3",
+          "quantity": "18",
+          "totalCost": "3050.9214285714",
+          "averagePrice": "169.4956349206",
+          "realisedGain": "366.4095238095"
+        }
+      ],
+      "valuation": {
+        "price": "220",
+        "fxRate": "1.09",
+        "quantity": "18",
+        "value": "3633.0275229358",
+        "investedCapital": "3050.9214285714",
+        "gain": "582.1060943644",
+        "gainPercent": "0.190796816",
+        "netDeposits": "2684.5119047619",
+        "realisedGain": "366.4095238095",
+        "accruedIncome": "0"
+      }
+    },
+    {
+      "id": "etc-fractional",
+      "description": "ETC with 8-decimal quantities and 4-6 decimal prices",
+      "assetType": "etc_etn",
+      "movements": [
+        {
+          "id": "m1",
+          "type": "buy",
+          "date": "2025-03-03",
+          "quantity": "0.12345678",
+          "price": "52345.123456",
+          "fees": "1.5",
+          "fxRate": "1",
+          "accruedInterest": "0"
+        },
+        {
+          "id": "m2",
+          "type": "buy",
+          "date": "2025-06-16",
+          "quantity": "0.5",
+          "price": "48123.4567",
+          "fees": "2",
+          "fxRate": "1",
+          "accruedInterest": "0"
+        },
+        {
+          "id": "m3",
+          "type": "sell",
+          "date": "2025-11-20",
+          "quantity": "0.33333333",
+          "price": "60000.000001",
+          "fees": "1.25",
+          "fxRate": "1",
+          "accruedInterest": "0"
+        }
+      ],
+      "after": [
+        {
+          "movementId": "m1",
+          "quantity": "0.12345678",
+          "totalCost": "6463.8603905802",
+          "averagePrice": "52357.2734569963",
+          "realisedGain": "0"
+        },
+        {
+          "movementId": "m2",
+          "quantity": "0.62345678",
+          "totalCost": "30527.5887405802",
+          "averagePrice": "48965.0441215512",
+          "realisedGain": "0"
+        },
+        {
+          "movementId": "m3",
+          "quantity": "0.29012345",
+          "totalCost": "14205.9075299466",
+          "averagePrice": "48965.0441215512",
+          "realisedGain": "3677.0685896998"
+        }
+      ],
+      "valuation": {
+        "price": "61234.5678",
+        "fxRate": "1",
+        "quantity": "0.29012345",
+        "value": "17765.5840693949",
+        "investedCapital": "14205.9075299466",
+        "gain": "3559.6765394483",
+        "gainPercent": "0.2505772005",
+        "netDeposits": "10528.8389402469",
+        "realisedGain": "3677.0685896998",
+        "accruedIncome": "0"
+      }
+    },
+    {
+      "id": "same-day-buy-sell",
+      "description": "Sell listed before a buy on the same date: buy is processed first, so the sell is valid",
+      "assetType": "etf",
+      "movements": [
+        {
+          "id": "m1",
+          "type": "buy",
+          "date": "2025-02-01",
+          "quantity": "10",
+          "price": "20",
+          "fees": "1",
+          "fxRate": "1",
+          "accruedInterest": "0"
+        },
+        {
+          "id": "m2",
+          "type": "sell",
+          "date": "2025-04-01",
+          "quantity": "15",
+          "price": "22",
+          "fees": "1",
+          "fxRate": "1",
+          "accruedInterest": "0"
+        },
+        {
+          "id": "m3",
+          "type": "buy",
+          "date": "2025-04-01",
+          "quantity": "10",
+          "price": "21",
+          "fees": "1",
+          "fxRate": "1",
+          "accruedInterest": "0"
+        }
+      ],
+      "after": [
+        {
+          "movementId": "m1",
+          "quantity": "10",
+          "totalCost": "201",
+          "averagePrice": "20.1",
+          "realisedGain": "0"
+        },
+        {
+          "movementId": "m3",
+          "quantity": "20",
+          "totalCost": "412",
+          "averagePrice": "20.6",
+          "realisedGain": "0"
+        },
+        {
+          "movementId": "m2",
+          "quantity": "5",
+          "totalCost": "103",
+          "averagePrice": "20.6",
+          "realisedGain": "20"
+        }
+      ],
+      "valuation": {
+        "price": "23",
+        "fxRate": "1",
+        "quantity": "5",
+        "value": "115",
+        "investedCapital": "103",
+        "gain": "12",
+        "gainPercent": "0.1165048544",
+        "netDeposits": "83",
+        "realisedGain": "20",
+        "accruedIncome": "0"
+      }
+    },
+    {
+      "id": "usd-bond-accrued-fx",
+      "description": "USD bond: accrued paid and received converted at each movement's own FX rate",
+      "assetType": "bond",
+      "movements": [
+        {
+          "id": "m1",
+          "type": "buy",
+          "date": "2025-03-10",
+          "quantity": "10000",
+          "price": "97.125",
+          "fees": "6",
+          "fxRate": "1.08",
+          "accruedInterest": "45.5"
+        },
+        {
+          "id": "m2",
+          "type": "sell",
+          "date": "2025-08-25",
+          "quantity": "4000",
+          "price": "98.5",
+          "fees": "4",
+          "fxRate": "1.1",
+          "accruedInterest": "30.25"
+        }
+      ],
+      "after": [
+        {
+          "movementId": "m1",
+          "quantity": "10000",
+          "totalCost": "8999.0555555556",
+          "averagePrice": "89.9905555556",
+          "realisedGain": "0"
+        },
+        {
+          "movementId": "m2",
+          "quantity": "6000",
+          "totalCost": "5399.4333333333",
+          "averagePrice": "89.9905555556",
+          "realisedGain": "-21.804040404"
+        }
+      ],
+      "valuation": {
+        "price": "99",
+        "fxRate": "1.15",
+        "quantity": "6000",
+        "value": "5165.2173913043",
+        "investedCapital": "5399.4333333333",
+        "gain": "-234.215942029",
+        "gainPercent": "-0.0433778746",
+        "netDeposits": "5421.2373737374",
+        "realisedGain": "-21.804040404",
+        "accruedIncome": "-14.6296296296"
+      }
+    },
+    {
+      "id": "closed-position",
+      "description": "Stock bought and fully sold at a loss: no open position, invested capital 0",
+      "assetType": "stock",
+      "movements": [
+        {
+          "id": "m1",
+          "type": "buy",
+          "date": "2025-01-08",
+          "quantity": "7",
+          "price": "33.3",
+          "fees": "1.95",
+          "fxRate": "1",
+          "accruedInterest": "0"
+        },
+        {
+          "id": "m2",
+          "type": "sell",
+          "date": "2025-02-27",
+          "quantity": "7",
+          "price": "31.15",
+          "fees": "1.95",
+          "fxRate": "1",
+          "accruedInterest": "0"
+        }
+      ],
+      "after": [
+        {
+          "movementId": "m1",
+          "quantity": "7",
+          "totalCost": "235.05",
+          "averagePrice": "33.5785714286",
+          "realisedGain": "0"
+        },
+        {
+          "movementId": "m2",
+          "quantity": "0",
+          "totalCost": "0",
+          "averagePrice": "0",
+          "realisedGain": "-18.95"
+        }
+      ],
+      "valuation": {
+        "price": "35",
+        "fxRate": "1",
+        "quantity": "0",
+        "value": "0",
+        "investedCapital": "0",
+        "gain": "0",
+        "gainPercent": "0",
+        "netDeposits": "18.95",
+        "realisedGain": "-18.95",
+        "accruedIncome": "0"
+      }
+    },
+    {
+      "id": "invalid-sell-before-buy",
+      "description": "Sell dated before the only buy that would cover it",
+      "assetType": "etf",
+      "movements": [
+        {
+          "id": "m1",
+          "type": "buy",
+          "date": "2025-05-01",
+          "quantity": "10",
+          "price": "40",
+          "fees": "1",
+          "fxRate": "1",
+          "accruedInterest": "0"
+        },
+        {
+          "id": "m2",
+          "type": "sell",
+          "date": "2025-04-01",
+          "quantity": "5",
+          "price": "42",
+          "fees": "1",
+          "fxRate": "1",
+          "accruedInterest": "0"
+        }
+      ],
+      "error": "negative_quantity",
+      "date": "2025-04-01"
+    },
+    {
+      "id": "invalid-sell-exceeds-at-date",
+      "description": "Sell of 12 when only 10 are held at its date; a later buy would cover it overall",
+      "assetType": "stock",
+      "movements": [
+        {
+          "id": "m1",
+          "type": "buy",
+          "date": "2025-01-10",
+          "quantity": "10",
+          "price": "25",
+          "fees": "1",
+          "fxRate": "1",
+          "accruedInterest": "0"
+        },
+        {
+          "id": "m2",
+          "type": "buy",
+          "date": "2025-06-01",
+          "quantity": "5",
+          "price": "26",
+          "fees": "1",
+          "fxRate": "1",
+          "accruedInterest": "0"
+        },
+        {
+          "id": "m3",
+          "type": "sell",
+          "date": "2025-05-15",
+          "quantity": "12",
+          "price": "27",
+          "fees": "1",
+          "fxRate": "1",
+          "accruedInterest": "0"
+        }
+      ],
+      "error": "negative_quantity",
+      "date": "2025-05-15"
+    }
+  ]
+}

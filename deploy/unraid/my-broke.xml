@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!-- Unraid template. Copy to /boot/config/plugins/dockerMan/templates-user/my-broke.xml, then
+     Docker > Add Container > Template > broke. Guide (in Italian): docs/install.md. -->
+<Container version="2">
+  <Name>broke</Name>
+  <Repository>user/broke:latest</Repository>
+  <Registry/>
+  <Network>br0</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Overview>Personal finance: investment portfolios.</Overview>
+  <WebUI>http://[IP]:[PORT:8080]</WebUI>
+  <ExtraParams>--user 99:100 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --restart unless-stopped --log-opt max-size=10m --log-opt max-file=3</ExtraParams>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/broke/data" Mode="rw" Description="Database" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/broke/data</Config>
+  <Config Name="Backups" Target="/backups" Default="/mnt/user/appdata/broke/backups" Mode="rw" Description="Nightly copies; better on another share or disk" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/broke/backups</Config>
+  <Config Name="Proxy address" Target="TRUST_PROXY" Default="" Mode="" Description="Address of nginx as broke sees it: only its X-Forwarded-* headers are trusted" Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="Port" Target="PORT" Default="8080" Mode="" Description="Where broke listens on its own address" Type="Variable" Display="advanced" Required="true" Mask="false">8080</Config>
+  <Config Name="Backup folder" Target="BACKUP_DIR" Default="/backups" Mode="" Description="" Type="Variable" Display="advanced-hide" Required="true" Mask="false">/backups</Config>
+  <Config Name="Time zone" Target="TZ" Default="Europe/Rome" Mode="" Description="" Type="Variable" Display="advanced" Required="true" Mask="false">Europe/Rome</Config>
+</Container>
