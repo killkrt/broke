@@ -21,18 +21,6 @@ if [[ -z "${IMAGE:-}" ]]; then
   echo "Copy deploy/release.env.example to deploy/release.env and set IMAGE" >&2
   exit 2
 fi
-# Docker Hub answers an anonymous request only for a public repository. Private: 404.
-check_private() {
-  local name=${IMAGE#docker.io/} status
-  # Another registry: the first part of the name is a host.
-  case ${name%%/*} in *.* | *:* | localhost) return 0 ;; esac
-  status=$(curl -s -o /dev/null -m 20 -w '%{http_code}' "https://hub.docker.com/v2/repositories/$name/" || true)
-  if [[ "$status" != 404 ]]; then
-    echo "Docker Hub answers $status without a login for $name: it must be a private repository" >&2
-    return 1
-  fi
-}
-
 if [[ -n "$(git status --porcelain)" ]]; then
   echo "There are changes not committed: the version would not say what is inside" >&2
   exit 2
@@ -46,8 +34,6 @@ VERSION=$(git log -1 --format=%cd-%h --date=format:%Y.%m.%d)
 TAGS=("$IMAGE:$VERSION")
 [[ $ANY == 0 ]] && TAGS+=("$IMAGE:latest")
 
-check_private
-
 echo "== Building $VERSION"
 # Without attestations: one plain manifest, whose digest Unraid can compare.
 docker buildx build --platform linux/amd64 --provenance=false --sbom=false --load \
@@ -57,6 +43,4 @@ for tag in "${TAGS[@]}"; do
   echo "== Pushing $tag"
   docker push "$tag"
 done
-# A repository that did not exist is created by the push, public unless the account says otherwise.
-check_private || { echo "Make it private now: its image has been pushed" >&2; exit 1; }
 echo "== Released $VERSION"

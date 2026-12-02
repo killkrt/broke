@@ -73,7 +73,7 @@ All state is the SQLite file plus nothing else. Backup is a consistent copy of t
 | Re-record price provider fixtures (only when a provider changes) | `node apps/server/scripts/record-price-fixtures.ts` |
 | Run as in production | `docker compose up --build`, then http://localhost:8080 (data in the `broke-data` volume) |
 | Create a user (the first one with `--admin`) | `docker compose exec -it broke node apps/server/src/cli.ts create-user [--admin] <username> [display name]`; outside Docker `node apps/server/src/cli.ts …`. `set-password <username>` resets a password and signs out every device; `backup` and `restore <file>` (applied at the next start). |
-| Image for the Unraid server | `deploy/release.sh` builds linux/amd64 and pushes to a private Docker Hub repository (`IMAGE` in `deploy/release.env`, not committed); Unraid template `deploy/unraid/my-broke.xml`. Without a registry: `deploy/unraid/update.sh` builds on the server. ([install.md](install.md)) |
+| Image for the Unraid server | `deploy/release.sh` builds linux/amd64 and pushes to a public Docker Hub repository (`IMAGE` in `deploy/release.env`, not committed); Unraid template `deploy/unraid/my-broke.xml`. Without a registry: `deploy/unraid/update.sh` builds on the server. ([install.md](install.md)) |
 
 Server environment: `PORT` (3000), `HOST` (`127.0.0.1` in development so a dev database is not reachable from the LAN; `0.0.0.0` in the image), `DATA_DIR` (`./data`, `/data` in the image), `BACKUP_DIR` (`backups` inside `DATA_DIR`), `WEB_DIST` (unset in development), `TRUST_PROXY` (behind a reverse proxy that sets `X-Forwarded-*`: its address, or `1` to trust whoever connects, only when nobody else can reach the port).
 

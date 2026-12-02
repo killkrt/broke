@@ -112,7 +112,7 @@ Replaces D21 as the main way; `update.sh` stays as the alternative without a reg
 
 ## D25 — Private Docker Hub (2026-12-01, user)
 
-Sets the registry of D24, the rest stands. The image is private: `release.sh` stops if Docker Hub shows the repository without a login.
+Sets the registry of D24, the rest stands. The image is private: `release.sh` stops if Docker Hub shows the repository without a login. Visibility replaced by D31.
 
 ## D26 — Directa notes in PDF become Directa CSV rows in the browser (2026-12-01, Opus)
 
@@ -133,3 +133,7 @@ Details of D27. The installed app keeps the last answers of the API (`apps/web/s
 ## D30 — Public repository with its own history (2026-12-02, user)
 
 The code goes public on GitHub as a new repository that starts from one commit of a cleaned tree; the full history stays in the private repository, because it holds data of the user (real movements in the CSV fixture, reference screenshots, author emails). Fixtures and examples use invented data only.
+
+## D31 — Public image on Docker Hub (2026-12-02, user)
+
+With the code public (D30) a private image protects nothing, so the Docker Hub repository becomes public: Unraid pulls without a login and sees updates reliably. `release.sh` no longer checks the visibility. The image holds only the server sources and the built web app (`.dockerignore` leaves out `private/`, docs, deploy, tests and `.env`), so no data of the user goes in it.

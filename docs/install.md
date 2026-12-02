@@ -1,6 +1,6 @@
 # broke — Installazione su Unraid
 
-broke si installa come gli altri container: l'immagine sta in un repository privato di Docker Hub, Unraid la scarica con un template. Ha un IP proprio e l'HTTPS lo fa il tuo nginx. Tempo: circa 20 minuti.
+broke si installa come gli altri container: l'immagine sta in un repository pubblico di Docker Hub, Unraid la scarica con un template. Ha un IP proprio e l'HTTPS lo fa il tuo nginx. Tempo: circa 20 minuti.
 
 Serve: Unraid con Docker attivo, un account Docker Hub, nginx. Chi non vuole un registro può usare lo script del punto 7.
 
@@ -8,8 +8,8 @@ Serve: Unraid con Docker attivo, un account Docker Hub, nginx. Chi non vuole un 
 
 Una volta sola:
 
-1. Su Docker Hub **crea a mano** il repository `broke` come **Private**. Non lasciarlo creare al primo caricamento: nascerebbe con la visibilità predefinita dell'account, di solito pubblica.
-2. Crea due token (*Account settings → Personal access tokens*): uno *Read & Write* per il Mac, uno *Read-only* per Unraid.
+1. Su Docker Hub il repository `broke` dev'essere **Public**: se esiste già privato, *Settings → Visibility settings → Make public*. Se non esiste lo crea il primo caricamento.
+2. Crea un token *Read & Write* per il Mac (*Account settings → Personal access tokens*).
 3. Sul Mac:
 
    ```bash
@@ -23,16 +23,15 @@ A ogni rilascio, da `main`:
 deploy/release.sh
 ```
 
-Carica l'immagine con due nomi: la versione (`2026.12.01-abc1234`) e `latest`. Si ferma se il repository risulta pubblico.
+Carica l'immagine con due nomi: la versione (`2026.12.01-abc1234`) e `latest`.
 
 ## 2. Prima installazione (su Unraid)
 
 Dal terminale di Unraid (icona `>_`).
 
-1. Accesso a Docker Hub e cartelle. Il `chown` è necessario: broke non gira come root.
+1. Cartelle. Il `chown` è necessario: broke non gira come root. L'immagine è pubblica: su Unraid non serve `docker login`.
 
    ```bash
-   docker login -u UTENTE              # password: il token Read-only
    mkdir -p /mnt/user/appdata/broke/{data,backups}
    chown 99:100 /mnt/user/appdata/broke/{data,backups}
    ```
@@ -98,7 +97,7 @@ broke si mette nella schermata Home e si apre a tutto schermo, anche senza conne
 ## 4. Aggiornare
 
 1. Sul Mac: `deploy/release.sh`.
-2. Su Unraid, scheda *Docker*: "apply update" su broke. Se l'avviso non compare (con le immagini private può succedere), *Advanced View → force update*.
+2. Su Unraid, scheda *Docker*: "apply update" su broke. Se l'avviso non compare, *Advanced View → force update*.
 
 Il server fa una copia del database prima di aggiornarlo ("Prima di un aggiornamento" nell'elenco dei backup). Il numero di versione è in fondo alle Impostazioni.
 
@@ -129,7 +128,7 @@ poi avvia la versione precedente. I movimenti inseriti dopo si perdono, ma il da
 | Cosa vedi | Cosa fare |
 | --- | --- |
 | La pagina non si apre (nginx) | `docker ps` mostra `broke` "healthy"? `http://IP:8080` si apre da un altro computer? Se sì, il problema è in nginx. |
-| `unauthorized` scaricando l'immagine | `docker login` sul server, o token scaduto. |
+| `unauthorized` o `not found` scaricando l'immagine | Il repository su Docker Hub è ancora privato, o *Repository* nel template ha un nome sbagliato. |
 | `NETWORK also needs IP and PROXY`, `there is no Docker network` | Le righe di rete in `config.env`: il container in funzione non è stato toccato. |
 | La pagina non si apre (Tailscale) | Tailscale è attivo sul dispositivo? `docker ps` mostra `broke` "healthy"? `tailscale serve status` mostra l'indirizzo? |
 | `Data directory … is not writable` nei log | `chown 99:100` sulle cartelle di dati e backup, poi riavvia il container. |
