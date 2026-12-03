@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
 import { movementsCsv } from "../src/export.ts";
+import { setFormatLanguage } from "../src/format.ts";
 import type { Asset, Movement } from "../src/queries.ts";
 
 const t = ((key: string) => key.split(".").at(-1)) as unknown as TFunction;
@@ -50,5 +51,19 @@ describe("CSV export", () => {
       '02/03/2026;buy;Lungo;"Titolo; con ""virgolette""";IE00B4L5Y983;SWDA;1000,5;150,6633333333;EUR;1;1,5;;;;;;;;-150740,17;Directa;\'=1+1',
     );
     expect(lines[3]).toBe("");
+  });
+
+  it("in English: commas between cells, decimal points, ISO dates", () => {
+    setFormatLanguage("en");
+    try {
+      const assets = [{ id: 7, isins: ["IE00B4L5Y983"], ticker: "SWDA" }] as Asset[];
+      const lines = movementsCsv([movement({ assetName: "One, two" })], assets, t).split("\r\n");
+      expect(lines[0]?.startsWith("\uFEFFdate,type,portfolio,asset,isin")).toBe(true);
+      expect(lines[1]).toBe(
+        '2026-03-02,buy,Lungo,"One, two",IE00B4L5Y983,SWDA,1000.5,150.6633333333,EUR,1,1.5,,,,,,,,-150740.17,Directa,\'=1+1',
+      );
+    } finally {
+      setFormatLanguage("it");
+    }
   });
 });

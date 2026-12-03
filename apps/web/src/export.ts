@@ -1,27 +1,42 @@
 import { round } from "@broke/domain";
 import type { TFunction } from "i18next";
-import { todayRome } from "./format.ts";
+import { formatLanguage, todayRome } from "./format.ts";
 import { installed } from "./installed.ts";
 import type { Asset, Movement } from "./queries.ts";
 
-/** An amount as Italian spreadsheets read it: decimal comma, every digit, no grouping. */
-const number = (v: string | null) => (v === null ? "" : v.replace(".", ","));
+/**
+ * How a spreadsheet in the interface's language reads a CSV (D34). Italian: ";" between cells,
+ * decimal comma, day first. English: "," between cells, decimal point, ISO dates (no day/month
+ * order to guess). Every digit, no grouping.
+ */
+const STYLES = {
+  it: {
+    separator: ";",
+    number: (v: string) => v.replace(".", ","),
+    date: (d: string) => d.split("-").reverse().join("/"),
+  },
+  en: { separator: ",", number: (v: string) => v, date: (d: string) => d },
+};
 
 /** Quoted when needed; text a spreadsheet would run as a formula is made plain. */
-function cell(value: string, text: boolean): string {
+function cell(value: string, text: boolean, separator: string): string {
   const safe = text && /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-  return /[;"\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+  return safe.includes(separator) || /["\r\n]/.test(safe)
+    ? `"${safe.replaceAll('"', '""')}"`
+    : safe;
 }
 
-/** The movements as a CSV file for an Italian spreadsheet, oldest first. */
+/** The movements as a CSV file for a spreadsheet in the interface's language, oldest first. */
 export function movementsCsv(
   movements: readonly Movement[],
   assets: readonly Asset[],
   t: TFunction,
 ): string {
+  const style = STYLES[formatLanguage()];
+  const number = (v: string | null) => (v === null ? "" : style.number(v));
   const byId = new Map(assets.map((a) => [a.id, a]));
   const columns: [header: string, text: boolean, value: (m: Movement) => string][] = [
-    ["date", false, (m) => m.date.split("-").reverse().join("/")],
+    ["date", false, (m) => style.date(m.date)],
     ["type", true, (m) => t(`movement.types.${m.type}`)],
     ["portfolio", true, (m) => m.portfolioName],
     ["asset", true, (m) => m.assetName ?? ""],
@@ -44,13 +59,13 @@ export function movementsCsv(
     ["note", true, (m) => m.note ?? ""],
   ];
   const lines = [
-    columns.map(([header]) => cell(t(`export.columns.${header}`), false)),
+    columns.map(([header]) => cell(t(`export.columns.${header}`), false, style.separator)),
     ...[...movements]
       .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id))
-      .map((m) => columns.map(([, text, value]) => cell(value(m), text))),
+      .map((m) => columns.map(([, text, value]) => cell(value(m), text, style.separator))),
   ];
   // The mark tells Excel the text is UTF-8.
-  return `﻿${lines.map((l) => l.join(";")).join("\r\n")}\r\n`;
+  return `﻿${lines.map((l) => l.join(style.separator)).join("\r\n")}\r\n`;
 }
 
 /**

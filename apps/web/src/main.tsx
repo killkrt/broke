@@ -8,6 +8,7 @@ import { App } from "./App.tsx";
 import { ApiFailure } from "./api/client.ts";
 import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
 import { installed } from "./installed.ts";
+import { applyLanguage, deviceLanguage } from "./language.ts";
 import { keepOffline } from "./offline/keep.ts";
 import { reloadIfReachable, startWorker } from "./worker.ts";
 
@@ -18,6 +19,7 @@ if (!root) throw new Error("Missing #root");
 window.addEventListener("vite:preloadError", () => void reloadIfReachable());
 void startWorker();
 document.documentElement.classList.toggle("installed", installed);
+applyLanguage(deviceLanguage());
 
 const queryClient = new QueryClient({
   defaultOptions: {

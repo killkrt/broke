@@ -1,10 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { Fragment, type ReactNode, useEffect, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { setUnauthenticatedHandler } from "./api/client.ts";
 import { ME_KEY, useMe } from "./auth.ts";
 import { ErrorAlert } from "./components/ErrorText.tsx";
+import { formatLanguage } from "./format.ts";
+import { applyLanguage, deviceLanguage, takeLanguageChosenHere } from "./language.ts";
 import { AllocationPage } from "./pages/AllocationPage.tsx";
 import { AnalysisPage } from "./pages/AnalysisPage.tsx";
 import { CalendarPage } from "./pages/CalendarPage.tsx";
@@ -24,7 +26,35 @@ import { StatisticsPage } from "./pages/StatisticsPage.tsx";
 import { TaxesPage } from "./pages/TaxesPage.tsx";
 import { Shell } from "./Shell.tsx";
 
+/**
+ * Shows the app in the account's language, or the device's before signing in and while the account
+ * has not chosen (D34). A change remounts the app, so every number and date is formatted again; the
+ * page stays, as it is in the address. Applied when someone signs in or out and when the language
+ * is chosen on this device; a change made on another device waits for the next start.
+ */
+function InLanguage(props: { language: "it" | "en"; user: number | null; children: ReactNode }) {
+  const [shown, setShown] = useState(formatLanguage);
+  const [user, setUser] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (props.user !== user) setUser(props.user);
+    else if (!takeLanguageChosenHere(props.language)) return;
+    if (props.language === shown) return;
+    applyLanguage(props.language);
+    setShown(props.language);
+  }, [props.language, props.user, shown, user]);
+  return <Fragment key={shown}>{props.children}</Fragment>;
+}
+
 export function App() {
+  const me = useMe();
+  return (
+    <InLanguage language={me.data?.language ?? deviceLanguage()} user={me.data?.id ?? null}>
+      <Screens />
+    </InLanguage>
+  );
+}
+
+function Screens() {
   const { t } = useTranslation();
   const client = useQueryClient();
   const me = useMe();

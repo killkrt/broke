@@ -15,7 +15,7 @@ export interface Answer {
 }
 
 interface Session {
-  readonly user: Schemas["User"];
+  readonly user: Schemas["CurrentUser"];
   /** The contract the answers follow: another version of the app may not understand them. */
   readonly contract: string;
 }
@@ -83,7 +83,7 @@ async function transaction<T>(
 /** The stored user and answers, if this version of the app understands them. */
 export async function load(
   contract: string,
-): Promise<{ user: Schemas["User"]; answers: Answer[] } | null> {
+): Promise<{ user: Schemas["CurrentUser"]; answers: Answer[] } | null> {
   if (due.get()) {
     await erase();
     return null;
@@ -98,7 +98,7 @@ export async function load(
 }
 
 /** Another account, or answers of another contract, are erased first. */
-export async function setUser(user: Schemas["User"], contract: string): Promise<void> {
+export async function setUser(user: Schemas["CurrentUser"], contract: string): Promise<void> {
   const overdue = due.get();
   const done = await transaction("readwrite", (session, answers) => {
     const s = session.get(SESSION);

@@ -163,6 +163,33 @@ describe("accounts", () => {
     expect((await anna({ method: "DELETE", url: "/api/admin/users/2" })).statusCode).toBe(404);
   });
 
+  it("keeps each account's language; null follows the device", async () => {
+    const get = async (as: typeof anna) =>
+      (await as({ method: "GET", url: "/api/auth/me" })).json();
+    expect((await get(bruno)).language).toBeNull();
+    const set = await bruno({ method: "PATCH", url: "/api/auth/me", payload: { language: "en" } });
+    expect(set.json()).toMatchObject({ displayName: "bruno", language: "en" });
+    expect((await get(bruno)).language).toBe("en");
+    expect((await get(anna)).language).toBeNull();
+    // A rename leaves the language as it is, and the other way round.
+    await bruno({ method: "PATCH", url: "/api/auth/me", payload: { displayName: "Bruno B." } });
+    expect(await get(bruno)).toMatchObject({ displayName: "Bruno B.", language: "en" });
+    const back = await bruno({ method: "PATCH", url: "/api/auth/me", payload: { language: null } });
+    expect(back.json()).toMatchObject({ displayName: "Bruno B.", language: null });
+    const wrong = await bruno({
+      method: "PATCH",
+      url: "/api/auth/me",
+      payload: { language: "de" },
+    });
+    expect(wrong.statusCode).toBe(400);
+    const signedIn = await ctx.app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { username: "bruno", password: PASSWORD, client: "ios" },
+    });
+    expect(signedIn.json().user.language).toBeNull();
+  });
+
   it("lets everyone change their own name and password", async () => {
     const other = await login("bruno", PASSWORD);
     expect(other).toBe(200);

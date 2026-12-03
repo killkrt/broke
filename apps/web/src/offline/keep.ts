@@ -174,7 +174,7 @@ export async function keepOffline(client: QueryClient): Promise<void> {
     }, WARM_AFTER);
   };
 
-  const signedIn = (user: Schemas["User"] | null) => {
+  const signedIn = (user: Schemas["CurrentUser"] | null) => {
     if (user === null) {
       owner = null;
       dirty.clear();
@@ -197,7 +197,7 @@ export async function keepOffline(client: QueryClient): Promise<void> {
     if (action.type === "invalidate" && isKept(query.queryKey)) warmSoon();
     if (action.type !== "success") return;
     if (query.queryKey[0] === ME_KEY[0]) {
-      signedIn((query.state.data ?? null) as Schemas["User"] | null);
+      signedIn((query.state.data ?? null) as Schemas["CurrentUser"] | null);
     } else if (owner !== null && !action.manual && isKept(query.queryKey)) {
       dirty.set(query.queryHash, {
         id: query.queryHash,

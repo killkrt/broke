@@ -1,6 +1,6 @@
 # broke — Concept
 
-Concept defined on 29 November 2026; updated with the user's decisions during M0. Cash accounts and goals added on 3 December 2026.
+Concept defined on 29 November 2026; updated with the user's decisions during M0. Cash accounts and goals, and the English interface, added on 3 December 2026.
 
 ## What it is
 
@@ -21,7 +21,7 @@ It has three parts:
 | Asset types | Stocks, ETFs, ETCs/ETNs, bonds, crypto-assets (Bitcoin bought on Trade Republic; added on 3 December 2026). |
 | Structure | The portfolio is the only container of investments. Each transaction has an optional broker label, used for filters and import. |
 | Cash | Cash accounts, kept apart from the portfolios, with goals that lock part of the cash (asked by the user on 3 December 2026, see "Cash accounts and goals"). |
-| Language | Italian interface, with Italian formats (1.234,56 €). Texts are kept separate from code so other languages can be added. |
+| Language | Italian or English, chosen by each account in the settings and kept on the server; until it chooses, the app follows the device's language (English added on 3 December 2026). Numbers, amounts and dates follow the language: 1.234,56 € in Italian, €1,234.56 in English, typing included. |
 
 Out of scope: mutual funds, cryptocurrencies, deposit accounts (their interest and time locks), cash moved by the portfolios' transactions, income and expense tracking, price alerts, recurring purchases (savings plans, "PAC").
 

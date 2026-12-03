@@ -13,7 +13,7 @@ If the reference is ambiguous or contradicts the concept, ask the user rather th
 ## Fixed by the concept
 
 - Simple to use; modern and pleasant look.
-- Italian interface; numbers as `1.234,56 €`, Italian dates.
+- Italian or English interface (per account); numbers and dates in the language's format: `1.234,56 €` and Italian dates, or `€1,234.56` and British dates.
 - Three form factors: desktop browser, iPhone, iPad. Same visual language, navigation adapted to each.
 - The headline of every portfolio screen is current value and invested capital, then the charts.
 - Prices are delayed; the time of the last update is always visible.
@@ -111,7 +111,7 @@ Tokens are defined once in [design/mockups/tokens.css](design/mockups/tokens.css
 - **Cash over time** (Liquidità): stepped line in `series-1` (the balance changes only on the day of a movement), no fill in `gain`: it is not a return. Horizons `1M`, `YTD`, `1A`, `Max` and custom; total or one account.
 - **Income figure**: "Cedole e dividendi" shows the current year with the total since the start beside it (confirmed by the user on 2026-11-29).
 - **Hover and touch**: a vertical crosshair snaps to the nearest point; the tooltip shows the value (and the benchmark) and the date. On touch, press and drag.
-- **Numbers**: Italian formats everywhere (`1.234,56 €`, `+3,32%`); axis labels abbreviated (`120k`) only on value axes.
+- **Numbers**: the language's formats everywhere (`1.234,56 €`, `+3,32%`; in English `€1,234.56`, `+3.32%`); axis labels abbreviated (`120k`) only on value axes.
 - **Missing prices**: the line carries the last known price forward; a gap longer than five trading days is drawn dashed, and the tooltip says "prezzo non aggiornato dal …". On a portfolio, a day is dashed when positions with a price that old make up more than half of its value.
 
 ## Navigation

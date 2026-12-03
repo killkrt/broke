@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Db } from "../db/database.ts";
-import type { SessionClient } from "../db/schema.ts";
+import type { Language, SessionClient } from "../db/schema.ts";
 
 /** Opaque random tokens, stored hashed (D11). One table for web (cookie) and iOS (bearer). */
 export const SESSION_COOKIE = "broke_session";
@@ -13,6 +13,7 @@ export interface AuthUser {
   readonly username: string;
   readonly displayName: string;
   readonly isAdmin: boolean;
+  readonly language: Language | null;
   readonly sessionId: number;
 }
 
@@ -59,6 +60,7 @@ export async function resolveSession(
       "users.username",
       "users.display_name",
       "users.is_admin",
+      "users.language",
     ])
     .where("sessions.token_hash", "=", hashToken(token))
     .executeTakeFirst();
@@ -79,6 +81,7 @@ export async function resolveSession(
     username: row.username,
     displayName: row.display_name,
     isAdmin: row.is_admin === 1,
+    language: row.language,
     sessionId: row.sessionId,
   };
 }

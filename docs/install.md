@@ -212,8 +212,8 @@ L'impostazione resta dopo un riavvio. Uso la porta 8443 perché la 443 può serv
 
 Per chi vuole broke sul proprio computer (per esempio un amico con Windows). Serve [Node.js](https://nodejs.org) 26 o più nuovo, versione LTS.
 
-1. Sul Mac prepara la cartella da dargli: `git archive --format=zip -o ~/Desktop/broke.zip main`.
-2. Lui la estrae (non va aperta direttamente dallo zip) e fa doppio clic su **run-broke.bat**. Se Windows mostra "Windows ha protetto il PC": *Ulteriori informazioni* → **Esegui comunque**.
+1. Lui scarica il codice dalla pagina GitHub di broke: *Code* → **Download ZIP** (è la versione dell'ultimo `publish.sh`). In alternativa gli prepari tu lo zip: `git archive --format=zip -o ~/Desktop/broke.zip main`.
+2. Estrae lo zip (non va aperta direttamente dallo zip) e fa doppio clic su **run-broke.bat**. Se Windows mostra "Windows ha protetto il PC": *Ulteriori informazioni* → **Esegui comunque**.
 3. La prima volta installa e prepara tutto (qualche minuto, serve Internet), poi chiede nome utente e password del primo amministratore.
 4. Si apre il browser su `http://localhost:3000`. La finestra nera deve restare aperta mentre usa broke: chiudendola si spegne.
 

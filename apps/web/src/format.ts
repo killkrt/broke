@@ -1,30 +1,80 @@
 import { type DecimalString, dec, isDecimalString, toDecimalString } from "@broke/domain";
 
 /**
- * Italian formats for every number and date (guardrail 5). Intl receives decimal strings, which it
+ * Every number and date in the formats of the interface's language (guardrail 5, D34): Italian
+ * ("1.234,56 €") or British English ("€1,234.56"). Intl receives decimal strings, which it
  * formats exactly; no amount goes through a binary float. Rounding is half away from zero
  * (Intl's default "halfExpand"), as domain.md requires.
  */
-const LOCALE = "it-IT";
+export type Language = "it" | "en";
+const LOCALES: Record<Language, string> = { it: "it-IT", en: "en-GB" };
 const MINUS = "−";
 
 const literal = (v: DecimalString) => v as Intl.StringNumericLiteral;
 
-const euroFormat = new Intl.NumberFormat(LOCALE, {
-  style: "currency",
-  currency: "EUR",
-  useGrouping: "always",
-  signDisplay: "negative",
-});
-
-export function formatEuro(value: DecimalString): string {
-  return euroFormat.format(literal(value));
+function formatters(locale: string) {
+  const date = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options });
+  return {
+    locale,
+    euro: new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: "EUR",
+      useGrouping: "always",
+      signDisplay: "negative",
+    }),
+    percent: new Intl.NumberFormat(locale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+      useGrouping: "always",
+    }),
+    countries: new Intl.DisplayNames([locale], { type: "region" }),
+    dateLong: date({ day: "numeric", month: "long", year: "numeric" }),
+    dateShort: date({ day: "2-digit", month: "2-digit", year: "numeric" }),
+    dayMonth: date({ day: "numeric", month: "short" }),
+    monthYear: date({ month: "short", year: "2-digit" }),
+    monthLong: date({ month: "long", year: "numeric" }),
+    monthShort: date({ month: "short" }),
+    // Instants: in the viewer's time zone.
+    dayTime: new Intl.DateTimeFormat(locale, {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+    time: new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }),
+    dateTime: new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "medium" }),
+  };
 }
 
-/** Integer part and ",dd €" separately, for the headline (decimals at half size). */
+let language: Language = "it";
+let f = formatters(LOCALES.it);
+
+/** Switches every format to `lang`; the caller re-renders what shows them. */
+export function setFormatLanguage(lang: Language): void {
+  if (lang === language) return;
+  language = lang;
+  f = formatters(LOCALES[lang]);
+}
+
+export function formatLanguage(): Language {
+  return language;
+}
+
+/** The decimal separator of the language: "," in Italian, "." in English. */
+export function decimalSeparator(): string {
+  return language === "it" ? "," : ".";
+}
+
+export function formatEuro(value: DecimalString): string {
+  return f.euro.format(literal(value));
+}
+
+/** Integer part and decimals separately, for the headline (decimals at half size). */
 export function splitEuro(value: DecimalString): { int: string; rest: string } {
   const text = formatEuro(value);
-  const i = text.lastIndexOf(",");
+  const i = text.lastIndexOf(decimalSeparator());
   return i < 0 ? { int: text, rest: "" } : { int: text.slice(0, i), rest: text.slice(i) };
 }
 
@@ -41,29 +91,21 @@ export function formatSignedEuro(value: DecimalString): string {
   return `${sign(toDecimalString(rounded))}${formatEuro(toDecimalString(rounded.abs()))}`;
 }
 
-const percentFormat = new Intl.NumberFormat(LOCALE, {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-  useGrouping: "always",
-});
-
 /** A fraction (0.2019) as "+20,19%". */
 export function formatSignedPercent(fraction: DecimalString): string {
   const pct = dec(fraction).times(100).toDecimalPlaces(2);
-  if (pct.isZero()) return `${percentFormat.format(literal("0"))}%`;
-  return `${sign(toDecimalString(pct))}${percentFormat.format(literal(toDecimalString(pct.abs())))}%`;
+  if (pct.isZero()) return `${f.percent.format(literal("0"))}%`;
+  return `${sign(toDecimalString(pct))}${f.percent.format(literal(toDecimalString(pct.abs())))}%`;
 }
 
 /** A fraction (0.2019) as "20,19%", for shares of a whole. */
 export function formatPercent(fraction: DecimalString): string {
-  return `${percentFormat.format(literal(toDecimalString(dec(fraction).times(100))))}%`;
+  return `${f.percent.format(literal(toDecimalString(dec(fraction).times(100))))}%`;
 }
 
-const countryNames = new Intl.DisplayNames([LOCALE], { type: "region" });
-
-/** ISO country code as its Italian name. */
+/** ISO country code as its name in the language. */
 export function countryName(code: string): string {
-  return countryNames.of(code) ?? code;
+  return f.countries.of(code) ?? code;
 }
 
 export function isGain(value: DecimalString): boolean {
@@ -72,7 +114,7 @@ export function isGain(value: DecimalString): boolean {
 
 /** Plain number with up to `max` decimals and at least `min`. */
 export function formatNumber(value: DecimalString, min = 0, max = 8): string {
-  return new Intl.NumberFormat(LOCALE, {
+  return new Intl.NumberFormat(f.locale, {
     minimumFractionDigits: min,
     maximumFractionDigits: max,
     useGrouping: "always",
@@ -81,7 +123,7 @@ export function formatNumber(value: DecimalString, min = 0, max = 8): string {
 
 /** Prices as entered, up to 6 decimals (domain.md), at least 2. */
 export function formatPrice(value: DecimalString, currency: string): string {
-  return new Intl.NumberFormat(LOCALE, {
+  return new Intl.NumberFormat(f.locale, {
     style: "currency",
     currency,
     minimumFractionDigits: 2,
@@ -99,81 +141,42 @@ export function formatQuantity(value: DecimalString): string {
   return formatNumber(value, 0, 8);
 }
 
-const dateLong = new Intl.DateTimeFormat(LOCALE, {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-const dateShort = new Intl.DateTimeFormat(LOCALE, {
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-  timeZone: "UTC",
-});
-const dayTime = new Intl.DateTimeFormat(LOCALE, {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
 /** A calendar date "2025-01-10" as "10 gennaio 2025". */
 export function formatDate(date: string): string {
-  return dateLong.format(new Date(`${date}T00:00:00Z`));
+  return f.dateLong.format(new Date(`${date}T00:00:00Z`));
 }
 
 export function formatDateShort(date: string): string {
-  return dateShort.format(new Date(`${date}T00:00:00Z`));
+  return f.dateShort.format(new Date(`${date}T00:00:00Z`));
 }
 
 /** An instant as "ven 27 nov, 17:35" in the viewer's time zone. */
 export function formatDayTime(iso: string): string {
-  return dayTime.format(new Date(iso));
+  return f.dayTime.format(new Date(iso));
 }
-
-const dayMonth = new Intl.DateTimeFormat(LOCALE, {
-  day: "numeric",
-  month: "short",
-  timeZone: "UTC",
-});
-const monthYear = new Intl.DateTimeFormat(LOCALE, {
-  month: "short",
-  year: "2-digit",
-  timeZone: "UTC",
-});
-const time = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit" });
 
 /** "27 nov" */
 export function formatDayMonth(date: string): string {
-  return dayMonth.format(new Date(`${date}T00:00:00Z`));
+  return f.dayMonth.format(new Date(`${date}T00:00:00Z`));
 }
-
-const monthLong = new Intl.DateTimeFormat(LOCALE, {
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-const monthShort = new Intl.DateTimeFormat(LOCALE, { month: "short", timeZone: "UTC" });
 
 /** "marzo 2027" */
 export function formatMonth(date: string): string {
-  return monthLong.format(new Date(`${date}T00:00:00Z`));
+  return f.monthLong.format(new Date(`${date}T00:00:00Z`));
 }
 
 /** "mar" */
 export function formatMonthShort(date: string): string {
-  return monthShort.format(new Date(`${date}T00:00:00Z`));
+  return f.monthShort.format(new Date(`${date}T00:00:00Z`));
 }
 
 /** "nov 26" */
 export function formatMonthYear(date: string): string {
-  return monthYear.format(new Date(`${date}T00:00:00Z`));
+  return f.monthYear.format(new Date(`${date}T00:00:00Z`));
 }
 
 export function formatTime(iso: string): string {
-  return time.format(new Date(iso));
+  return f.time.format(new Date(iso));
 }
 
 /** Today in Rome, as the server counts days. */
@@ -191,7 +194,7 @@ function axisDecimals(step: number): number {
 }
 
 function axisNumber(value: number, decimals: number): string {
-  return new Intl.NumberFormat(LOCALE, {
+  return new Intl.NumberFormat(f.locale, {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
     useGrouping: "always",
@@ -217,24 +220,30 @@ export function formatAxisPercent(value: number, step: number): string {
 }
 
 export function formatDateTime(iso: string): string {
-  return new Intl.DateTimeFormat(LOCALE, { dateStyle: "short", timeStyle: "medium" }).format(
-    new Date(iso),
-  );
+  return f.dateTime.format(new Date(iso));
 }
 
 /**
- * Reads a number typed by the user. A comma is always the decimal separator ("1.234,56").
- * Without a comma, a single dot is a decimal point ("100.413", a MOT bond price), except that
- * whole quantities may use it as a thousands separator ("10.000" nominal) when `thousandsDot` is
- * set. Several dots are thousands separators. English grouping ("1,234.56") is rejected rather
- * than guessed. Returns a canonical decimal string, or null when the text is not a number.
+ * Reads a number typed by the user, in the language's style. In Italian a comma is always the
+ * decimal separator ("1.234,56"). Without a comma, a single dot is a decimal point ("100.413", a
+ * MOT bond price), except that whole quantities and amounts may use it as a thousands separator
+ * ("10.000" nominal) when `groupThousands` is set. Several dots are thousands separators. English
+ * grouping ("1,234.56") is rejected rather than guessed. English is the mirror image, dot and
+ * comma swapped ("1,234.56"; "12,5" read as 12.5, since a decimal keypad may offer only the
+ * comma), except that a comma before exactly three digits always groups thousands, in prices too:
+ * an English "1,500" is fifteen hundred, never 1.5. Returns a canonical decimal string, or null
+ * when the text is not a number.
  */
 export function parseUserDecimal(
   text: string,
-  options: { thousandsDot?: boolean } = {},
+  options: { groupThousands?: boolean } = {},
 ): DecimalString | null {
   let s = text.trim().replace(/\s|'/g, "");
   if (s === "") return null;
+  if (language === "en") {
+    s = s.replace(/[.,]/g, (c) => (c === "." ? "," : "."));
+    if (/^-?[1-9]\d{0,2}\.\d{3}$/.test(s)) s = s.replace(".", "");
+  }
   const commas = (s.match(/,/g) ?? []).length;
   const dots = (s.match(/\./g) ?? []).length;
   if (commas > 1 || (commas === 1 && s.lastIndexOf(".") > s.indexOf(","))) return null;
@@ -242,7 +251,7 @@ export function parseUserDecimal(
     s = s.replace(/\./g, "").replace(",", ".");
   } else if (dots > 1) {
     s = s.replace(/\./g, "");
-  } else if (dots === 1 && options.thousandsDot && /^-?[1-9]\d{0,2}\.\d{3}$/.test(s)) {
+  } else if (dots === 1 && options.groupThousands && /^-?[1-9]\d{0,2}\.\d{3}$/.test(s)) {
     s = s.replace(".", "");
   }
   if (!isDecimalString(s)) return null;
@@ -250,21 +259,22 @@ export function parseUserDecimal(
 }
 
 /**
- * Euro and cents typed by the user, as the API takes them: "5.000" is five thousand, as Italians
- * write it; more than two decimals is not an amount. Null when it is not one.
+ * Euro and cents typed by the user, as the API takes them: "5.000" (English "5,000") is five
+ * thousand; more than two decimals is not an amount. Null when it is not one.
  */
 export function parseMoney(text: string): DecimalString | null {
-  const v = parseUserDecimal(text, { thousandsDot: true });
+  const v = parseUserDecimal(text, { groupThousands: true });
   return v !== null && /^-?\d{1,13}(\.\d{1,2})?$/.test(v) ? v : null;
 }
 
-/** A decimal for an input field, Italian style without grouping ("126,9"). */
+/** A decimal for an input field, in the language's style without grouping ("126,9", "126.9"). */
 export function toInputText(value: DecimalString | null | undefined): string {
-  return value ? value.replace(".", ",") : "";
+  if (!value) return "";
+  return language === "it" ? value.replace(".", ",") : value;
 }
 
 /** A file size: "1,4 MB". */
 export function formatSize(bytes: number): string {
   const [value, unit] = bytes < 1_000_000 ? [bytes / 1000, "kB"] : [bytes / 1_000_000, "MB"];
-  return `${new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 }).format(value)} ${unit}`;
+  return `${new Intl.NumberFormat(f.locale, { maximumFractionDigits: 1 }).format(value)} ${unit}`;
 }

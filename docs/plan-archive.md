@@ -265,3 +265,39 @@ Refined at the start of M5 (2026-11-30). The user's real Directa export (`privat
 - [x] **M11-T7 Locked and available in two colours** (user's review, 2026-12-03). The bar of each account shows locked and available in two colours; the same bar under the headline of Liquidità and of an account.
 
 **Exit criteria:** every row of the concept's "Cash accounts and goals" table works in the running app and agrees with Example R; the numbers of the portfolios are unchanged; desktop and iPhone; the user approves.
+
+## M12 — Trade Republic import
+
+**Goal:** the user imports Trade Republic's transaction export with a ready-made preset (asked by the user, 2026-12-03): only the rows of a security, bonds with their accrued interest, the taxes of each trade.
+
+**User reviews:** the import of their real Trade Republic file, then positions and taxes against the broker.
+
+**Needs from the user:** nothing; their export is in `private/` (never committed).
+
+- [x] **M12-T1 Plan this milestone.** domain.md "CSV import" (tax on a trade row, unit prices, rows left out, Trade Republic), concept, this list.
+- [x] **M12-T2 Trade Republic preset.** Mapping options `onlyWith` and `unitPrices`; the tax of a trade row as a tax movement; built-in preset recognised by its columns; contract regenerated; tests on invented rows; `publish.sh` also checks for the ids, IBANs and names of a Trade Republic export. Checked in the Docker image with the real file: 209 movements, no issue, cash equal to the file's to the cent.
+
+- [x] **M12-T3 Publish check reads each export apart.** An export without its last newline joined the next file's header to its last row, and the check stopped on its own test files.
+
+- [x] **M12-T4 Crypto-assets** (user's review, 2026-12-03: Bitcoin was not recognised; the user chose a type of its own). Type `crypto` (migration 0011, D33); onvista pair in euro found by symbol (`resolve-many` takes symbols) and by name; a symbol that is not an ISIN is the ticker, and a crypto-asset is matched by it; no countries; latent tax 33%; "Cripto" in the UI. Checked in the Docker image with the real file: all 209 movements imported, Bitcoin priced.
+
+**Exit criteria:** the real file imports in the running app without issues; the user approves.
+
+## M13 — English interface
+
+**Goal:** the app can be used in English (asked by the user, 2026-12-03): each account chooses Italian or English in the settings, kept on the server; until it chooses, the device's language. Numbers, amounts, dates and typed numbers follow the language (D34).
+
+**User reviews:** switching language in the settings, on the computer and on the iPhone; the main screens and a movement entered in English.
+
+**Needs from the user:** nothing.
+
+- [x] **M13-T1 Plan this milestone.** concept (Language), D34, design, architecture, guardrail 5, this list.
+- [x] **M13-T2 Language of the account on the server.** Migration 0012 `users.language` (nullable, `it` | `en`); `/auth/me` and login return it; `PATCH /auth/me` sets or clears it; contract regenerated; tests.
+- [x] **M13-T3 Formats follow the language.** `format.ts` per locale (`it-IT`, `en-GB`): amounts, percentages, dates, axes, country names, sizes; typed numbers parsed and shown in the language's style; CSV export in the language's format; `<html lang>`; tests for both languages.
+- [x] **M13-T4 English texts.** `en.json` with the same keys and placeholders as `it.json`, checked by a test.
+- [x] **M13-T5 Choosing the language.** Device language before sign-in and while the account has no choice; a "Language" choice in Settings (device, Italiano, English) that switches at once, offline cache included.
+- [x] **M13-T6 Review scenario and note.** Playwright switches to English and checks a few screens and a typed amount; upgrade from the M12 image keeps data; code review of the diff; review note.
+
+- [x] **M13-T7 Fixes from the code review.** An English comma before three digits groups thousands in every field ("1,500" was 1.5 in a price); a language changed on another device waits for the next start instead of remounting a form.
+
+**Exit criteria:** every screen readable in English with English formats; Italian unchanged; the user approves.

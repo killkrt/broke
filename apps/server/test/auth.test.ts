@@ -41,6 +41,7 @@ describe("login and sessions", () => {
       username: "anna",
       displayName: "Anna",
       isAdmin: true,
+      language: null,
     });
     const cookie = res.cookies.find((c) => c.name === "broke_session");
     expect(cookie?.httpOnly).toBe(true);

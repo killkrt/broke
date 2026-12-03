@@ -77,6 +77,8 @@ BASE_URL="http://localhost:$PORT" node e2e/m9-scenario.ts
 BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m10-scenario.ts
 # M11: Liquidità, following Example R through the forms; net worth over the same portfolios.
 BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m11-scenario.ts
+# M13: the interface in English, chosen in Settings; an Italian browser still sees Italian.
+BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m13-scenario.ts
 
 # M5: import, export, accounts, backup; then the backup restored on a second, empty server
 # (the cash of M11 included: snapshot.ts compares it too).

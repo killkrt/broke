@@ -100,7 +100,7 @@ const erased = (page: Page) =>
 
 async function installable() {
   const browser = await chromium.launch();
-  const page = await browser.newPage();
+  const page = await browser.newPage({ locale: "it-IT" });
   await page.goto(BASE);
   const session = await page.context().newCDPSession(page);
   const { installabilityErrors } = await session.send("Page.getInstallabilityErrors");

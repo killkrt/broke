@@ -17,6 +17,12 @@ export const User = z
   })
   .meta({ id: "User" });
 
+/** Italian or English (D34); null follows the device. */
+export const Language = z.enum(["it", "en"]).nullable();
+
+/** The signed-in user, with what only they see. */
+export const CurrentUser = User.extend({ language: Language }).meta({ id: "CurrentUser" });
+
 export const DisplayName = z.string().trim().min(1).max(80);
 /** The length is checked with its own error code (password_too_short). */
 export const NewPassword = z.string().min(1).max(1024);
@@ -32,7 +38,7 @@ const LoginRequest = z
 
 const LoginResponse = z
   .object({
-    user: User,
+    user: CurrentUser,
     expiresAt: z.iso.datetime(),
     token: z.string().optional().describe("Only for client=ios"),
   })
@@ -81,6 +87,7 @@ export function publicAuthRoutes(deps: { db: Db; limiter: LoginLimiter }): Fasti
             username: user.username,
             displayName: user.display_name,
             isAdmin: user.is_admin === 1,
+            language: user.language,
           },
           expiresAt: session.expiresAt,
           ...(client === "ios" ? { token: session.token } : {}),
@@ -114,18 +121,18 @@ export function authRoutes(deps: { db: Db; limiter: LoginLimiter }): FastifyPlug
         schema: {
           operationId: "getCurrentUser",
           tags: ["auth"],
-          response: { 200: User, 401: ApiError },
+          response: { 200: CurrentUser, 401: ApiError },
         },
       },
       async (request, reply) => {
-        const { id, username, displayName, isAdmin } = request.auth;
+        const { id, username, displayName, isAdmin, language } = request.auth;
         // The session lasts as long as it is used; the cookie must last with it. Asked at every
         // start of the app, so someone who uses it is never signed out.
         const token = request.cookies[SESSION_COOKIE];
         if (token && !request.headers.authorization) {
           setSessionCookie(request, reply, token, expiry(new Date()));
         }
-        return { id, username, displayName, isAdmin };
+        return { id, username, displayName, isAdmin, language };
       },
     );
 
@@ -135,15 +142,17 @@ export function authRoutes(deps: { db: Db; limiter: LoginLimiter }): FastifyPlug
         schema: {
           operationId: "updateCurrentUser",
           tags: ["auth"],
-          body: z.object({ displayName: DisplayName }),
-          response: { 200: User, 400: ApiError, 401: ApiError },
+          summary: "Change one's own name or language; a field left out stays as it is",
+          body: z.object({ displayName: DisplayName.optional(), language: Language.optional() }),
+          response: { 200: CurrentUser, 400: ApiError, 401: ApiError },
         },
       },
       async (request) => {
         const { id, username, isAdmin } = request.auth;
-        const { displayName } = request.body;
-        await updateUser(deps.db, id, { displayName });
-        return { id, username, displayName, isAdmin };
+        const { displayName = request.auth.displayName, language = request.auth.language } =
+          request.body;
+        await updateUser(deps.db, id, { displayName, language });
+        return { id, username, displayName, isAdmin, language };
       },
     );
 

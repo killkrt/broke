@@ -192,6 +192,15 @@ const fixtures: Record<string, Fixture> = {
       ).rejects.toThrow(/CHECK/);
     },
   },
+  "0012_user_language": {
+    seed: (db) => run(db, ["update users set language = 'en' where id = 1"]),
+    check: async (db) => {
+      expect(await rows(db, "select language from users where id = 1")).toEqual([
+        { language: "en" },
+      ]);
+      await expect(run(db, ["update users set language = 'de'"])).rejects.toThrow(/CHECK/);
+    },
+  },
 };
 
 const names = Object.keys(migrations);

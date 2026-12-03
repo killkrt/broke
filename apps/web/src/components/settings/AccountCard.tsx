@@ -4,8 +4,11 @@ import { useChangePassword, useLogout, useLogoutOthers, useMe, useUpdateMe } fro
 import { Icon } from "../../icons.tsx";
 import { Editing } from "../Editing.tsx";
 import { ErrorAlert } from "../ErrorText.tsx";
+import { Segmented } from "../Segmented.tsx";
 
-/** One's own name, password and devices. */
+const LANGUAGES = ["device", "it", "en"] as const;
+
+/** One's own name, language, password and devices. */
 export function AccountCard() {
   const { t } = useTranslation();
   const me = useMe();
@@ -20,7 +23,8 @@ export function AccountCard() {
 
   const saveName = (e: FormEvent) => {
     e.preventDefault();
-    if (name !== null) rename.mutate(name.trim(), { onSuccess: () => setName(null) });
+    if (name !== null)
+      rename.mutate({ displayName: name.trim() }, { onSuccess: () => setName(null) });
   };
   const savePassword = (e: FormEvent) => {
     e.preventDefault();
@@ -93,6 +97,19 @@ export function AccountCard() {
             </button>
           </form>
         )}
+        <div className="row">
+          <div>{t("settings.language.label")}</div>
+          <div className="spacer" />
+          <Segmented
+            label={t("settings.language.label")}
+            options={LANGUAGES}
+            value={me.data?.language ?? "device"}
+            text={(o) => t(`settings.language.${o}`)}
+            onChange={(o) => {
+              if (!rename.isPending) rename.mutate({ language: o === "device" ? null : o });
+            }}
+          />
+        </div>
         <ErrorAlert error={rename.error} />
         {changing && (
           <form className="stack" onSubmit={savePassword}>

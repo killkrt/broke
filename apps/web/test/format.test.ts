@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatAxisEuro,
   formatBondPrice,
+  formatDate,
   formatEuro,
   formatSignedEuro,
   formatSignedPercent,
   parseMoney,
   parseUserDecimal,
+  setFormatLanguage,
   splitEuro,
+  toInputText,
 } from "../src/format.ts";
 
 const n = (s: string) => s.replace(/\s/g, " ");
@@ -72,8 +76,8 @@ describe("parseUserDecimal", () => {
   });
 
   it("in quantities a dot before three digits groups thousands", () => {
-    expect(parseUserDecimal("10.000", { thousandsDot: true })).toBe("10000");
-    expect(parseUserDecimal("0.125", { thousandsDot: true })).toBe("0.125");
+    expect(parseUserDecimal("10.000", { groupThousands: true })).toBe("10000");
+    expect(parseUserDecimal("0.125", { groupThousands: true })).toBe("0.125");
     expect(parseUserDecimal("10.000.000")).toBe("10000000");
   });
 
@@ -82,5 +86,53 @@ describe("parseUserDecimal", () => {
     expect(parseUserDecimal("1,2,3")).toBeNull();
     expect(parseUserDecimal("abc")).toBeNull();
     expect(parseUserDecimal("")).toBeNull();
+  });
+});
+
+describe("in English (D34)", () => {
+  const english = <T>(run: () => T): T => {
+    setFormatLanguage("en");
+    try {
+      return run();
+    } finally {
+      setFormatLanguage("it");
+    }
+  };
+
+  it("formats amounts, percentages, dates and axes the British way", () => {
+    english(() => {
+      expect(formatEuro("1234.56")).toBe("€1,234.56");
+      expect(formatSignedEuro("-12")).toBe("−€12.00");
+      expect(formatSignedPercent("0.2019")).toBe("+20.19%");
+      expect(splitEuro("1234.56")).toEqual({ int: "€1,234", rest: ".56" });
+      expect(formatDate("2025-01-10")).toBe("10 January 2025");
+      expect(formatAxisEuro(12500, 500)).toBe("12.5k");
+    });
+    expect(n(formatEuro("1234.56"))).toBe("1.234,56 €");
+  });
+
+  it("reads typed numbers as the mirror image of Italian", () => {
+    english(() => {
+      expect(
+        ["1,234.56", "126.9", "126,9", "0.125", "100.413"].map((v) => parseUserDecimal(v)),
+      ).toEqual(["1234.56", "126.9", "126.9", "0.125", "100.413"]);
+      expect(["5,000", "1,500.00", "3820.50", "-12.5"].map(parseMoney)).toEqual([
+        "5000",
+        "1500",
+        "3820.5",
+        "-12.5",
+      ]);
+      expect(parseUserDecimal("10,000", { groupThousands: true })).toBe("10000");
+      expect(parseUserDecimal("1,234,567")).toBe("1234567");
+      expect(parseUserDecimal("1.234,56")).toBeNull();
+      expect(parseUserDecimal("1.2.3")).toBeNull();
+      expect(parseMoney("1.234")).toBeNull();
+      // A comma before three digits groups thousands in every field, prices included.
+      expect(
+        ["1,500", "-1,500", "5,000", "0,125", "1,2345"].map((v) => parseUserDecimal(v)),
+      ).toEqual(["1500", "-1500", "5000", "0.125", "1.2345"]);
+      expect(toInputText("126.9")).toBe("126.9");
+    });
+    expect(toInputText("126.9")).toBe("126,9");
   });
 });

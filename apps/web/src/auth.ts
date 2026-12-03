@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiFailure, api, type Schemas, unwrap } from "./api/client.ts";
+import { languageChosenHere } from "./language.ts";
 import { isOffline } from "./offline/connection.ts";
 
 export const ME_KEY = ["me"] as const;
@@ -57,7 +58,7 @@ function signOut(): Promise<void> {
 export function useMe() {
   return useQuery({
     queryKey: ME_KEY,
-    queryFn: async (): Promise<Schemas["User"] | null> => {
+    queryFn: async (): Promise<Schemas["CurrentUser"] | null> => {
       try {
         if (signedOutHere.get()) {
           await signOut();
@@ -113,9 +114,10 @@ export function useLogout() {
 export function useUpdateMe() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (displayName: string) =>
-      unwrap(api.PATCH("/api/auth/me", { body: { displayName } })),
-    onSuccess: (user) => {
+    mutationFn: (body: { displayName?: string; language?: Schemas["CurrentUser"]["language"] }) =>
+      unwrap(api.PATCH("/api/auth/me", { body })),
+    onSuccess: (user, body) => {
+      if (body.language !== undefined) languageChosenHere(body.language);
       client.setQueryData(ME_KEY, user);
       void client.invalidateQueries({ queryKey: ["accounts"] });
     },

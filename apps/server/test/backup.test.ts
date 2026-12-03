@@ -82,8 +82,8 @@ describe("backup and restore", () => {
       `drop table cash_locks; drop table goals; drop table cash_movements; drop table cash_accounts;
        alter table portfolios drop column position;
        drop table import_presets; drop table import_aliases; drop index movements_import_key;
-       alter table movements drop column import_key;
-       delete from kysely_migration where name in ('0008_import', '0009_portfolio_position', '0010_cash', '0011_crypto')`,
+       alter table movements drop column import_key; alter table users drop column language;
+       delete from kysely_migration where name in ('0008_import', '0009_portfolio_position', '0010_cash', '0011_crypto', '0012_user_language')`,
     );
     old.close();
     const second = mkdtempSync(path.join(os.tmpdir(), "broke-second-"));

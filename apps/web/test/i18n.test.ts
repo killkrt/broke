@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import en from "../src/i18n/en.json" with { type: "json" };
 import it_ from "../src/i18n/it.json" with { type: "json" };
 
 /**
@@ -95,6 +96,25 @@ describe("i18n", () => {
   it("every static key used with t() exists in it.json", () => {
     const missing = results.flatMap((r) => r.keys).filter((k) => !keyExists(k.text, k.plural));
     expect(missing).toEqual([]);
+  });
+
+  it("en.json has the same keys and placeholders as it.json (D34)", () => {
+    const flat = (node: object, prefix = ""): [string, string][] =>
+      Object.entries(node).flatMap(([k, v]) =>
+        typeof v === "object" && v !== null
+          ? flat(v, `${prefix}${k}.`)
+          : [[`${prefix}${k}`, String(v)]],
+      );
+    const holes = (text: string) => [...text.matchAll(/{{\s*(\w+)\s*}}/g)].map((m) => m[1]).sort();
+    const english = new Map(flat(en));
+    const italian = flat(it_);
+    expect(italian.map(([k]) => k)).toEqual([...english.keys()]);
+    const wrong = italian.filter(
+      ([k, v]) =>
+        JSON.stringify(holes(v)) !== JSON.stringify(holes(english.get(k) ?? "")) ||
+        english.get(k) === "",
+    );
+    expect(wrong).toEqual([]);
   });
 
   it("the scan finds what it should (self-check)", () => {

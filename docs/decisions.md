@@ -20,7 +20,7 @@ The user asked for the choice between Rust and TypeScript to be made on efficien
 
 ## D5 — Documents in English, communication with the user in Italian (2026-11-29, user)
 
-All documents are in English, `CLAUDE.md` and `concept.md` included, so that Opus works from one language. Review notes, other material written for the user to read, and all conversation with the user are in Italian. The app's interface is Italian regardless.
+All documents are in English, `CLAUDE.md` and `concept.md` included, so that Opus works from one language. Review notes, other material written for the user to read, and all conversation with the user are in Italian. The app's interface is Italian regardless (English added later, D34).
 
 ## D6 — One container, server also serves the web app (2026-11-29, Opus)
 
@@ -146,3 +146,7 @@ Cash accounts, cash movements, goals and locks each have an `owner_id`, and the 
 
 The user chose a type of its own for crypto-assets (Bitcoin bought on Trade Republic): priced by onvista as the pair in euro (`CRYPTO/BTCEUR@<idNotation>`), found by its symbol, no countries, latent tax 33% whatever the tax class (which stays `standard`, so the `tax_class` CHECK is untouched). `assets.type` has a CHECK, and migrations run in one transaction where `foreign_keys` cannot be switched off: rebuilding the table would make its children's foreign keys delete (cascade) or refuse (restrict) on the drop. Migration 0011 instead edits the table's text in `sqlite_schema` (`writable_schema`, the procedure SQLite documents for loosening a constraint), bumps `schema_version` and runs `integrity_check`. Node's SQLite is in defensive mode, which forbids that: `migrateToLatest` lifts it only while migrations run (`allowSchemaEdits`). A copy of the database is made before every migration (M5-T6).
 
+
+## D34 — English interface: language per account, formats follow it (2026-12-03, user and Opus)
+
+The user asked for English. Each account chooses Italian or English in the settings; the choice is a nullable `users.language` (migration 0012) returned by `/auth/me`, and null means "follow the device" (`navigator.language`: Italian if it starts with `it`, else English), which is also what the sign-in page uses. Numbers, amounts, dates and typed numbers follow the language (user's choice): English uses `en-GB` (`€1,234.56`, `3 Dec 2026`, day-first dates, euro as Europeans read it), and its inputs take a dot as decimal point and a comma as grouping. The CSV export follows it too (Italian: `;` and decimal comma; English: `,` and decimal point). Broker imports are untouched: a broker's file has its own format whatever the interface. The server sends no text, only codes, so it needs no translation. Rules out a language kept only on the device (lost per device) and English words with Italian numbers.

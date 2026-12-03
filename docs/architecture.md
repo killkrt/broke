@@ -40,7 +40,7 @@ npm workspaces, one TypeScript toolchain.
 | Dates | Calendar dates as `YYYY-MM-DD` strings; instants as ISO 8601 UTC. Market dates use the exchange's local date. |
 | Auth | Accounts created by an administrator. Passwords hashed with scrypt (`node:crypto`). Opaque random session tokens stored hashed in the database: an `HttpOnly`, `SameSite=Strict` cookie for the web, a bearer token for a possible native client (`client: ios`, unused). Every query takes the owner from the session. |
 | Prices | One `PriceProvider` interface (search, latest, daily history, intraday); manual price is a provider. An in-process scheduler refreshes latest prices while at least one client has polled in the last few minutes and keeps the daily history complete at all times. |
-| Web | React, Vite, React Router, TanStack Query, `react-i18next`; numbers, dates and currency through `Intl` with `it-IT`. Design tokens as CSS custom properties. |
+| Web | React, Vite, React Router, TanStack Query, `react-i18next` (`it`, `en`); numbers, dates and currency through `Intl` with `it-IT` or `en-GB`, following the account's language (D34). Design tokens as CSS custom properties. |
 | Lint and format | Biome. |
 | Tests | Vitest everywhere. Engine: golden examples from `domain.md` stored as JSON fixtures, computed independently. Server: API tests against an in-memory SQLite and recorded provider fixtures (no network). Web: component tests; Playwright for the review scenarios from M1. |
 

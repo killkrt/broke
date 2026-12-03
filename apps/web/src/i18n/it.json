@@ -42,6 +42,12 @@
     "account": "Account",
     "logout": "Esci",
     "rename": "Cambia nome",
+    "language": {
+      "label": "Lingua",
+      "device": "Dispositivo",
+      "it": "Italiano",
+      "en": "English"
+    },
     "logoutOthers": "Esci dagli altri dispositivi",
     "othersDone_one": "Uscito da {{count}} altro dispositivo.",
     "othersDone_other": "Uscito da {{count}} altri dispositivi.",

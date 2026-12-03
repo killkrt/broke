@@ -212,7 +212,7 @@ export function MovementFormPage() {
   const foreign = usesFx && f.currency !== "EUR";
 
   const parsed = {
-    quantity: parseUserDecimal(f.quantity, { thousandsDot: true }),
+    quantity: parseUserDecimal(f.quantity, { groupThousands: true }),
     price: parseUserDecimal(f.price),
     fees: f.fees.trim() === "" ? "0" : parseUserDecimal(f.fees),
     fxRate: foreign ? parseUserDecimal(f.fxRate) : "1",

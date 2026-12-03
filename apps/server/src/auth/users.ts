@@ -1,6 +1,6 @@
 import type { Transaction } from "kysely";
 import type { Db } from "../db/database.ts";
-import type { Database } from "../db/schema.ts";
+import type { Database, Language } from "../db/schema.ts";
 import { hashPassword } from "./password.ts";
 
 export interface NewUser {
@@ -107,7 +107,11 @@ async function requireAnotherAdmin(trx: Transaction<Database>, userId: number): 
 export async function updateUser(
   db: Db,
   userId: number,
-  patch: { displayName?: string | undefined; isAdmin?: boolean | undefined },
+  patch: {
+    displayName?: string | undefined;
+    isAdmin?: boolean | undefined;
+    language?: Language | null | undefined;
+  },
 ): Promise<void> {
   await db.transaction().execute(async (trx) => {
     if (patch.isAdmin === false) await requireAnotherAdmin(trx, userId);
@@ -116,6 +120,7 @@ export async function updateUser(
       .set({
         ...(patch.displayName === undefined ? {} : { display_name: patch.displayName }),
         ...(patch.isAdmin === undefined ? {} : { is_admin: patch.isAdmin ? 1 : 0 }),
+        ...(patch.language === undefined ? {} : { language: patch.language }),
       })
       .where("id", "=", userId)
       .returning("id")

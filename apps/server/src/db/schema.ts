@@ -14,8 +14,12 @@ export interface UsersTable {
   is_admin: Generated<number>;
   /** Benchmark of the Total. */
   benchmark_asset_id: Generated<number | null>;
+  /** Language of the interface (D34); null follows the device. */
+  language: Generated<Language | null>;
   created_at: string;
 }
+
+export type Language = "it" | "en";
 
 export type SessionClient = "web" | "ios";
 

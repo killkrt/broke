@@ -4167,6 +4167,46 @@
           "isAdmin"
         ]
       },
+      "CurrentUserInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "isAdmin": {
+            "type": "boolean"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "it",
+                  "en"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "displayName",
+          "isAdmin",
+          "language"
+        ]
+      },
       "LoginRequestInput": {
         "type": "object",
         "properties": {
@@ -4198,7 +4238,7 @@
         "type": "object",
         "properties": {
           "user": {
-            "$ref": "#/components/schemas/UserInput"
+            "$ref": "#/components/schemas/CurrentUserInput"
           },
           "expiresAt": {
             "type": "string",
@@ -8579,6 +8619,47 @@
         ],
         "additionalProperties": false
       },
+      "CurrentUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "isAdmin": {
+            "type": "boolean"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "it",
+                  "en"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "displayName",
+          "isAdmin",
+          "language"
+        ],
+        "additionalProperties": false
+      },
       "LoginRequest": {
         "type": "object",
         "properties": {
@@ -8612,7 +8693,7 @@
         "type": "object",
         "properties": {
           "user": {
-            "$ref": "#/components/schemas/User"
+            "$ref": "#/components/schemas/CurrentUser"
           },
           "expiresAt": {
             "type": "string",
@@ -8821,7 +8902,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/User"
+                  "$ref": "#/components/schemas/CurrentUser"
                 }
               }
             }
@@ -8840,6 +8921,7 @@
       },
       "patch": {
         "operationId": "updateCurrentUser",
+        "summary": "Change one's own name or language; a field left out stays as it is",
         "tags": [
           "auth"
         ],
@@ -8854,11 +8936,22 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 80
+                  },
+                  "language": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "it",
+                          "en"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
-                },
-                "required": [
-                  "displayName"
-                ]
+                }
               }
             }
           }
@@ -8869,7 +8962,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/User"
+                  "$ref": "#/components/schemas/CurrentUser"
                 }
               }
             }
