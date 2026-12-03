@@ -40,7 +40,7 @@ Derived from the concept. Mockups cover the ones marked ★.
 | Cash forms | yes | yes | new account (name, opening balance, date); correction (new balance, date, note; summary with the difference and today's balance); transfer (from, to, amount, date, note); goal (name, target, amount locked per account) |
 | Tax register | yes | yes | per year and kind, withholdings included; "Tasse" in the sidebar, also from "Tasse pagate" (confirmed by the user on 2026-11-29) |
 | Import wizard (CSV, Directa PDF) | yes | not hidden | four steps; designed for a computer |
-| Settings and export | yes | not hidden | backup and user administration designed for a computer |
+| Settings and export | yes | not hidden | account, theme of this device, export; backup and user administration designed for a computer |
 
 ## Visual language
 
@@ -65,7 +65,7 @@ Tokens are defined once in [design/mockups/tokens.css](design/mockups/tokens.css
 | `bench` | `#8aa8ff` | `#2e45d6` | benchmark line, focus ring |
 | `series-1…6` | blues → teal → grey | same, darker | allocation and other categorical charts |
 
-- The theme follows the system (`prefers-color-scheme`). No in-app switch in v1.
+- The theme follows the system (`prefers-color-scheme`) unless the user picks one in Impostazioni, card "Aspetto": Sistema / Chiaro / Scuro, kept on the device (D35; user's request of 2026-12-03).
 - Gain and loss never rely on colour alone: every signed amount has a `+` or `−` sign and an arrow (↗ / ↘).
 - Text, gain and loss colours pass WCAG AA (4.5:1) on their page and card backgrounds in both themes.
 

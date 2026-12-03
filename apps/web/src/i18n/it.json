@@ -48,6 +48,14 @@
       "it": "Italiano",
       "en": "English"
     },
+    "appearance": "Aspetto",
+    "theme": {
+      "label": "Tema",
+      "system": "Sistema",
+      "light": "Chiaro",
+      "dark": "Scuro",
+      "hint": "Vale solo su questo dispositivo."
+    },
     "logoutOthers": "Esci dagli altri dispositivi",
     "othersDone_one": "Uscito da {{count}} altro dispositivo.",
     "othersDone_other": "Uscito da {{count}} altri dispositivi.",

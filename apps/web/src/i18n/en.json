@@ -48,6 +48,14 @@
       "it": "Italiano",
       "en": "English"
     },
+    "appearance": "Appearance",
+    "theme": {
+      "label": "Theme",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark",
+      "hint": "Applies to this device only."
+    },
     "logoutOthers": "Sign out of other devices",
     "othersDone_one": "Signed out of {{count}} other device.",
     "othersDone_other": "Signed out of {{count}} other devices.",

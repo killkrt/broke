@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useMe } from "../auth.ts";
 import { Editing, EditLink } from "../components/Editing.tsx";
 import { AccountCard } from "../components/settings/AccountCard.tsx";
+import { AppearanceCard } from "../components/settings/AppearanceCard.tsx";
 import { BackupCard } from "../components/settings/BackupCard.tsx";
 import { UsersCard } from "../components/settings/UsersCard.tsx";
 import { saveMovements } from "../export.ts";
@@ -9,7 +10,7 @@ import { Icon } from "../icons.tsx";
 import { useAssets, useMovements, useSystemStatus } from "../queries.ts";
 import { TopBar } from "../Shell.tsx";
 
-/** Own account and data; accounts of the server and backups for administrators. */
+/** Own account, this device's theme and data; accounts of the server and backups for administrators. */
 export function SettingsPage() {
   const { t } = useTranslation();
   const me = useMe();
@@ -21,6 +22,7 @@ export function SettingsPage() {
       <TopBar title={t("nav.settings")} hideNew />
       <div className="stack settings">
         <AccountCard />
+        <AppearanceCard />
         <section className="card stack">
           <div className="card-head" style={{ margin: 0 }}>
             <h2>{t("export.title")}</h2>

@@ -301,3 +301,12 @@ Refined at the start of M5 (2026-11-30). The user's real Directa export (`privat
 - [x] **M13-T7 Fixes from the code review.** An English comma before three digits groups thousands in every field ("1,500" was 1.5 in a price); a language changed on another device waits for the next start instead of remounting a form.
 
 **Exit criteria:** every screen readable in English with English formats; Italian unchanged; the user approves.
+
+## M14 — Theme choice
+
+Requested by the user on 2026-12-03 ("aggiungi il tema light"). The light theme already existed but followed the system only; the user chose a choice in Settings (System / Light / Dark), kept per device (D35).
+
+**Exit criteria:** in Impostazioni the user picks System, Light or Dark; the choice applies at once, lasts across reloads and sign-outs on that device, works offline, and the page never flashes the other theme while opening. System behaves as before.
+
+- [x] M14-T1: refine the milestone; design.md, decisions.md (D35).
+- [x] M14-T2: theme choice. `data-theme` on the root set before the first paint by a small script in the page head (the CSP forbids inline scripts), the script also resolves System and sets `theme-color`; light tokens under `[data-theme="light"]`; "Aspetto" card in Impostazioni with a segmented control, outside the editing lock so it works offline; it, en; unit test; e2e scenario `e2e/m14-scenario.ts` in `run.sh`.

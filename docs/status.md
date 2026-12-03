@@ -4,10 +4,10 @@ Updated: 2026-12-03
 
 ## Now
 
-- **Release:** `2026.12.03-00e2fa8` (M13), also `latest` on Docker Hub; main and tags up to `m13` on the private repository (gitea). Published to the public GitHub copy on 2026-12-03.
-- **Milestone:** none open. M10, M12 and M13 approved by the user on 2026-12-03.
-- **Next action:** wait for the user's next request; it becomes M14 (refine its tasks first, workflow "Starting a milestone").
-- **Public repository (D30):** the public copy is one commit of this tree per publication; last published on 2026-12-03 (M13, English interface), as the user asked.
+- **Release:** `2026.12.03-83b8f3b` (M14), also `latest` on Docker Hub; main and tags up to `m14` local, up to `m13` on the private repository (gitea). Published to the public GitHub copy on 2026-12-03 (M14).
+- **Milestone:** none open. M14 approved by the user on 2026-12-03.
+- **Next action:** wait for the user's next request; it becomes M15 (refine its tasks first, workflow "Starting a milestone").
+- **Public repository (D30):** the public copy is one commit of this tree per publication; last published on 2026-12-03 (M14, theme choice), as the user asked.
 
 Task-level state is in [plan.md](plan.md).
 
@@ -43,3 +43,4 @@ None.
 | M11 — Cash accounts and goals | [reviews/M11.md](reviews/M11.md) | approved | 2026-12-03 |
 | M12 — Trade Republic import | [reviews/M12.md](reviews/M12.md) | approved | 2026-12-03 |
 | M13 — English interface | [reviews/M13.md](reviews/M13.md) | approved | 2026-12-03 |
+| M14 — Theme choice | [reviews/M14.md](reviews/M14.md) | approved | 2026-12-03 |

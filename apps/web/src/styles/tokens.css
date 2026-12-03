@@ -1,5 +1,6 @@
 /*
- * broke design tokens, copied from docs/design/mockups/tokens.css. The theme follows the system.
+ * broke design tokens, copied from docs/design/mockups/tokens.css. The theme is the root's
+ * data-theme, set by public/theme.js from the choice of this device or the system (D35).
  * broke design tokens. Source of truth for colour, type, spacing and radius.
  * Mirrored in docs/design.md.
  */
@@ -77,34 +78,32 @@
 }
 
 /* Light: warm off-white page, white cards, same structure. */
-@media (prefers-color-scheme: light) {
-  :root {
-    color-scheme: light;
-    --bg: #f3f3f0;
-    --surface: #ffffff;
-    --surface-2: #ececea;
-    --surface-3: #e0e0dd;
-    --border: #e3e3df;
-    --text: #0b0b0b;
-    --text-2: #5b5b5b;
-    --text-3: #6b6b6b;
-    --gain: #17803a;
-    --gain-bg: rgba(23, 128, 58, 0.1);
-    --loss: #c8322b;
-    --loss-bg: rgba(200, 50, 43, 0.09);
-    --primary: #0b0b0b;
-    --on-primary: #ffffff;
-    --focus: #2e45d6;
-    --estimate: #9a6b00;
-    --chart-line: var(--gain);
-    --chart-fill-top: rgba(23, 128, 58, 0.14);
-    --chart-grid: #e6e6e2;
-    --bench: #2e45d6;
-    --series-1: #1f33b8;
-    --series-2: #3f5fe0;
-    --series-3: #7d95ef;
-    --series-4: #7cc0e6;
-    --series-5: #3aa58c;
-    --series-6: #9a9a9a;
-  }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f3f0;
+  --surface: #ffffff;
+  --surface-2: #ececea;
+  --surface-3: #e0e0dd;
+  --border: #e3e3df;
+  --text: #0b0b0b;
+  --text-2: #5b5b5b;
+  --text-3: #6b6b6b;
+  --gain: #17803a;
+  --gain-bg: rgba(23, 128, 58, 0.1);
+  --loss: #c8322b;
+  --loss-bg: rgba(200, 50, 43, 0.09);
+  --primary: #0b0b0b;
+  --on-primary: #ffffff;
+  --focus: #2e45d6;
+  --estimate: #9a6b00;
+  --chart-line: var(--gain);
+  --chart-fill-top: rgba(23, 128, 58, 0.14);
+  --chart-grid: #e6e6e2;
+  --bench: #2e45d6;
+  --series-1: #1f33b8;
+  --series-2: #3f5fe0;
+  --series-3: #7d95ef;
+  --series-4: #7cc0e6;
+  --series-5: #3aa58c;
+  --series-6: #9a9a9a;
 }
