@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { DIRECTA } from "@broke/domain";
+import { DIRECTA, TRADE_REPUBLIC } from "@broke/domain";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { setup, type TestContext, userAgent } from "./helpers.ts";
 
@@ -14,7 +14,7 @@ const SECURITIES: [string, string, "bond" | "stock" | "etf" | "etc_etn", string 
   ["IE00B3RBWM25", "FTSE All-World Dist", "etf", null],
   ["IE00BK5BQT80", "FTSE All-World Acc", "etf", null],
   ["IT0003132476", "Eni", "stock", null],
-  ["DE000A0S9GB0", "Xetra-Gold", "etc_etn", null],
+  ["DE000A1E0HR8", "Physical Gold", "etc_etn", null],
   ["IT0005367492", "BTP LG24", "bond", "2024-07-01"],
   ["US5949181045", "Microsoft", "stock", null],
   ["IT0005594483", "BTP Valore MG30", "bond", "2030-05-14"],
@@ -335,6 +335,130 @@ describe("CSV import", () => {
     expect(q.securities.find((s: { key: string }) => s.key === "IT0003132476").assetId).toBeNull();
   });
 
+  it("imports a Trade Republic file: securities only, bonds with accrued interest, crypto", async () => {
+    const head =
+      '"datetime","date","account_type","category","type","asset_class","name","symbol","shares","price","amount","fee","tax","currency","original_amount","original_currency","fx_rate","description","transaction_id","counterparty_name","counterparty_iban","payment_reference","mcc_code"';
+    const row = (c: string[]) => `"","${c.join('","')}","","","","","x","","","",""`;
+    const tr = [
+      head,
+      row([
+        "2026-01-02",
+        "DEFAULT",
+        "CASH",
+        "TRANSFER_INBOUND",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "5000.00",
+        "",
+        "",
+        "EUR",
+      ]).replace('"x"', '"c1"'),
+      row([
+        "2026-01-05",
+        "DEFAULT",
+        "TRADING",
+        "BUY",
+        "FUND",
+        "All-World",
+        "IE00BK5BQT80",
+        "10",
+        "100.000000",
+        "-1000.00",
+        "-1.00",
+        "",
+        "EUR",
+      ]).replace('"x"', '"t1"'),
+      row([
+        "2026-01-07",
+        "DEFAULT",
+        "TRADING",
+        "BUY",
+        "BOND",
+        "BTP",
+        "IT0005594483",
+        "2000",
+        "0.985000",
+        "-2010.00",
+        "-1.00",
+        "2.50",
+        "EUR",
+      ]).replace('"x"', '"t2"'),
+      row([
+        "2026-01-09",
+        "DEFAULT",
+        "CASH",
+        "TAX_OPTIMIZATION",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "0.000000",
+        "",
+        "-0.40",
+        "EUR",
+      ]).replace('"x"', '"c2"'),
+      row([
+        "2026-01-12",
+        "DEFAULT",
+        "TRADING",
+        "BUY",
+        "CRYPTO",
+        "Bitcoin",
+        "BTC",
+        "0.0001",
+        "60000.000000",
+        "-6.00",
+        "",
+        "",
+        "EUR",
+      ]).replace('"x"', '"t3"'),
+    ].join("\n");
+    // A crypto-asset is known by its symbol, even before anyone holds it.
+    await ctx.db
+      .insertInto("assets")
+      .values({
+        owner_id: null,
+        type: "crypto",
+        name: "Bitcoin",
+        ticker: "BTC",
+        quote_currency: "EUR",
+        tax_class: "standard",
+        price_provider: "manual",
+        created_at: "now",
+      })
+      .execute();
+    const a = (await post("analyze", { content: tr })).json();
+    expect(a.preset).toMatchObject({ id: null, name: "Trade Republic", broker: "Trade Republic" });
+    expect(a.labels.map((l: { label: string }) => l.label)).toEqual(["BUY"]);
+    expect(a.issueCount).toBe(0);
+
+    const trBody = { ...body(), content: tr, mapping: TRADE_REPUBLIC, broker: "Trade Republic" };
+    const p = (await post("preview", trBody)).json();
+    expect(p.issues).toEqual([]);
+    expect(states(p)).toEqual({ new: 4 });
+    expect(p.securities.find((s: { key: string }) => s.key === "BTC")).toMatchObject({
+      assetName: "Bitcoin",
+      assetType: "crypto",
+      matchedBy: "ticker",
+    });
+    // biome-ignore lint/suspicious/noExplicitAny: checked by the assertions
+    const bond = p.movements.find((m: any) => m.type === "buy" && m.securityKey === "IT0005594483");
+    expect(bond).toMatchObject({ price: "98.5", fees: "1", cashEur: "-2011" });
+    // biome-ignore lint/suspicious/noExplicitAny: checked by the assertions
+    expect(p.movements.find((m: any) => m.type === "tax")).toMatchObject({
+      taxKind: "withholding",
+      cashEur: "2.5",
+    });
+    expect((await post("commit", trBody)).json()).toEqual({ created: 4 });
+    const list = (await anna({ method: "GET", url: "/api/movements" })).json();
+    const cash = list.reduce((s: number, m: { cashEur: string }) => s + Number(m.cashEur), 0);
+    expect(cash).toBeCloseTo(-1001 - 2011 + 2.5 - 6, 6);
+  });
+
   it("saves presets per user, preferred to the built-in one", async () => {
     const save = (name: string) =>
       anna({
@@ -346,7 +470,7 @@ describe("CSV import", () => {
     expect(first.statusCode).toBe(200);
     expect((await save("Mio")).json().id).toBe(first.json().id);
     const list = (await anna({ method: "GET", url: "/api/import/presets" })).json();
-    expect(list.map((p: { name: string }) => p.name)).toEqual(["Mio", "Directa"]);
+    expect(list.map((p: { name: string }) => p.name)).toEqual(["Mio", "Directa", "Trade Republic"]);
     expect((await post("analyze", { content: FILE })).json().preset.name).toBe("Mio");
     const bruno = await userAgent(ctx, "bruno");
     const del = (as: typeof anna) =>

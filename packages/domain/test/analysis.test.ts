@@ -156,10 +156,15 @@ describe("allocation", () => {
 
 describe("latent tax", () => {
   it("P: no offset between positions", () => {
-    const bond = latentTax("65", "government");
-    const p1 = latentTax("100", "standard");
-    const p2 = sum([latentTax("-40", "standard"), bond]);
+    const bond = latentTax("65", "government", "bond");
+    const p1 = latentTax("100", "standard", "etf");
+    const p2 = sum([latentTax("-40", "standard", "stock"), bond]);
     expect(at10({ portfolio1: p1, portfolio2: p2, total: sum([p1, p2]) })).toEqual(golden.P);
+  });
+
+  it("crypto-assets at 33%, whatever their tax class", () => {
+    expect(latentTax("200", "standard", "crypto")).toBe("66");
+    expect(latentTax("-50", "standard", "crypto")).toBe("0");
   });
 });
 

@@ -16,6 +16,7 @@ import { requireAuth } from "./auth/plugin.ts";
 import { LoginLimiter } from "./auth/rate-limit.ts";
 import type { Backups } from "./backup.ts";
 import type { Db } from "./db/database.ts";
+import { seriesCache } from "./performance.ts";
 import type { Prices } from "./prices/index.ts";
 import { allocationRoutes } from "./routes/allocation.ts";
 import { assetRoutes } from "./routes/assets.ts";
@@ -23,6 +24,7 @@ import { authRoutes, publicAuthRoutes } from "./routes/auth.ts";
 import { backupRoutes } from "./routes/backups.ts";
 import { benchmarkRoutes } from "./routes/benchmark.ts";
 import { calendarRoutes } from "./routes/calendar.ts";
+import { cashRoutes } from "./routes/cash.ts";
 import { fxRoutes } from "./routes/fx.ts";
 import { importRoutes } from "./routes/import.ts";
 import { manualPriceRoutes } from "./routes/manual-prices.ts";
@@ -31,6 +33,7 @@ import { overviewRoutes } from "./routes/overview.ts";
 import { performanceRoutes } from "./routes/performance.ts";
 import { portfolioRoutes } from "./routes/portfolios.ts";
 import { priceRoutes } from "./routes/prices.ts";
+import { statisticsRoutes } from "./routes/statistics.ts";
 import { systemRoutes } from "./routes/system.ts";
 import { taxRoutes } from "./routes/taxes.ts";
 import { userRoutes } from "./routes/users.ts";
@@ -112,14 +115,11 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         await scope.register(allocationRoutes({ db }));
         await scope.register(calendarRoutes({ db, ...(options.now ? { now: options.now } : {}) }));
         await scope.register(benchmarkRoutes({ db, prices: options.prices }));
-        await scope.register(
-          performanceRoutes({
-            db,
-            prices: options.prices,
-            ...(options.now ? { now: options.now } : {}),
-          }),
-        );
+        const series = seriesCache(db, options.now);
+        await scope.register(performanceRoutes({ db, prices: options.prices, series }));
+        await scope.register(statisticsRoutes({ db, series }));
         await scope.register(taxRoutes({ db }));
+        await scope.register(cashRoutes({ db, ...(options.now ? { now: options.now } : {}) }));
         await scope.register(manualPriceRoutes({ db }));
         await scope.register(async (admin) => {
           requireAdmin(admin);

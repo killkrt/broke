@@ -70,6 +70,7 @@ export function onvistaCountries(http: HttpClient): CountrySource {
   return async (type, isin) => {
     switch (type) {
       case "etc_etn":
+      case "crypto":
         return null;
       case "stock":
         return single(record((await get(`/stocks/ISIN:${isin}/snapshot`))?.company).isoCountry);
@@ -170,7 +171,7 @@ export function countryService(deps: {
       .innerJoin("asset_isins", "asset_isins.asset_id", "assets.id")
       .leftJoin("asset_profiles", "asset_profiles.asset_id", "assets.id")
       .select(["assets.id", "assets.type", "asset_isins.isin"])
-      .where("assets.type", "<>", "etc_etn")
+      .where("assets.type", "not in", ["etc_etn", "crypto"])
       .where((eb) =>
         eb.or([
           eb("asset_profiles.fetched_at", "is", null),

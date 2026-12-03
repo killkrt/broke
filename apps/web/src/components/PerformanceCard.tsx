@@ -43,7 +43,7 @@ function isWeekend(date: string): boolean {
   return [0, 6].includes(new Date(`${date}T00:00:00Z`).getUTCDay());
 }
 
-function CustomRange(props: {
+export function CustomRange(props: {
   initial: { from: string; to: string };
   onApply: (from: string, to: string) => void;
 }) {

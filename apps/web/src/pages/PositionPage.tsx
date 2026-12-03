@@ -148,7 +148,10 @@ export function PositionPage() {
   const portfolioId = search.get("portafoglio") ? Number(search.get("portafoglio")) : null;
   const asset = useAsset(assetId);
   const overview = useOverview(portfolioId);
-  const movements = useMovements({ assetId, portfolioId: portfolioId ?? undefined });
+  const movements = useMovements({
+    assetId,
+    portfolioIds: portfolioId === null ? undefined : [portfolioId],
+  });
   const p = overview.data?.positions.find((x) => x.assetId === assetId);
   const closed = overview.data?.closedPositions.find((x) => x.assetId === assetId);
   const a = asset.data;

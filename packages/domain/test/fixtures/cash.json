@@ -1,0 +1,58 @@
+{
+  "source": "domain.md, Example R (cash accounts and goals). Amounts rounded to 2 decimals, progress in percent.",
+  "today": "2026-02-12",
+  "portfolios": "48300.00",
+  "step1": { "A": "3500.00", "B": "13500.00" },
+  "step2": { "delta": "320.50" },
+  "step3": {
+    "autoProgress": "80.00",
+    "A": { "locked": "3000.00", "available": "820.50", "short": null },
+    "B": { "locked": "10000.00", "available": "3500.00", "short": null },
+    "cash": "17320.50",
+    "locked": "13000.00",
+    "available": "4320.50"
+  },
+  "step4": { "ok": false, "max": "1820.50" },
+  "step5": {
+    "delta": "-1420.50",
+    "A": { "available": "-600.00", "short": "600.00" },
+    "flagged": { "Auto": true, "Vacanze": true }
+  },
+  "step6": {
+    "afterVacanze": { "A": { "available": "-100.00", "short": "100.00" } },
+    "afterAuto": {
+      "A": { "available": "0.00", "short": null },
+      "flagged": { "Auto": false, "Vacanze": false },
+      "autoLocked": "11900.00",
+      "autoProgress": "79.33"
+    }
+  },
+  "step7": { "delta": "250.00", "B": { "balance": "13750.00", "available": "3750.00" } },
+  "step8": {
+    "cash": "16150.00",
+    "locked": "12400.00",
+    "available": "3750.00",
+    "netWorth": "64450.00",
+    "seriesChanges": [
+      ["2026-01-05", "5000.00"],
+      ["2026-01-10", "17000.00"],
+      ["2026-01-15", "17250.00"],
+      ["2026-01-20", "17250.00"],
+      ["2026-02-03", "17570.50"],
+      ["2026-02-10", "16150.00"]
+    ]
+  },
+  "step9": {
+    "transferBecomes": { "account": "B", "date": "2026-01-20", "amount": "1500.00" },
+    "B": "13750.00",
+    "autoLocked": "10000.00",
+    "autoProgress": "66.67",
+    "vacanzeLocked": "0.00",
+    "cash": "13750.00",
+    "seriesChanges": [
+      ["2026-01-10", "12000.00"],
+      ["2026-01-15", "12250.00"],
+      ["2026-01-20", "13750.00"]
+    ]
+  }
+}

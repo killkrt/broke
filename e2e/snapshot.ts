@@ -19,8 +19,32 @@ const pick = <T extends object>(o: T, keys: string[]) =>
 const portfolios = (await get("/portfolios")) as object[];
 const movements = (await get("/movements")) as object[];
 const overview = (await get("/overview")) as object;
+// Cash (M11): left out before it existed and while there is none, so an upgrade compares equal.
+const cashResponse = await fetch(`${BASE}/api/cash`, {
+  headers: { authorization: `Bearer ${token}` },
+});
+const cash = cashResponse.ok
+  ? ((await cashResponse.json()) as {
+      accounts: object[];
+      goals: object[];
+      cash: string;
+      locked: string;
+    })
+  : null;
+const withCash =
+  cash && cash.accounts.length + cash.goals.length > 0
+    ? {
+        cash: {
+          accounts: cash.accounts.map((a) => pick(a, ["id", "name", "balance", "locked"])),
+          goals: cash.goals.map((g) => pick(g, ["id", "name", "target", "locks"])),
+          total: cash.cash,
+          locked: cash.locked,
+        },
+      }
+    : {};
 console.log(
   JSON.stringify({
+    ...withCash,
     portfolios: portfolios.map((p) => pick(p, ["id", "name"])),
     movements: movements.map((m) =>
       pick(m, [

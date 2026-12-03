@@ -20,6 +20,7 @@ export type BenchmarkBody = Schemas["BenchmarkBody"];
 export type Calendar = Schemas["Calendar"];
 export type CalendarEvent = Schemas["CalendarEvent"];
 export type TaxRow = Schemas["TaxRow"];
+export type Statistics = NonNullable<Schemas["Statistics"]>;
 
 export const keys = {
   portfolios: ["portfolios"] as const,
@@ -76,6 +77,24 @@ export const performanceQuery = (portfolioId: number | null, horizon: HorizonSta
   return queryOptions({
     queryKey: ["performance", portfolioId ?? "total", horizon] as const,
     queryFn: () => unwrap(api.GET("/api/performance", { params: { query } })),
+  });
+};
+
+export const STATS_HORIZONS = ["1m", "ytd", "1y", "max"] as const;
+
+export type StatsHorizon =
+  | { readonly kind: (typeof STATS_HORIZONS)[number] }
+  | { readonly kind: "custom"; readonly from: string; readonly to: string };
+
+export const statisticsQuery = (portfolioId: number | null, horizon: StatsHorizon) => {
+  const query = {
+    ...(portfolioId === null ? {} : { portfolioId }),
+    horizon: horizon.kind,
+    ...(horizon.kind === "custom" ? { from: horizon.from, to: horizon.to } : {}),
+  };
+  return queryOptions({
+    queryKey: ["statistics", portfolioId ?? "total", horizon] as const,
+    queryFn: () => unwrap(api.GET("/api/statistics", { params: { query } })),
   });
 };
 
@@ -151,6 +170,42 @@ export function useDeletePortfolio() {
   });
 }
 
+/**
+ * Saves a new order of the portfolios. The list changes at once (a drop must not jump back while
+ * the server answers); if the server refuses, the previous order comes back and the list reloads.
+ */
+const reorderKey = ["reorderPortfolios"] as const;
+
+export function useReorderPortfolios() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationKey: reorderKey,
+    // One at a time and in the order made: the server keeps the last order the user chose.
+    scope: { id: "portfolio-order" },
+    mutationFn: (ids: number[]) => unwrap(api.PUT("/api/portfolios/order", { body: { ids } })),
+    onMutate: async (ids) => {
+      await client.cancelQueries({ queryKey: keys.portfolios });
+      const previous = client.getQueryData<Portfolio[]>(keys.portfolios);
+      if (previous) {
+        const byId = new Map(previous.map((p) => [p.id, p]));
+        const next = ids.map((id) => byId.get(id)).filter((p) => p !== undefined);
+        if (next.length === previous.length) client.setQueryData(keys.portfolios, next);
+      }
+      return { previous };
+    },
+    onError: (_error, _ids, context) => {
+      if (context?.previous) client.setQueryData(keys.portfolios, context.previous);
+    },
+    onSettled: () => {
+      // A reload while another move waits would bring back an order the user already changed.
+      if (client.isMutating({ mutationKey: reorderKey }) > 1) return;
+      void client.invalidateQueries({ queryKey: keys.portfolios });
+      // The Total lists its portfolios in this order too.
+      void client.invalidateQueries({ queryKey: ["overview"] });
+    },
+  });
+}
+
 export function useAssets() {
   return useQuery(assetsQuery);
 }
@@ -192,12 +247,14 @@ export function useUpdateAsset() {
   });
 }
 
+/** Each list keeps the movements with one of its values; empty or missing keeps them all. */
 export interface MovementFilter {
-  portfolioId?: number | undefined;
+  portfolioIds?: readonly number[] | undefined;
   assetId?: number | undefined;
-  type?: Movement["type"] | undefined;
-  broker?: string | undefined;
-  year?: number | undefined;
+  types?: readonly Movement["type"][] | undefined;
+  brokers?: readonly string[] | undefined;
+  /** "2025" */
+  years?: readonly string[] | undefined;
 }
 
 /** The whole list is asked for once and filtered here, so every filter also works offline. */
@@ -208,13 +265,24 @@ export function useMovements(filter: MovementFilter = {}) {
   });
 }
 
+function oneOf<T>(list: readonly T[] | undefined, value: T | null): boolean {
+  return !list?.length || (value !== null && list.includes(value));
+}
+
 export function matches(m: Movement, f: MovementFilter): boolean {
   return (
-    (!f.portfolioId || m.portfolioId === f.portfolioId) &&
     (!f.assetId || m.assetId === f.assetId) &&
-    (!f.type || m.type === f.type) &&
-    (!f.broker || m.broker === f.broker) &&
-    (!f.year || m.date.startsWith(`${f.year}-`))
+    oneOf(f.portfolioIds, m.portfolioId) &&
+    oneOf(f.types, m.type) &&
+    oneOf(f.brokers, m.broker) &&
+    oneOf(f.years, m.date.slice(0, 4))
+  );
+}
+
+export function isFiltered(f: MovementFilter): boolean {
+  return (
+    f.assetId !== undefined ||
+    [f.portfolioIds, f.types, f.brokers, f.years].some((list) => (list?.length ?? 0) > 0)
   );
 }
 
@@ -355,6 +423,15 @@ export function useRefreshPrices() {
 
 export function useAllocation(portfolioId: number | null) {
   return useQuery({ ...allocationQuery(portfolioId), refetchInterval: 60_000 });
+}
+
+/** Changing horizon keeps the previous answer until the new one arrives, never another portfolio's. */
+export function useStatistics(portfolioId: number | null, horizon: StatsHorizon) {
+  return useQuery({
+    ...statisticsQuery(portfolioId, horizon),
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === (portfolioId ?? "total") ? previous : undefined,
+  });
 }
 
 export function useCalendar(portfolioId: number | null) {
@@ -502,8 +579,9 @@ export function useSaveImportPreset() {
 
 export function resolveAssets(
   isins: string[],
-): Promise<{ isin: string; candidate: AssetCandidate | null }[]> {
-  return unwrap(api.POST("/api/assets/resolve-many", { body: { isins } }));
+  tickers: string[] = [],
+): Promise<{ isin: string | null; ticker: string | null; candidate: AssetCandidate | null }[]> {
+  return unwrap(api.POST("/api/assets/resolve-many", { body: { isins, tickers } }));
 }
 
 /** Without refreshing anything else: many are created in a row, then the caller refreshes once. */

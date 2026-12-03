@@ -29,11 +29,15 @@ Derived from the concept. Mockups cover the ones marked ★.
 | Portfolio ★ | yes | yes | value, invested capital, value chart, return charts, positions |
 | Total ★ | yes | yes | same layout on the sum of all portfolios |
 | Position detail | yes | yes | one security: movements, cost basis, gain/loss |
-| Transactions list ★ | yes | yes | filter by broker label, multi-select to move |
+| Transactions list ★ | yes | yes | text search; filters by portfolio, type, broker and year, several values each; multi-select to move |
 | Transaction form ★ | yes | yes | variants: buy/sell, dividend/coupon, split, tax, bond |
 | Allocation | yes | yes | by type, currency, security, geography if available |
 | Benchmark | yes | yes | overlay on the TWR chart |
 | Calendar | yes | yes | upcoming receipts, maturities, total per year |
+| Statistics | yes | yes | portfolio or Total and horizon at the top; cards: key figures, months × years heat map with the benchmark per year, drawdown, distribution of daily returns, where the gain comes from (waterfall), securities (best and worst, sortable by contribution or annualised return), deposits over time, fees and concentration |
+| Cash ("Liquidità") | yes | yes | headline: cash, with available and locked; chart of cash over time (total or one account); accounts; goals ("Obiettivi"); net worth card |
+| Cash account | yes | yes | balance, locked, available; "Correggi saldo" and "Trasferisci"; its movements with the balance after each; the goals it is locked for |
+| Cash forms | yes | yes | new account (name, opening balance, date); correction (new balance, date, note; summary with the difference and today's balance); transfer (from, to, amount, date, note); goal (name, target, amount locked per account) |
 | Tax register | yes | yes | per year and kind, withholdings included; "Tasse" in the sidebar, also from "Tasse pagate" (confirmed by the user on 2026-11-29) |
 | Import wizard (CSV, Directa PDF) | yes | not hidden | four steps; designed for a computer |
 | Settings and export | yes | not hidden | backup and user administration designed for a computer |
@@ -81,12 +85,17 @@ Tokens are defined once in [design/mockups/tokens.css](design/mockups/tokens.css
 - **Card**: `surface`, radius 20, padding 24 (16 on iPhone), heading row with optional chevron to the full view.
 - **Segmented control**: text buttons, the selected one on `surface-2`. Used for horizons, chart type and allocation grouping.
 - **Portfolio tabs**: "Totale" plus one tab per portfolio, under the page title, as in getquin.
+- **Portfolio order**: chosen in Portafogli by dragging the grip handle at the left of a row (mouse or finger; arrows up and down from the keyboard), saved on drop; it is the order of the tabs, the sidebar, the pickers and the filters. On a phone the row's Rinomina and Elimina show their icon only.
 - **Positions table**: two-line cells (amount above, unit value below). Columns: security (logo, name, ticker, quantity chip), cost and average price, value and price, gain/loss in euro and percent. Bonds show nominal and prices as % of nominal. On iPhone the cost column is dropped and gain/loss moves under the value.
 - **Estimate**: dashed border in `estimate`, an "≈" before the amount and a "STIMA" tag. Used for latent tax and expected dividends.
 - **Last update**: a small dot and "Aggiornato ven 27 nov, 17:35 · ritardo ~15 min" near the headline, always visible.
 - **Explanation**: an (i) button after the name of every headline figure opens a short text (press, not hover, so it works on touch); one open at a time (user's review of M5, 2026-11-30).
 - **Forms**: label above, filled input on `surface-2`, unit inside the field on the right, hint below. A live summary at the bottom shows the totals in euro before saving.
 - **Multi-select**: checkboxes on rows; when at least one is selected a floating action bar shows the count and "Sposta in…", "Elimina", cancel.
+- **Cash account row**: name, balance, and under it a thin bar split into locked (`series-1`) and available (`series-5`) with the two amounts, each with a dot of its colour; the same bar, thicker, under the headline of Liquidità and of an account, with Vincolata before Disponibile (user's review of M11, 2026-12-03). A short account shows "Scoperto di 600,00 €" in `loss` with a warning icon instead of the available amount, and a link to its locks.
+- **Goal row**: name, amount locked and, with a target, "di 15.000,00 €" and a progress bar with the percentage ("Raggiunto" at 100%); the accounts it draws from as chips. A flagged goal carries the same warning as its short account.
+- **Goal form**: name, optional target, then one field per account with its available amount as the hint; an amount above it is refused in the field, with the largest one allowed.
+- **Net worth** ("Patrimonio"): one card with the figure, a two-part bar and the two amounts, "Investimenti" and "Liquidità"; in the Liquidità page and in the side column of Totale, where it links to Liquidità. Not shown while the user has no cash account.
 - **Without a connection** (installed app): a notice at the top of every page says the server is not reachable, when the data on screen were downloaded and that they are read-only, with "Riprova"; everything that changes data is disabled, dialogs can still be closed, a half-filled form is kept. A new version of the app is announced by the same kind of notice, with "Aggiorna".
 - **Empty and error states**: one sentence and one action inside the card that would hold the data (for example "Nessun movimento. Aggiungi il primo acquisto." with the button). Errors keep the last data visible with the time it refers to. Not mocked; built with each screen.
 
@@ -97,6 +106,9 @@ Tokens are defined once in [design/mockups/tokens.css](design/mockups/tokens.css
 - **Change per period**: bars in `gain` / `loss` around zero; days up to a month, weeks up to about four months, months beyond.
 - **Allocation**: ring with gaps between segments, total in the middle, a list with amount and percent next to it; grouping by type, currency, security, area (countries under each area on the page). More than six groups: the sixth colour stands for all the others.
 - **Horizons**: `1G`, `1S`, `1M`, `YTD`, `1A`, `Max`, and a calendar button for a custom range. `1G` shows the last session minute by minute against the previous close (dotted line).
+- **Heat map** (Statistiche): months × years, each cell tinted `gain` or `loss` with strength proportional to the return (capped at ±5%), the number always written in the cell; the year total in its own column, the benchmark and the difference under it.
+- **Waterfall** (Statistiche): horizontal bars from a common zero, gains in `gain`, costs and taxes in `loss`, the net result last in the text colour.
+- **Cash over time** (Liquidità): stepped line in `series-1` (the balance changes only on the day of a movement), no fill in `gain`: it is not a return. Horizons `1M`, `YTD`, `1A`, `Max` and custom; total or one account.
 - **Income figure**: "Cedole e dividendi" shows the current year with the total since the start beside it (confirmed by the user on 2026-11-29).
 - **Hover and touch**: a vertical crosshair snaps to the nearest point; the tooltip shows the value (and the benchmark) and the date. On touch, press and drag.
 - **Numbers**: Italian formats everywhere (`1.234,56 €`, `+3,32%`); axis labels abbreviated (`120k`) only on value axes.
@@ -104,9 +116,9 @@ Tokens are defined once in [design/mockups/tokens.css](design/mockups/tokens.css
 
 ## Navigation
 
-- **Web (desktop)**: left sidebar with Totale; Portafogli and the list of portfolios; Movimenti; Allocazione; Calendario; Importa; Impostazioni at the bottom. Top bar with page title, search by ISIN/ticker/name, refresh prices, and the primary "Movimento" button. Portfolio switching also through the tabs under the title.
+- **Web (desktop)**: left sidebar with Totale; Portafogli and the list of portfolios; Liquidità; Movimenti; Allocazione; Statistiche; Calendario; Importa; Impostazioni at the bottom. Top bar with page title, search by ISIN/ticker/name, refresh prices, and the primary "Movimento" button. Portfolio switching also through the tabs under the title.
 - **iPad**: the same structure, with the sidebar. In portrait the side cards move under the main column and secondary table columns (movement details, portfolio, broker) fold into the row.
-- **iPhone**: tab bar with Portafogli (Totale and portfolio tabs), Movimenti, Analisi (allocation, calendar, benchmark), Impostazioni; a floating "+" button for a new movement. Cards stack in one column: headline, chart, portfolios, positions, allocation, calendar, tax estimate.
+- **iPhone**: tab bar with Portafogli (Totale and portfolio tabs), Liquidità, Movimenti, Analisi (allocation, statistics, calendar, taxes), Impostazioni; a floating "+" button for a new movement, not shown in Liquidità, whose actions are on the page. Cards stack in one column: headline, chart, portfolios, positions, allocation, calendar, tax estimate.
 - **Installed app** (iPhone and iPad): a round back button before the title on pages reached from another one; nothing under the notch, the clock or the home indicator; touch targets of at least 44 px; files go through the system share sheet.
 
 ## Mockups

@@ -24,6 +24,15 @@ const ISIN = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
 /** As many as the server resolves at once. */
 const CHUNK = 10;
 
+/**
+ * What a security of the file is looked up by: its ISIN, else its symbol (a crypto-asset such as
+ * BTC, which has none).
+ */
+function lookupId(s: ImportSecurity): string | null {
+  if (s.isin && ISIN.test(s.isin)) return s.isin;
+  return s.ticker ? `ticker:${s.ticker}` : null;
+}
+
 /** The sources call bonds in German or in codes: the broker's name is better. */
 function named(c: AssetCandidate, fileName: string | null): AssetCandidate {
   return c.type === "bond" && fileName ? { ...c, name: fileName } : c;
@@ -66,20 +75,27 @@ export function SecuritiesStep(props: {
 
   const securities = props.preview?.securities ?? [];
   const missing = securities.filter((s) => s.assetId === null && !s.skipped);
-  const toLook = missing
-    .map((s) => s.isin)
-    .filter((i): i is string => i !== null && ISIN.test(i) && !found.has(i));
+  const toLook = missing.map(lookupId).filter((i): i is string => i !== null && !found.has(i));
 
-  const look = useCallback(async (isins: readonly string[]) => {
+  const look = useCallback(async (ids: readonly string[]) => {
     setLooking(true);
     setLookError(false);
-    for (let i = 0; i < isins.length; i += CHUNK) {
-      const chunk = isins.slice(i, i + CHUNK);
+    for (let i = 0; i < ids.length; i += CHUNK) {
+      const chunk = ids.slice(i, i + CHUNK);
       try {
-        const answers = await resolveAssets(chunk);
-        setFound((m) => new Map([...m, ...answers.map((a) => [a.isin, a.candidate] as const)]));
+        const answers = await resolveAssets(
+          chunk.filter((id) => !id.startsWith("ticker:")),
+          chunk.filter((id) => id.startsWith("ticker:")).map((id) => id.slice("ticker:".length)),
+        );
+        setFound(
+          (m) =>
+            new Map([
+              ...m,
+              ...answers.map((a) => [a.isin ?? `ticker:${a.ticker}`, a.candidate] as const),
+            ]),
+        );
       } catch {
-        for (const isin of isins.slice(i)) started.current.delete(isin);
+        for (const id of ids.slice(i)) started.current.delete(id);
         setLookError(true);
         break;
       }
@@ -99,15 +115,20 @@ export function SecuritiesStep(props: {
   const set = (key: string, patch: Choices[string]) =>
     props.onChange({ ...props.choices, [key]: { ...props.choices[key], ...patch } });
 
+  const candidateOf = (s: ImportSecurity) => {
+    const id = lookupId(s);
+    return id ? found.get(id) : undefined;
+  };
+
   const creatable = missing.flatMap((s) => {
-    const c = s.isin ? found.get(s.isin) : null;
+    const c = candidateOf(s);
     const body = c && c.existingAssetId === null ? complete(c, s.name) : null;
     return body ? [{ key: s.key, body }] : [];
   });
 
   // A security of broke found under another ISIN needs no creation.
   const same = missing.flatMap((s) => {
-    const id = s.isin ? found.get(s.isin)?.existingAssetId : null;
+    const id = candidateOf(s)?.existingAssetId;
     return id ? [{ key: s.key, id }] : [];
   });
   const sameKey = JSON.stringify(same);
@@ -166,7 +187,7 @@ export function SecuritiesStep(props: {
       );
     }
     if (picking === s.key) return null;
-    const c = s.isin ? found.get(s.isin) : null;
+    const c = candidateOf(s);
     if (c) {
       const ready = complete(c, s.name) !== null;
       return (
@@ -186,7 +207,8 @@ export function SecuritiesStep(props: {
         </span>
       );
     }
-    if (s.isin && !found.has(s.isin) && (looking || !lookError)) {
+    const id = lookupId(s);
+    if (id && !found.has(id) && (looking || !lookError)) {
       return <span className="faint">…</span>;
     }
     const twin = sameByName(

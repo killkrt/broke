@@ -31,7 +31,7 @@ const Candidate = z
     name: z.string(),
     ticker: z.string().nullable(),
     isin: z.string().nullable(),
-    type: z.enum(["stock", "etf", "etc_etn", "bond"]).nullable(),
+    type: z.enum(["stock", "etf", "etc_etn", "bond", "crypto"]).nullable(),
     entityValue: z.string().nullable(),
     assetId: z.number().int().nullable(),
   })

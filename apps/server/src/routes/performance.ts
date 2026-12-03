@@ -8,6 +8,7 @@ import {
   type Horizon,
   openAssetIds,
   performanceOf,
+  type SeriesCache,
   seriesCache,
   sessionChart,
 } from "../performance.ts";
@@ -88,8 +89,10 @@ export function performanceRoutes(deps: {
   db: Db;
   prices: Prices;
   now?: () => Date;
+  /** Shared with the statistics. */
+  series?: SeriesCache;
 }): FastifyPluginAsyncZod {
-  const seriesFor = seriesCache(deps.db, deps.now);
+  const seriesFor = deps.series ?? seriesCache(deps.db, deps.now);
   return async (app) => {
     app.get(
       "/performance",

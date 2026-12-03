@@ -142,7 +142,7 @@ async function installed(engine: typeof webkit, size: keyof typeof SIZES, update
   await login(page, "anna");
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await stored(page, "anna");
-  const value = await page.locator(".value-big").textContent();
+  const value = await page.locator(".value-big").first().textContent();
   const portfolios = (await (await page.request.get(`${BASE}/api/portfolios`)).json()) as {
     id: number;
     name: string;
@@ -168,14 +168,18 @@ async function installed(engine: typeof webkit, size: keyof typeof SIZES, update
     docker(away);
     await page.close();
     page = await open(context);
-    await page.locator(".value-big").waitFor({ timeout: 5_000 });
-    assert.equal(await page.locator(".value-big").textContent(), value, "the figures of before");
+    await page.locator(".value-big").first().waitFor({ timeout: 5_000 });
+    assert.equal(
+      await page.locator(".value-big").first().textContent(),
+      value,
+      "the figures of before",
+    );
     await notice(page).getByText("dati del").waitFor(NOTICE);
     // Every page, without having opened it before.
     for (const p of portfolios) {
       await page.goto(`${BASE}/portafogli/${p.id}`);
       await page.getByRole("heading", { name: p.name, exact: true }).waitFor();
-      await page.locator(".value-big").waitFor();
+      await page.locator(".value-big").first().waitFor();
       await notice(page).waitFor(NOTICE);
       assert.equal(await page.locator(".alert").count(), 0);
     }
@@ -214,12 +218,12 @@ async function installed(engine: typeof webkit, size: keyof typeof SIZES, update
     assert.equal(await page.title(), "broke");
     await page.getByRole("button", { name: "Aggiorna", exact: true }).click();
     await page.waitForFunction(() => document.title === "broke successivo");
-    await page.locator(".value-big").waitFor();
+    await page.locator(".value-big").first().waitFor();
     assert.equal(await page.evaluate(async () => (await caches.keys()).length), 1);
     docker("pause");
     await page.close();
     page = await open(context);
-    await page.locator(".value-big").waitFor({ timeout: 5_000 });
+    await page.locator(".value-big").first().waitFor({ timeout: 5_000 });
     assert.equal(await page.title(), "broke successivo");
     docker("unpause");
     await healthy();

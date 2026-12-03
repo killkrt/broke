@@ -26,6 +26,14 @@ export function owned(db: Db, ownerId: number) {
           eb.or([eb("assets.owner_id", "is", null), eb("assets.owner_id", "=", ownerId)]),
         ),
 
+    /** Cash accounts, goals, cash movements and locks all carry their owner (migration 0010). */
+    cashAccounts: () =>
+      db.selectFrom("cash_accounts").where("cash_accounts.owner_id", "=", ownerId),
+    cashMovements: () =>
+      db.selectFrom("cash_movements").where("cash_movements.owner_id", "=", ownerId),
+    goals: () => db.selectFrom("goals").where("goals.owner_id", "=", ownerId),
+    cashLocks: () => db.selectFrom("cash_locks").where("cash_locks.owner_id", "=", ownerId),
+
     async ownsPortfolio(id: number): Promise<boolean> {
       const row = await db
         .selectFrom("portfolios")

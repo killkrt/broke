@@ -197,9 +197,12 @@ export function importer(deps: { db: Db; prices: Prices }) {
       tryId(aliases.get(s.key), "remembered");
       if (s.isin) tryId(isins.get(s.isin), "isin");
       else if (s.ticker) {
-        // A ticker alone says little: only one of the securities the user already has.
+        // A ticker alone says little: only one of the securities the user already has, or a
+        // crypto-asset, whose symbol is its name (BTC).
         const same = assets.filter(
-          (a) => held.has(a.id) && a.ticker?.toUpperCase() === s.ticker?.toUpperCase(),
+          (a) =>
+            (held.has(a.id) || a.type === "crypto") &&
+            a.ticker?.toUpperCase() === s.ticker?.toUpperCase(),
         );
         if (same.length === 1) tryId(same[0]?.id, "ticker");
       }

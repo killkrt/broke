@@ -8,6 +8,10 @@ import { ErrorAlert } from "./components/ErrorText.tsx";
 import { AllocationPage } from "./pages/AllocationPage.tsx";
 import { AnalysisPage } from "./pages/AnalysisPage.tsx";
 import { CalendarPage } from "./pages/CalendarPage.tsx";
+import { CashAccountPage } from "./pages/CashAccountPage.tsx";
+import { CashFormPage } from "./pages/CashFormPage.tsx";
+import { CashPage } from "./pages/CashPage.tsx";
+import { GoalFormPage } from "./pages/GoalFormPage.tsx";
 import { ImportPage } from "./pages/import/ImportPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { MovementFormPage } from "./pages/MovementFormPage.tsx";
@@ -16,6 +20,7 @@ import { OverviewPage } from "./pages/OverviewPage.tsx";
 import { PortfoliosPage } from "./pages/PortfoliosPage.tsx";
 import { PositionPage } from "./pages/PositionPage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
+import { StatisticsPage } from "./pages/StatisticsPage.tsx";
 import { TaxesPage } from "./pages/TaxesPage.tsx";
 import { Shell } from "./Shell.tsx";
 
@@ -50,11 +55,18 @@ export function App() {
           <Route index element={<OverviewPage key="total" />} />
           <Route path="portafogli/:id" element={<OverviewPage />} />
           <Route path="portafogli" element={<PortfoliosPage />} />
+          <Route path="liquidita" element={<CashPage />} />
+          <Route path="liquidita/conti/nuovo" element={<CashFormPage kind="account" />} />
+          <Route path="liquidita/conti/:id" element={<CashAccountPage />} />
+          <Route path="liquidita/correzione" element={<CashFormPage kind="correction" />} />
+          <Route path="liquidita/trasferimento" element={<CashFormPage kind="transfer" />} />
+          <Route path="liquidita/obiettivi/:id" element={<GoalFormPage />} />
           <Route path="movimenti" element={<MovementsPage />} />
           <Route path="movimenti/nuovo" element={<MovementFormPage key="new" />} />
           <Route path="movimenti/:id" element={<MovementFormPage />} />
           <Route path="posizioni/:assetId" element={<PositionPage />} />
           <Route path="allocazione" element={<AllocationPage />} />
+          <Route path="statistiche" element={<StatisticsPage />} />
           <Route path="calendario" element={<CalendarPage />} />
           <Route path="analisi" element={<AnalysisPage />} />
           <Route path="tasse" element={<TaxesPage />} />

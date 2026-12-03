@@ -145,6 +145,48 @@ async function save(page: Page) {
   await page.waitForURL(/\/portafogli\/\d+$/, { timeout: 15_000 });
 }
 
+/** M7: several types at once; search by ticker, ISIN and tax kind. */
+async function movementFilters(page: Page) {
+  const rows = page.locator("tbody tr.clickable");
+  const typesOf = () => rows.locator(".tx-type").allInnerTexts();
+  await page.getByRole("button", { name: /^Tipo/ }).click();
+  const types = page.getByRole("group", { name: "Tipo" });
+  await types.getByLabel("Dividendo").check();
+  await types.getByLabel("Frazionamento").check();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Tipo Dividendo +1" }).waitFor();
+  await rows.first().waitFor();
+  assert.deepEqual(new Set(await typesOf()), new Set(["Dividendo", "Frazionamento"]));
+  await page.getByRole("button", { name: /^Tipo/ }).click();
+  await types.getByLabel("Tutti").check();
+  await page.keyboard.press("Escape");
+
+  const search = page.getByLabel("Cerca");
+  for (const q of ["swda", "IE00B4L5Y983"]) {
+    await search.fill(q);
+    await page.waitForFunction(() => {
+      const names = [...document.querySelectorAll("tbody tr.clickable .asset-name")];
+      return names.length > 0 && names.every((e) => e.textContent?.includes("MSCI World"));
+    });
+  }
+  await search.fill("bollo");
+  await rows.filter({ hasText: "Imposta di bollo" }).first().waitFor();
+  assert.equal(await rows.count(), 1);
+
+  // M8: search and selection are still there after opening a movement and coming back.
+  await rows.first().locator(".row-check").check();
+  await rows.first().locator(".asset-name").click();
+  await page.waitForURL(/\/movimenti\/\d+$/);
+  await page.goBack();
+  await page.waitForURL(/\/movimenti$/);
+  await rows.filter({ hasText: "Imposta di bollo" }).first().waitFor();
+  assert.equal(await search.inputValue(), "bollo");
+  assert.equal(await rows.count(), 1);
+  assert.ok(await rows.first().locator(".row-check").isChecked());
+  await page.getByRole("button", { name: "Annulla selezione" }).click();
+  await search.fill("");
+}
+
 /** M2: every other movement type, manual price, move, tax register. */
 async function m2(page: Page) {
   // Coupon on the BTP: gross and withholding typed (the schedule may also propose them).
@@ -181,7 +223,10 @@ async function m2(page: Page) {
   await page.getByLabel("Importo").fill("34,20");
   await save(page);
   await page.goto(`${BASE}/movimenti`);
-  await page.getByLabel("Tipo", { exact: true }).selectOption({ label: "Tassa" });
+  await movementFilters(page);
+  await page.getByRole("button", { name: /^Tipo/ }).click();
+  await page.getByRole("group", { name: "Tipo" }).getByLabel("Tassa").check();
+  await page.keyboard.press("Escape");
   await page.getByLabel(/^Seleziona Imposta di bollo/).check();
   await page.getByRole("button", { name: "Sposta in…" }).click();
   await page.locator("#move-target").selectOption({ label: "Reddito" });

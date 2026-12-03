@@ -13,11 +13,13 @@ import {
   round,
   type SeriesDay,
   type SeriesPosition,
+  type TaxPayment,
   toDecimalString,
   valuationSeries,
 } from "@broke/domain";
 import { sql } from "kysely";
 import type { Db } from "./db/database.ts";
+import { toTaxes } from "./positions.ts";
 import type { PriceService } from "./prices/service.ts";
 import { romeDate } from "./prices/time.ts";
 import {
@@ -41,6 +43,9 @@ export interface OwnerSeries {
   readonly positions: readonly SeriesPosition[];
   /** Rome date of the most recent quote among the open positions; today when none has one. */
   readonly session: string;
+  readonly taxes: readonly TaxPayment[];
+  /** The series of each position on its own (one per group), built when first asked for. */
+  readonly positionDays: () => readonly (readonly SeriesDay[])[];
 }
 
 async function buildSeries(
@@ -65,12 +70,18 @@ async function buildSeries(
     const date = romeDate(new Date(known.asOf));
     if (session === null || date > session) session = date;
   }
+  let own: SeriesDay[][] | null = null;
   return {
     today,
     days: valuationSeries(positions, today),
     groups,
     positions,
     session: session === null || session > today ? today : session,
+    taxes: toTaxes(rows),
+    positionDays: () => {
+      own ??= positions.map((p) => valuationSeries([p], today));
+      return own;
+    },
   };
 }
 

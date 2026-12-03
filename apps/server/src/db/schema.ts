@@ -34,10 +34,12 @@ export interface PortfoliosTable {
   owner_id: number;
   name: string;
   benchmark_asset_id: Generated<number | null>;
+  /** Order chosen by the user, from 0; ties broken by id. */
+  position: Generated<number>;
   created_at: string;
 }
 
-export type AssetType = "stock" | "etf" | "etc_etn" | "bond";
+export type AssetType = "stock" | "etf" | "etc_etn" | "bond" | "crypto";
 export type TaxClass = "standard" | "government";
 export type PriceProviderId = "borsa_italiana" | "onvista" | "manual";
 
@@ -148,6 +150,44 @@ export interface ImportPresetsTable {
   updated_at: string;
 }
 
+export type CashMovementType = "correction" | "transfer";
+
+export interface CashAccountsTable {
+  id: Generated<number>;
+  owner_id: number;
+  name: string;
+  created_at: string;
+}
+
+export interface CashMovementsTable {
+  id: Generated<number>;
+  owner_id: number;
+  type: CashMovementType;
+  date: string;
+  /** Correction: the signed difference, never 0. Transfer: > 0, from account_id to to_account_id. */
+  amount: string;
+  account_id: number;
+  to_account_id: number | null;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GoalsTable {
+  id: Generated<number>;
+  owner_id: number;
+  name: string;
+  target: string | null;
+  created_at: string;
+}
+
+export interface CashLocksTable {
+  owner_id: number;
+  goal_id: number;
+  account_id: number;
+  amount: string;
+}
+
 export interface Database {
   meta: MetaTable;
   users: UsersTable;
@@ -164,4 +204,8 @@ export interface Database {
   asset_countries: AssetCountriesTable;
   import_aliases: ImportAliasesTable;
   import_presets: ImportPresetsTable;
+  cash_accounts: CashAccountsTable;
+  cash_movements: CashMovementsTable;
+  goals: GoalsTable;
+  cash_locks: CashLocksTable;
 }

@@ -28,6 +28,8 @@ const TAX_RATE: Readonly<Record<TaxClass, Decimal>> = {
   standard: dec("0.26"),
   government: dec("0.125"),
 };
+/** Gains on crypto-assets, from 2026 (Italian budget law 2025). */
+const CRYPTO_TAX_RATE = dec("0.33");
 
 // --- Allocation ---
 
@@ -98,7 +100,7 @@ export function allocation(holdings: readonly Holding[]): Allocation {
     const weights = (h.countries ?? [])
       .map((c) => ({ country: c.country, percent: dec(c.percent) }))
       .filter((c) => c.percent.greaterThan(ZERO));
-    if (weights.length === 0 || h.type === "etc_etn") {
+    if (weights.length === 0 || h.type === "etc_etn" || h.type === "crypto") {
       add(area, "unassigned", value);
       continue;
     }
@@ -133,9 +135,10 @@ export function allocation(holdings: readonly Holding[]): Allocation {
 // --- Latent tax ---
 
 /** Estimate on one position's unrealised gain (EUR); 0 at a loss. */
-export function latentTax(gain: DecimalString, taxClass: TaxClass): DecimalString {
+export function latentTax(gain: DecimalString, taxClass: TaxClass, type: AssetType): DecimalString {
   const g = dec(gain);
-  return toDecimalString(g.greaterThan(ZERO) ? g.times(TAX_RATE[taxClass]) : ZERO);
+  const rate = type === "crypto" ? CRYPTO_TAX_RATE : TAX_RATE[taxClass];
+  return toDecimalString(g.greaterThan(ZERO) ? g.times(rate) : ZERO);
 }
 
 // --- Calendar ---

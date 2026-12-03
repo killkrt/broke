@@ -11,7 +11,7 @@ const PositionView = z
     name: z.string(),
     ticker: z.string().nullable(),
     isin: z.string().nullable(),
-    type: z.enum(["stock", "etf", "etc_etn", "bond"]),
+    type: z.enum(["stock", "etf", "etc_etn", "bond", "crypto"]),
     currency: z.string(),
     quantity: Decimal,
     totalCost: Decimal.describe("Invested capital of the position, EUR"),

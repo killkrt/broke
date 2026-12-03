@@ -26,7 +26,7 @@ const NonZeroDecimal = Decimal.refine(
 );
 export const Label = z.string().trim().max(60);
 export const Currency = z.string().regex(/^[A-Z]{3}$/);
-export const AssetTypeEnum = z.enum(["stock", "etf", "etc_etn", "bond"]);
+export const AssetTypeEnum = z.enum(["stock", "etf", "etc_etn", "bond", "crypto"]);
 export const TaxKindEnum = z.enum(["capital_gain", "withholding", "stamp_duty", "other"]);
 export const MovementTypeEnum = z.enum([
   "buy",

@@ -1,0 +1,343 @@
+import {
+  benchmarkYears,
+  dateOf,
+  dayNumber,
+  type HorizonKind,
+  horizonStart,
+  periodReturns,
+  round,
+  type Statistics,
+  statistics,
+} from "@broke/domain";
+import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
+import { z } from "zod";
+import { benchmarkInput, benchmarkOf, benchmarkOver } from "../benchmark.ts";
+import type { Db } from "../db/database.ts";
+import { owned } from "../db/owned.ts";
+import type { OwnerSeries, SeriesCache } from "../performance.ts";
+import { ApiError, CalendarDate, Decimal, Id } from "./common.ts";
+
+const Return = Decimal.describe("Fraction: 0.05 is 5%");
+const Money = Decimal.describe("EUR");
+
+const StatisticsBody = z
+  .object({
+    start: CalendarDate.describe("The day whose closing value is the starting point"),
+    end: CalendarDate,
+    years: z
+      .array(
+        z.object({
+          year: z.number().int(),
+          months: z
+            .array(Return.nullable())
+            .length(12)
+            .describe("January first; null outside the series"),
+          total: Return,
+          benchmark: Return.nullable(),
+        }),
+      )
+      .describe("Whole series, whatever the horizon; oldest first"),
+    benchmarkName: z.string().nullable(),
+    drawdown: z.object({
+      max: z
+        .object({
+          depth: Return,
+          peak: CalendarDate,
+          trough: CalendarDate,
+          recovery: CalendarDate.nullable(),
+        })
+        .nullable(),
+      current: Return,
+      points: z.array(z.object({ date: CalendarDate, drawdown: Return })),
+    }),
+    marketDays: z.number().int(),
+    volatility: Return.nullable().describe("Annualised; null below 20 market days"),
+    bestDay: z.object({ date: CalendarDate, return: Return }).nullable(),
+    worstDay: z.object({ date: CalendarDate, return: Return }).nullable(),
+    bestMonth: z.object({ month: z.string(), return: Return }).nullable(),
+    worstMonth: z.object({ month: z.string(), return: Return }).nullable(),
+    positiveMonths: z.object({ positive: z.number().int(), total: z.number().int() }),
+    distribution: z
+      .array(z.number().int())
+      .length(14)
+      .describe("Market days: below −3%, twelve bins of 0.5%, 3% and above"),
+    gain: z.object({
+      prices: Money,
+      fees: Money,
+      incomeGross: Money,
+      taxes: Money,
+      net: Money,
+      realised: Money,
+      latent: Money,
+    }),
+    fees: Money,
+    feeShare: Return.nullable().describe("Fees over the deposits of the horizon"),
+    securities: z.array(
+      z.object({
+        assetId: z.number().int(),
+        name: z.string(),
+        ticker: z.string().nullable(),
+        contribution: Money,
+        twr: Return,
+        xirr: Return.nullable().describe("Null when held for less than 365 days in the horizon"),
+        daysHeld: z.number().int(),
+        value: Money,
+      }),
+    ),
+    concentration: z
+      .object({
+        count: z.number().int(),
+        top1: Return,
+        top5: Return,
+        top10: Return,
+        effective: Decimal.describe("1 / Σ w²"),
+      })
+      .nullable(),
+    deposits: z.object({
+      points: z.array(z.object({ date: CalendarDate, value: Money, netDeposits: Money })),
+      unit: z.enum(["month", "year"]),
+      bars: z.array(
+        z.object({
+          from: CalendarDate,
+          to: CalendarDate,
+          deposits: Money,
+          withdrawals: Money,
+          income: Money,
+          net: Money,
+        }),
+      ),
+    }),
+    counts: z.object({
+      buys: z.number().int(),
+      sells: z.number().int(),
+      income: z.number().int(),
+      held: z.number().int(),
+      firstMovement: CalendarDate,
+    }),
+  })
+  .meta({ id: "Statistics" });
+
+const Query = z.object({
+  portfolioId: Id.optional(),
+  horizon: z.enum(["1m", "ytd", "1y", "max", "custom"]),
+  from: CalendarDate.optional().describe("custom: the starting point is the close of this day"),
+  to: CalendarDate.optional().describe("custom"),
+});
+
+const r6 = (v: string) => round(v, 6);
+const r2 = (v: string) => round(v, 2);
+
+/** Months × years of the whole series, with the benchmark's year by year. */
+function yearTable(series: OwnerSeries, benchmark: (string | null)[] | null) {
+  const { months, years } = periodReturns(series.days);
+  const byYear = new Map<number, (string | null)[]>();
+  for (const m of months) {
+    const year = Number(m.period.slice(0, 4));
+    const row = byYear.get(year) ?? Array.from({ length: 12 }, () => null);
+    row[Number(m.period.slice(5, 7)) - 1] = r6(m.return);
+    byYear.set(year, row);
+  }
+  const bench = new Map(
+    benchmark
+      ? benchmarkYears(
+          series.days.map((d) => d.date),
+          benchmark,
+        ).map((b) => [b.year, b.return])
+      : [],
+  );
+  return years.map((y) => ({
+    year: y.period,
+    months: byYear.get(y.period) ?? [],
+    total: r6(y.return),
+    benchmark: ((v) => (v == null ? null : r6(v)))(bench.get(y.period)),
+  }));
+}
+
+function present(st: Statistics, series: OwnerSeries) {
+  const names = new Map(series.groups.map((g) => [String(g.asset.id), g.asset]));
+  const fees = st.gain.fees.startsWith("-") ? st.gain.fees.slice(1) : st.gain.fees;
+  return {
+    start: st.start,
+    end: st.end,
+    drawdown: {
+      max: st.drawdown.max && { ...st.drawdown.max, depth: r6(st.drawdown.max.depth) },
+      current: r6(st.drawdown.current),
+      points: st.drawdown.points.map((p) => ({ date: p.date, drawdown: r6(p.drawdown) })),
+    },
+    marketDays: st.marketDays,
+    volatility: st.volatility && r6(st.volatility),
+    bestDay: st.bestDay && { date: st.bestDay.date, return: r6(st.bestDay.return) },
+    worstDay: st.worstDay && { date: st.worstDay.date, return: r6(st.worstDay.return) },
+    bestMonth: st.bestMonth && { month: st.bestMonth.period, return: r6(st.bestMonth.return) },
+    worstMonth: st.worstMonth && { month: st.worstMonth.period, return: r6(st.worstMonth.return) },
+    positiveMonths: st.positiveMonths,
+    distribution: [...st.distribution],
+    gain: {
+      prices: r2(st.gain.prices),
+      fees: r2(st.gain.fees),
+      incomeGross: r2(st.gain.incomeGross),
+      taxes: r2(st.gain.taxes),
+      net: r2(st.gain.net),
+      realised: r2(st.gain.realised),
+      latent: r2(st.gain.latent),
+    },
+    fees: r2(fees),
+    feeShare: st.feeShare && r6(st.feeShare),
+    securities: st.securities.map((s) => {
+      const asset = names.get(s.security);
+      return {
+        assetId: Number(s.security),
+        name: asset?.name ?? "",
+        ticker: asset?.ticker ?? null,
+        contribution: r2(s.contribution),
+        twr: r6(s.twr),
+        xirr: s.xirr && r6(s.xirr),
+        daysHeld: s.daysHeld,
+        value: r2(s.value),
+      };
+    }),
+    concentration: st.concentration && {
+      count: st.concentration.count,
+      top1: r6(st.concentration.top1),
+      top5: r6(st.concentration.top5),
+      top10: r6(st.concentration.top10),
+      effective: round(st.concentration.effective, 2),
+    },
+    deposits: {
+      points: st.deposits.points.map((p) => ({
+        date: p.date,
+        value: r2(p.value),
+        netDeposits: r2(p.netDeposits),
+      })),
+      unit: st.deposits.unit,
+      bars: st.deposits.bars.map((b) => ({
+        from: b.from,
+        to: b.to,
+        deposits: r2(b.deposits),
+        withdrawals: r2(b.withdrawals),
+        income: r2(b.income),
+        net: r2(b.net),
+      })),
+    },
+    counts: st.counts,
+  };
+}
+
+/** Distinct horizons kept per series: the four buttons and a custom range. */
+const KEPT_HORIZONS = 5;
+
+interface Kept {
+  readonly horizons: Map<string, ReturnType<typeof present> | null>;
+  readonly years: Map<string, ReturnType<typeof yearTable>>;
+}
+
+export function statisticsRoutes(deps: { db: Db; series: SeriesCache }): FastifyPluginAsyncZod {
+  /** About a second on 10 years and 50 securities: kept while the series (and the data) is the same. */
+  const kept = new WeakMap<OwnerSeries, Kept>();
+  const keptOf = (series: OwnerSeries) => {
+    const known = kept.get(series) ?? { horizons: new Map(), years: new Map() };
+    kept.set(series, known);
+    return known;
+  };
+
+  const statisticsOf = (series: OwnerSeries, start: string | null, end: string) => {
+    const { horizons } = keptOf(series);
+    // Keyed on the horizon as the engine clamps it, so out-of-range dates are one entry.
+    const first = series.days[0]?.date;
+    const before = first === undefined ? null : dateOf(dayNumber(first) - 1);
+    const s = start === null || before === null || start < before ? "first" : start;
+    const key = `${s}/${end > series.today ? series.today : end}`;
+    if (horizons.has(key)) return horizons.get(key) ?? null;
+    const days = series.positionDays();
+    const st = statistics({
+      days: series.days,
+      positions: series.groups.map((g, i) => ({
+        security: String(g.asset.id),
+        type: g.asset.type,
+        movements: series.positions[i]?.movements ?? [],
+        days: days[i] ?? [],
+      })),
+      taxes: series.taxes,
+      start,
+      end,
+    });
+    const body = st && present(st, series);
+    horizons.set(key, body);
+    const oldest = horizons.keys().next().value;
+    if (horizons.size > KEPT_HORIZONS && oldest !== undefined) horizons.delete(oldest);
+    return body;
+  };
+
+  const yearsOf = async (series: OwnerSeries, chosen: { assetId: number } | null) => {
+    const { years } = keptOf(series);
+    const key = String(chosen?.assetId ?? "none");
+    const known = years.get(key);
+    if (known) return known;
+    const first = series.days[0]?.date;
+    const line =
+      chosen && first
+        ? benchmarkOver(
+            await benchmarkInput(deps.db, chosen.assetId),
+            // The whole series: from the day before the first movement, one point per day.
+            { start: dateOf(dayNumber(first) - 1), points: series.days },
+            false,
+          )
+        : null;
+    const table = yearTable(series, line ? [...line.values] : null);
+    years.set(key, table);
+    return table;
+  };
+
+  return async (app) => {
+    app.get(
+      "/statistics",
+      {
+        schema: {
+          operationId: "getStatistics",
+          summary: "Statistics of one portfolio or of all (Total) over a horizon",
+          tags: ["analysis"],
+          querystring: Query,
+          response: {
+            200: z.object({
+              statistics: StatisticsBody.nullable().describe(
+                "Null when there is nothing in the horizon",
+              ),
+            }),
+            400: ApiError,
+            401: ApiError,
+            404: ApiError,
+          },
+        },
+      },
+      async (request, reply) => {
+        const q = request.query;
+        const id = q.portfolioId ?? null;
+        if (q.horizon === "custom" && (!q.from || !q.to || q.from >= q.to)) {
+          return reply.code(400).send({ error: "invalid_range" });
+        }
+        if (id !== null && !(await owned(deps.db, request.auth.id).ownsPortfolio(id))) {
+          return reply.code(404).send({ error: "portfolio_not_found" });
+        }
+        const series = await deps.series(request.auth.id, id);
+        const [start, end] =
+          q.horizon === "custom"
+            ? [q.from ?? null, q.to ?? series.today]
+            : [horizonStart(q.horizon as HorizonKind, series.today, series.session), series.today];
+        const st = statisticsOf(series, start, end);
+        if (!st) return { statistics: null };
+        const chosen = await benchmarkOf(deps.db, request.auth.id, id);
+        const years = await yearsOf(series, chosen);
+        return {
+          statistics: {
+            ...st,
+            years,
+            benchmarkName:
+              chosen && years.some((y: { benchmark: string | null }) => y.benchmark !== null)
+                ? chosen.name
+                : null,
+          },
+        };
+      },
+    );
+  };
+}

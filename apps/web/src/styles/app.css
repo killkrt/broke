@@ -597,6 +597,67 @@ button {
   border-top: 0;
 }
 
+/* Portafogli: rows reordered by dragging their handle (with mouse or finger) or with the arrows. */
+.drag-handle {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 44px;
+  margin-left: calc(-1 * var(--sp-2));
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--text-3);
+  cursor: grab;
+  /* The finger drags the row instead of scrolling the page. */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* On a phone the row keeps room for the name: Rinomina and Elimina show their icon only. */
+@media (max-width: 480px) {
+  .portfolio-row .btn-label {
+    display: none;
+  }
+
+  .portfolio-row .btn-ghost {
+    padding-inline: var(--sp-3);
+  }
+}
+
+.drag-handle:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.list.reordering {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.list.reordering .portfolio-row {
+  transition: transform 150ms ease;
+}
+
+.list.reordering .portfolio-row.dragging {
+  position: relative;
+  z-index: 1;
+  transition: none;
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  box-shadow: 0 0 0 var(--sp-2) var(--surface-2);
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list.reordering .portfolio-row {
+    transition: none;
+  }
+}
+
 .date-badge {
   flex: none;
   width: 44px;
@@ -659,6 +720,100 @@ button {
 .select b {
   color: var(--text);
   font-weight: var(--fw-medium);
+}
+
+.select.on {
+  background: var(--surface-2);
+  border-color: var(--surface-2);
+  color: var(--text);
+}
+
+button.select {
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+
+button.select svg {
+  width: 12px;
+  height: 12px;
+  transform: rotate(90deg);
+}
+
+.multi-filter {
+  position: relative;
+}
+
+.multi-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  min-width: 200px;
+  max-width: calc(100vw - 32px);
+  max-height: min(360px, 60vh);
+  overflow-y: auto;
+  margin: 0;
+  border: 0;
+  padding: var(--sp-2) 0;
+  background: var(--surface-3);
+  border-radius: var(--r-control);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+}
+
+.multi-menu.right {
+  left: auto;
+  right: 0;
+}
+
+.multi-menu label {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 8px var(--sp-4);
+  font-size: var(--fs-small);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.multi-menu input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.filter-search {
+  flex: 1 1 220px;
+  max-width: 360px;
+  color: var(--text-3);
+}
+
+.filter-search svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.filter-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+
+.filter-search:focus-within {
+  border-color: var(--bench);
+}
+
+@media (max-width: 699px) {
+  .filter-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
 }
 
 .tx-type {
@@ -1673,7 +1828,9 @@ label.btn:has(input:disabled),
   .tabs a,
   .type-picker a,
   .steps button,
-  .menu-row {
+  .menu-row,
+  .multi-menu label,
+  button.select {
     min-height: 44px;
   }
 
@@ -1706,4 +1863,298 @@ label.btn:has(input:disabled),
     width: 24px;
     height: 24px;
   }
+}
+
+/* ---------- Statistiche ---------- */
+
+.stat-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-4);
+}
+
+.stat-note {
+  font-size: var(--fs-caption);
+  margin: var(--sp-3) 0 0;
+}
+
+.stat-sub {
+  font-size: var(--fs-small);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+  margin: var(--sp-5) 0 var(--sp-2);
+}
+
+.heat-wrap {
+  overflow-x: auto;
+  margin: 0 calc(-1 * var(--sp-2));
+  padding: 0 var(--sp-2);
+}
+
+.heat {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: 11px;
+}
+
+.heat th {
+  font-weight: var(--fw-medium);
+  color: var(--text-3);
+  padding: 2px 1px;
+  text-align: center;
+}
+
+.heat tbody th {
+  text-align: left;
+  color: var(--text-2);
+}
+
+.heat td {
+  text-align: center;
+  padding: 6px 1px;
+  border-radius: 6px;
+  min-width: 30px;
+  background: var(--surface-2);
+}
+
+.heat td:empty {
+  background: transparent;
+}
+
+.heat .heat-year {
+  font-weight: var(--fw-semibold);
+  min-width: 56px;
+  white-space: nowrap;
+}
+
+.heat .heat-bench {
+  background: transparent;
+  min-width: 56px;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+
+.heat-diff {
+  display: block;
+  font-size: 11px;
+}
+
+.wf {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.wf-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--sp-3);
+  align-items: baseline;
+}
+
+.wf-track {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+
+.wf-track::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--text-3);
+}
+
+.wf-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+}
+
+.wf-gain {
+  background: var(--gain);
+}
+
+.wf-loss {
+  background: var(--loss);
+}
+
+.wf-total {
+  background: var(--text);
+}
+
+.wf-sum {
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--border);
+  font-weight: var(--fw-semibold);
+}
+
+.stat-split {
+  font-size: var(--fs-small);
+  margin-top: var(--sp-2);
+}
+
+.stat-list {
+  margin-top: var(--sp-3);
+}
+
+.stat-group {
+  font-size: var(--fs-caption);
+  padding: var(--sp-2) 0 0;
+}
+
+.stat-sec {
+  gap: var(--sp-3);
+  color: inherit;
+  text-decoration: none;
+}
+
+.stat-sec-name {
+  display: block;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stat-sec-sub {
+  display: block;
+  font-size: var(--fs-caption);
+}
+
+.stat-lines {
+  gap: var(--sp-2);
+}
+
+.filters .chart-note {
+  align-self: center;
+}
+
+@media (max-width: 699px) {
+  .stat-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* On narrow screens the note under a card's title wraps, not the title. */
+.stats .card-head {
+  flex-wrap: wrap;
+  row-gap: var(--sp-1);
+}
+
+.stats .card-head h2 {
+  white-space: nowrap;
+}
+
+.stats .card-head .chart-note {
+  margin-left: auto;
+}
+
+/* ---------- Cash (Liquidità) ---------- */
+
+/* Net worth: investments and cash side by side. */
+.split-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin: var(--sp-4) 0 var(--sp-3);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+/* An account: name and balance, a bar with the locked part, then locked and available. */
+.cash-row {
+  display: grid;
+  gap: 6px;
+  padding: var(--sp-3) 0;
+  border-top: 1px solid var(--border);
+  color: inherit;
+  text-decoration: none;
+}
+
+.cash-row:first-child {
+  border-top: 0;
+}
+
+.cash-row-head,
+.cash-row-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.cash-row-foot {
+  font-size: var(--fs-small);
+}
+
+.cash-bar,
+.progress-bar {
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.progress-bar span {
+  display: block;
+  height: 100%;
+  background: var(--series-1);
+  border-radius: var(--r-pill);
+}
+
+/* Locked and available: two colours, with a small gap between them. */
+.cash-bar {
+  display: flex;
+  gap: 2px;
+}
+
+.cash-bar-big {
+  height: 10px;
+  margin-top: var(--sp-4);
+}
+
+.cash-bar span {
+  height: 100%;
+  border-radius: var(--r-pill);
+}
+
+.cash-bar .locked,
+.swatch.locked {
+  background: var(--series-1);
+}
+
+.cash-bar .free,
+.swatch.free {
+  background: var(--series-5);
+}
+
+.swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+
+.short-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.short-note svg {
+  width: 14px;
+  height: 14px;
+}
+
+.cash-movement .icon-btn {
+  flex: none;
 }

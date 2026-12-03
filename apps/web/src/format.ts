@@ -249,6 +249,15 @@ export function parseUserDecimal(
   return toDecimalString(dec(s));
 }
 
+/**
+ * Euro and cents typed by the user, as the API takes them: "5.000" is five thousand, as Italians
+ * write it; more than two decimals is not an amount. Null when it is not one.
+ */
+export function parseMoney(text: string): DecimalString | null {
+  const v = parseUserDecimal(text, { thousandsDot: true });
+  return v !== null && /^-?\d{1,13}(\.\d{1,2})?$/.test(v) ? v : null;
+}
+
 /** A decimal for an input field, Italian style without grouping ("126,9"). */
 export function toInputText(value: DecimalString | null | undefined): string {
   return value ? value.replace(".", ",") : "";

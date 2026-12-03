@@ -69,12 +69,26 @@ const PATHS = {
       <path d="M21 3v5h-5M3 21v-5h5" />
     </>
   ),
+  warn: (
+    <>
+      <path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+      <path d="M12 9v4M12 17v.5" />
+    </>
+  ),
+  cash: (
+    <>
+      <rect x="2" y="6" width="20" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M6 12h.01M18 12h.01" />
+    </>
+  ),
   info: (
     <>
       <circle cx="12" cy="12" r="9" />
       <path d="M12 11v6M12 7.5v.5" />
     </>
   ),
+  stats: <path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />,
   pie: (
     <>
       <path d="M21 12A9 9 0 1 1 12 3v9z" />
@@ -99,6 +113,16 @@ const PATHS = {
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
   edit: <path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  grip: (
+    <>
+      <circle cx="9" cy="6" r="0.5" />
+      <circle cx="15" cy="6" r="0.5" />
+      <circle cx="9" cy="12" r="0.5" />
+      <circle cx="15" cy="12" r="0.5" />
+      <circle cx="9" cy="18" r="0.5" />
+      <circle cx="15" cy="18" r="0.5" />
+    </>
+  ),
   logout: <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3" />,
 } as const;
 

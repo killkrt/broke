@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, useNavigate, useParams } from "react-router";
 import { BigValue, Delta } from "../components/Amounts.tsx";
+import { NetWorthCard } from "../components/cash/NetWorthCard.tsx";
 import { EditLink } from "../components/Editing.tsx";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import { InfoTip } from "../components/InfoTip.tsx";
@@ -440,6 +441,7 @@ export function OverviewPage() {
           </div>
           {data.positions.length > 0 && (
             <div className="col side-cards">
+              {isTotal && <NetWorthCard linked />}
               <AllocationCard portfolioId={portfolioId} />
               <CalendarCard portfolioId={portfolioId} />
               <LatentTaxCard data={data} />

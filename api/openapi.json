@@ -67,7 +67,8 @@
                     "stock",
                     "etf",
                     "etc_etn",
-                    "bond"
+                    "bond",
+                    "crypto"
                   ]
                 },
                 "value": {
@@ -227,7 +228,8 @@
           "stock",
           "etf",
           "etc_etn",
-          "bond"
+          "bond",
+          "crypto"
         ]
       },
       "TaxClassInput": {
@@ -862,7 +864,8 @@
                   "stock",
                   "etf",
                   "etc_etn",
-                  "bond"
+                  "bond",
+                  "crypto"
                 ]
               },
               {
@@ -1057,6 +1060,508 @@
           "receipts",
           "redemptions",
           "years"
+        ]
+      },
+      "MoneyInputInput": {
+        "type": "string",
+        "pattern": "^-?\\d{1,13}(\\.\\d{1,2})?$",
+        "description": "EUR with at most 2 decimals, e.g. \"-12.50\""
+      },
+      "CashAccountInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "balance": {
+            "description": "EUR",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "locked": {
+            "description": "EUR",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "available": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "balance − locked; negative when short",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "short": {
+            "anyOf": [
+              {
+                "description": "EUR",
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The part of its locks the balance does not cover"
+          },
+          "movementCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "balance",
+          "locked",
+          "available",
+          "short",
+          "movementCount"
+        ]
+      },
+      "GoalInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "description": "EUR",
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "locked": {
+            "description": "EUR",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "locked / target, at most 1; null without a target"
+          },
+          "reached": {
+            "type": "boolean"
+          },
+          "flagged": {
+            "type": "boolean",
+            "description": "One of its locks is on a short account"
+          },
+          "locks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "accountId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "amount": {
+                  "description": "EUR",
+                  "$ref": "#/components/schemas/DecimalInput"
+                }
+              },
+              "required": [
+                "accountId",
+                "amount"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "target",
+          "locked",
+          "progress",
+          "reached",
+          "flagged",
+          "locks"
+        ]
+      },
+      "CashInput": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "$ref": "#/components/schemas/CalendarDateInput"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashAccountInput"
+            },
+            "description": "In creation order"
+          },
+          "goals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalInput"
+            },
+            "description": "In creation order"
+          },
+          "cash": {
+            "description": "EUR",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "locked": {
+            "description": "EUR",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "available": {
+            "description": "EUR",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "portfolios": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "Value of the Total, rounded to cents",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "netWorth": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "portfolios + cash",
+            "$ref": "#/components/schemas/DecimalInput"
+          }
+        },
+        "required": [
+          "today",
+          "accounts",
+          "goals",
+          "cash",
+          "locked",
+          "available",
+          "portfolios",
+          "netWorth"
+        ]
+      },
+      "CashMovementInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "correction",
+              "transfer"
+            ]
+          },
+          "date": {
+            "$ref": "#/components/schemas/CalendarDateInput"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "Correction: the signed difference. Transfer: > 0",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "accountId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The account of a correction, the source of a transfer"
+          },
+          "toAccountId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "effect": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "Its effect on the account listed",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "balanceAfter": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "The account's balance after it (date, then id order)",
+            "$ref": "#/components/schemas/DecimalInput"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "date",
+          "amount",
+          "accountId",
+          "toAccountId",
+          "note",
+          "effect",
+          "balanceAfter"
+        ]
+      },
+      "CorrectionResultInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when the difference is 0: nothing is recorded"
+          },
+          "delta": {
+            "description": "EUR",
+            "$ref": "#/components/schemas/DecimalInput"
+          }
+        },
+        "required": [
+          "id",
+          "delta"
+        ]
+      },
+      "CashAccountBodyInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "balance": {
+            "description": "Opening balance, recorded as a first correction",
+            "$ref": "#/components/schemas/MoneyInputInput"
+          },
+          "date": {
+            "description": "Date of the opening balance; today when missing",
+            "$ref": "#/components/schemas/CalendarDateInput"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "CorrectionBodyInput": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "date": {
+            "$ref": "#/components/schemas/CalendarDateInput"
+          },
+          "balance": {
+            "description": "The balance at the end of that date",
+            "$ref": "#/components/schemas/MoneyInputInput"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accountId",
+          "date",
+          "balance"
+        ]
+      },
+      "CorrectionEditBodyInput": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/CalendarDateInput"
+          },
+          "balance": {
+            "description": "The balance at the end of that date",
+            "$ref": "#/components/schemas/MoneyInputInput"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "date",
+          "balance"
+        ]
+      },
+      "TransferBodyInput": {
+        "type": "object",
+        "properties": {
+          "fromId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "toId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "date": {
+            "$ref": "#/components/schemas/CalendarDateInput"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/MoneyInputInput"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "fromId",
+          "toId",
+          "date",
+          "amount"
+        ]
+      },
+      "GoalBodyInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyInputInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "GoalLocksBodyInput": {
+        "type": "object",
+        "properties": {
+          "locks": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "accountId": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "amount": {
+                  "$ref": "#/components/schemas/MoneyInputInput"
+                }
+              },
+              "required": [
+                "accountId",
+                "amount"
+              ]
+            },
+            "description": "The goal's lock on each account; accounts not listed have none"
+          }
+        },
+        "required": [
+          "locks"
+        ]
+      },
+      "CashSeriesInput": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDateInput"
+                },
+                "balance": {
+                  "description": "EUR",
+                  "$ref": "#/components/schemas/DecimalInput"
+                }
+              },
+              "required": [
+                "date",
+                "balance"
+              ]
+            },
+            "description": "One per calendar day; empty before the first movement"
+          }
+        },
+        "required": [
+          "points"
         ]
       },
       "TradeBodyInput": {
@@ -1493,6 +1998,15 @@
               "plain",
               "directa"
             ]
+          },
+          "onlyWith": {
+            "description": "Rows with this column empty are left out",
+            "type": "string",
+            "maxLength": 200
+          },
+          "unitPrices": {
+            "description": "Prices per unit, bonds included; the rest of a trade's amount is accrued interest",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1852,7 +2366,8 @@
                   "stock",
                   "etf",
                   "etc_etn",
-                  "bond"
+                  "bond",
+                  "crypto"
                 ]
               },
               {
@@ -2208,7 +2723,8 @@
                   "stock",
                   "etf",
                   "etc_etn",
-                  "bond"
+                  "bond",
+                  "crypto"
                 ]
               },
               {
@@ -2447,7 +2963,8 @@
               "stock",
               "etf",
               "etc_etn",
-              "bond"
+              "bond",
+              "crypto"
             ]
           },
           "currency": {
@@ -2934,6 +3451,598 @@
           "name"
         ]
       },
+      "PortfolioOrderBodyInput": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "required": [
+          "ids"
+        ]
+      },
+      "StatisticsInput": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "description": "The day whose closing value is the starting point",
+            "$ref": "#/components/schemas/CalendarDateInput"
+          },
+          "end": {
+            "$ref": "#/components/schemas/CalendarDateInput"
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "year": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "months": {
+                  "minItems": 12,
+                  "maxItems": 12,
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "description": "Fraction: 0.05 is 5%",
+                        "$ref": "#/components/schemas/DecimalInput"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "description": "January first; null outside the series"
+                },
+                "total": {
+                  "description": "Fraction: 0.05 is 5%",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "benchmark": {
+                  "anyOf": [
+                    {
+                      "description": "Fraction: 0.05 is 5%",
+                      "$ref": "#/components/schemas/DecimalInput"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "year",
+                "months",
+                "total",
+                "benchmark"
+              ]
+            },
+            "description": "Whole series, whatever the horizon; oldest first"
+          },
+          "benchmarkName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "drawdown": {
+            "type": "object",
+            "properties": {
+              "max": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "depth": {
+                        "description": "Fraction: 0.05 is 5%",
+                        "$ref": "#/components/schemas/DecimalInput"
+                      },
+                      "peak": {
+                        "$ref": "#/components/schemas/CalendarDateInput"
+                      },
+                      "trough": {
+                        "$ref": "#/components/schemas/CalendarDateInput"
+                      },
+                      "recovery": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/CalendarDateInput"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "depth",
+                      "peak",
+                      "trough",
+                      "recovery"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "current": {
+                "description": "Fraction: 0.05 is 5%",
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "$ref": "#/components/schemas/CalendarDateInput"
+                    },
+                    "drawdown": {
+                      "description": "Fraction: 0.05 is 5%",
+                      "$ref": "#/components/schemas/DecimalInput"
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "drawdown"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "max",
+              "current",
+              "points"
+            ]
+          },
+          "marketDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "volatility": {
+            "anyOf": [
+              {
+                "description": "Fraction: 0.05 is 5%",
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Annualised; null below 20 market days"
+          },
+          "bestDay": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "$ref": "#/components/schemas/CalendarDateInput"
+                  },
+                  "return": {
+                    "description": "Fraction: 0.05 is 5%",
+                    "$ref": "#/components/schemas/DecimalInput"
+                  }
+                },
+                "required": [
+                  "date",
+                  "return"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "worstDay": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "$ref": "#/components/schemas/CalendarDateInput"
+                  },
+                  "return": {
+                    "description": "Fraction: 0.05 is 5%",
+                    "$ref": "#/components/schemas/DecimalInput"
+                  }
+                },
+                "required": [
+                  "date",
+                  "return"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bestMonth": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "month": {
+                    "type": "string"
+                  },
+                  "return": {
+                    "description": "Fraction: 0.05 is 5%",
+                    "$ref": "#/components/schemas/DecimalInput"
+                  }
+                },
+                "required": [
+                  "month",
+                  "return"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "worstMonth": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "month": {
+                    "type": "string"
+                  },
+                  "return": {
+                    "description": "Fraction: 0.05 is 5%",
+                    "$ref": "#/components/schemas/DecimalInput"
+                  }
+                },
+                "required": [
+                  "month",
+                  "return"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "positiveMonths": {
+            "type": "object",
+            "properties": {
+              "positive": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "positive",
+              "total"
+            ]
+          },
+          "distribution": {
+            "minItems": 14,
+            "maxItems": 14,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "description": "Market days: below −3%, twelve bins of 0.5%, 3% and above"
+          },
+          "gain": {
+            "type": "object",
+            "properties": {
+              "prices": {
+                "description": "EUR",
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              "fees": {
+                "description": "EUR",
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              "incomeGross": {
+                "description": "EUR",
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              "taxes": {
+                "description": "EUR",
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              "net": {
+                "description": "EUR",
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              "realised": {
+                "description": "EUR",
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              "latent": {
+                "description": "EUR",
+                "$ref": "#/components/schemas/DecimalInput"
+              }
+            },
+            "required": [
+              "prices",
+              "fees",
+              "incomeGross",
+              "taxes",
+              "net",
+              "realised",
+              "latent"
+            ]
+          },
+          "fees": {
+            "description": "EUR",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "feeShare": {
+            "anyOf": [
+              {
+                "description": "Fraction: 0.05 is 5%",
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fees over the deposits of the horizon"
+          },
+          "securities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "assetId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "ticker": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "contribution": {
+                  "description": "EUR",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "twr": {
+                  "description": "Fraction: 0.05 is 5%",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "xirr": {
+                  "anyOf": [
+                    {
+                      "description": "Fraction: 0.05 is 5%",
+                      "$ref": "#/components/schemas/DecimalInput"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Null when held for less than 365 days in the horizon"
+                },
+                "daysHeld": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "value": {
+                  "description": "EUR",
+                  "$ref": "#/components/schemas/DecimalInput"
+                }
+              },
+              "required": [
+                "assetId",
+                "name",
+                "ticker",
+                "contribution",
+                "twr",
+                "xirr",
+                "daysHeld",
+                "value"
+              ]
+            }
+          },
+          "concentration": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "top1": {
+                    "description": "Fraction: 0.05 is 5%",
+                    "$ref": "#/components/schemas/DecimalInput"
+                  },
+                  "top5": {
+                    "description": "Fraction: 0.05 is 5%",
+                    "$ref": "#/components/schemas/DecimalInput"
+                  },
+                  "top10": {
+                    "description": "Fraction: 0.05 is 5%",
+                    "$ref": "#/components/schemas/DecimalInput"
+                  },
+                  "effective": {
+                    "description": "1 / Σ w²",
+                    "$ref": "#/components/schemas/DecimalInput"
+                  }
+                },
+                "required": [
+                  "count",
+                  "top1",
+                  "top5",
+                  "top10",
+                  "effective"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deposits": {
+            "type": "object",
+            "properties": {
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "$ref": "#/components/schemas/CalendarDateInput"
+                    },
+                    "value": {
+                      "description": "EUR",
+                      "$ref": "#/components/schemas/DecimalInput"
+                    },
+                    "netDeposits": {
+                      "description": "EUR",
+                      "$ref": "#/components/schemas/DecimalInput"
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "value",
+                    "netDeposits"
+                  ]
+                }
+              },
+              "unit": {
+                "type": "string",
+                "enum": [
+                  "month",
+                  "year"
+                ]
+              },
+              "bars": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "$ref": "#/components/schemas/CalendarDateInput"
+                    },
+                    "to": {
+                      "$ref": "#/components/schemas/CalendarDateInput"
+                    },
+                    "deposits": {
+                      "description": "EUR",
+                      "$ref": "#/components/schemas/DecimalInput"
+                    },
+                    "withdrawals": {
+                      "description": "EUR",
+                      "$ref": "#/components/schemas/DecimalInput"
+                    },
+                    "income": {
+                      "description": "EUR",
+                      "$ref": "#/components/schemas/DecimalInput"
+                    },
+                    "net": {
+                      "description": "EUR",
+                      "$ref": "#/components/schemas/DecimalInput"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "deposits",
+                    "withdrawals",
+                    "income",
+                    "net"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "points",
+              "unit",
+              "bars"
+            ]
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "buys": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "sells": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "income": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "held": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "firstMovement": {
+                "$ref": "#/components/schemas/CalendarDateInput"
+              }
+            },
+            "required": [
+              "buys",
+              "sells",
+              "income",
+              "held",
+              "firstMovement"
+            ]
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "years",
+          "benchmarkName",
+          "drawdown",
+          "marketDays",
+          "volatility",
+          "bestDay",
+          "worstDay",
+          "bestMonth",
+          "worstMonth",
+          "positiveMonths",
+          "distribution",
+          "gain",
+          "fees",
+          "feeShare",
+          "securities",
+          "concentration",
+          "deposits",
+          "counts"
+        ]
+      },
       "SystemStatusInput": {
         "type": "object",
         "properties": {
@@ -3194,6 +4303,19 @@
           "rate"
         ]
       },
+      "CashAccountRenameBodyInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
       "ApiError": {
         "type": "object",
         "properties": {
@@ -3245,7 +4367,8 @@
                     "stock",
                     "etf",
                     "etc_etn",
-                    "bond"
+                    "bond",
+                    "crypto"
                   ]
                 },
                 "value": {
@@ -3411,7 +4534,8 @@
           "stock",
           "etf",
           "etc_etn",
-          "bond"
+          "bond",
+          "crypto"
         ]
       },
       "TaxClass": {
@@ -4064,7 +5188,8 @@
                   "stock",
                   "etf",
                   "etc_etn",
-                  "bond"
+                  "bond",
+                  "crypto"
                 ]
               },
               {
@@ -4265,6 +5390,523 @@
           "receipts",
           "redemptions",
           "years"
+        ],
+        "additionalProperties": false
+      },
+      "MoneyInput": {
+        "type": "string",
+        "pattern": "^-?\\d{1,13}(\\.\\d{1,2})?$",
+        "description": "EUR with at most 2 decimals, e.g. \"-12.50\""
+      },
+      "CashAccount": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "balance": {
+            "description": "EUR",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "locked": {
+            "description": "EUR",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "available": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "balance − locked; negative when short",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "short": {
+            "anyOf": [
+              {
+                "description": "EUR",
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The part of its locks the balance does not cover"
+          },
+          "movementCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "balance",
+          "locked",
+          "available",
+          "short",
+          "movementCount"
+        ],
+        "additionalProperties": false
+      },
+      "Goal": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "description": "EUR",
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "locked": {
+            "description": "EUR",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "locked / target, at most 1; null without a target"
+          },
+          "reached": {
+            "type": "boolean"
+          },
+          "flagged": {
+            "type": "boolean",
+            "description": "One of its locks is on a short account"
+          },
+          "locks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "accountId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "amount": {
+                  "description": "EUR",
+                  "$ref": "#/components/schemas/Decimal"
+                }
+              },
+              "required": [
+                "accountId",
+                "amount"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "target",
+          "locked",
+          "progress",
+          "reached",
+          "flagged",
+          "locks"
+        ],
+        "additionalProperties": false
+      },
+      "Cash": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "$ref": "#/components/schemas/CalendarDate"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashAccount"
+            },
+            "description": "In creation order"
+          },
+          "goals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Goal"
+            },
+            "description": "In creation order"
+          },
+          "cash": {
+            "description": "EUR",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "locked": {
+            "description": "EUR",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "available": {
+            "description": "EUR",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "portfolios": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "Value of the Total, rounded to cents",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "netWorth": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "portfolios + cash",
+            "$ref": "#/components/schemas/Decimal"
+          }
+        },
+        "required": [
+          "today",
+          "accounts",
+          "goals",
+          "cash",
+          "locked",
+          "available",
+          "portfolios",
+          "netWorth"
+        ],
+        "additionalProperties": false
+      },
+      "CashMovement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "correction",
+              "transfer"
+            ]
+          },
+          "date": {
+            "$ref": "#/components/schemas/CalendarDate"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "Correction: the signed difference. Transfer: > 0",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "accountId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The account of a correction, the source of a transfer"
+          },
+          "toAccountId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "effect": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "Its effect on the account listed",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "balanceAfter": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "The account's balance after it (date, then id order)",
+            "$ref": "#/components/schemas/Decimal"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "date",
+          "amount",
+          "accountId",
+          "toAccountId",
+          "note",
+          "effect",
+          "balanceAfter"
+        ],
+        "additionalProperties": false
+      },
+      "CorrectionResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when the difference is 0: nothing is recorded"
+          },
+          "delta": {
+            "description": "EUR",
+            "$ref": "#/components/schemas/Decimal"
+          }
+        },
+        "required": [
+          "id",
+          "delta"
+        ],
+        "additionalProperties": false
+      },
+      "CashAccountBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "balance": {
+            "description": "Opening balance, recorded as a first correction",
+            "$ref": "#/components/schemas/MoneyInput"
+          },
+          "date": {
+            "description": "Date of the opening balance; today when missing",
+            "$ref": "#/components/schemas/CalendarDate"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "CorrectionBody": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "date": {
+            "$ref": "#/components/schemas/CalendarDate"
+          },
+          "balance": {
+            "description": "The balance at the end of that date",
+            "$ref": "#/components/schemas/MoneyInput"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accountId",
+          "date",
+          "balance"
+        ],
+        "additionalProperties": false
+      },
+      "CorrectionEditBody": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/CalendarDate"
+          },
+          "balance": {
+            "description": "The balance at the end of that date",
+            "$ref": "#/components/schemas/MoneyInput"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "date",
+          "balance"
+        ],
+        "additionalProperties": false
+      },
+      "TransferBody": {
+        "type": "object",
+        "properties": {
+          "fromId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "toId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "date": {
+            "$ref": "#/components/schemas/CalendarDate"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/MoneyInput"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "fromId",
+          "toId",
+          "date",
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      "GoalBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "GoalLocksBody": {
+        "type": "object",
+        "properties": {
+          "locks": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "accountId": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "amount": {
+                  "$ref": "#/components/schemas/MoneyInput"
+                }
+              },
+              "required": [
+                "accountId",
+                "amount"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The goal's lock on each account; accounts not listed have none"
+          }
+        },
+        "required": [
+          "locks"
+        ],
+        "additionalProperties": false
+      },
+      "CashSeries": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDate"
+                },
+                "balance": {
+                  "description": "EUR",
+                  "$ref": "#/components/schemas/Decimal"
+                }
+              },
+              "required": [
+                "date",
+                "balance"
+              ],
+              "additionalProperties": false
+            },
+            "description": "One per calendar day; empty before the first movement"
+          }
+        },
+        "required": [
+          "points"
         ],
         "additionalProperties": false
       },
@@ -4717,6 +6359,15 @@
               "plain",
               "directa"
             ]
+          },
+          "onlyWith": {
+            "description": "Rows with this column empty are left out",
+            "type": "string",
+            "maxLength": 200
+          },
+          "unitPrices": {
+            "description": "Prices per unit, bonds included; the rest of a trade's amount is accrued interest",
+            "type": "boolean"
           }
         },
         "required": [
@@ -5087,7 +6738,8 @@
                   "stock",
                   "etf",
                   "etc_etn",
-                  "bond"
+                  "bond",
+                  "crypto"
                 ]
               },
               {
@@ -5449,7 +7101,8 @@
                   "stock",
                   "etf",
                   "etc_etn",
-                  "bond"
+                  "bond",
+                  "crypto"
                 ]
               },
               {
@@ -5689,7 +7342,8 @@
               "stock",
               "etf",
               "etc_etn",
-              "bond"
+              "bond",
+              "crypto"
             ]
           },
           "currency": {
@@ -6187,6 +7841,616 @@
         ],
         "additionalProperties": false
       },
+      "PortfolioOrderBody": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "additionalProperties": false
+      },
+      "Statistics": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "description": "The day whose closing value is the starting point",
+            "$ref": "#/components/schemas/CalendarDate"
+          },
+          "end": {
+            "$ref": "#/components/schemas/CalendarDate"
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "year": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "months": {
+                  "minItems": 12,
+                  "maxItems": 12,
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "description": "Fraction: 0.05 is 5%",
+                        "$ref": "#/components/schemas/Decimal"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "description": "January first; null outside the series"
+                },
+                "total": {
+                  "description": "Fraction: 0.05 is 5%",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "benchmark": {
+                  "anyOf": [
+                    {
+                      "description": "Fraction: 0.05 is 5%",
+                      "$ref": "#/components/schemas/Decimal"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "year",
+                "months",
+                "total",
+                "benchmark"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Whole series, whatever the horizon; oldest first"
+          },
+          "benchmarkName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "drawdown": {
+            "type": "object",
+            "properties": {
+              "max": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "depth": {
+                        "description": "Fraction: 0.05 is 5%",
+                        "$ref": "#/components/schemas/Decimal"
+                      },
+                      "peak": {
+                        "$ref": "#/components/schemas/CalendarDate"
+                      },
+                      "trough": {
+                        "$ref": "#/components/schemas/CalendarDate"
+                      },
+                      "recovery": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/CalendarDate"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "depth",
+                      "peak",
+                      "trough",
+                      "recovery"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "current": {
+                "description": "Fraction: 0.05 is 5%",
+                "$ref": "#/components/schemas/Decimal"
+              },
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "$ref": "#/components/schemas/CalendarDate"
+                    },
+                    "drawdown": {
+                      "description": "Fraction: 0.05 is 5%",
+                      "$ref": "#/components/schemas/Decimal"
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "drawdown"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "max",
+              "current",
+              "points"
+            ],
+            "additionalProperties": false
+          },
+          "marketDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "volatility": {
+            "anyOf": [
+              {
+                "description": "Fraction: 0.05 is 5%",
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Annualised; null below 20 market days"
+          },
+          "bestDay": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "$ref": "#/components/schemas/CalendarDate"
+                  },
+                  "return": {
+                    "description": "Fraction: 0.05 is 5%",
+                    "$ref": "#/components/schemas/Decimal"
+                  }
+                },
+                "required": [
+                  "date",
+                  "return"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "worstDay": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "$ref": "#/components/schemas/CalendarDate"
+                  },
+                  "return": {
+                    "description": "Fraction: 0.05 is 5%",
+                    "$ref": "#/components/schemas/Decimal"
+                  }
+                },
+                "required": [
+                  "date",
+                  "return"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bestMonth": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "month": {
+                    "type": "string"
+                  },
+                  "return": {
+                    "description": "Fraction: 0.05 is 5%",
+                    "$ref": "#/components/schemas/Decimal"
+                  }
+                },
+                "required": [
+                  "month",
+                  "return"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "worstMonth": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "month": {
+                    "type": "string"
+                  },
+                  "return": {
+                    "description": "Fraction: 0.05 is 5%",
+                    "$ref": "#/components/schemas/Decimal"
+                  }
+                },
+                "required": [
+                  "month",
+                  "return"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "positiveMonths": {
+            "type": "object",
+            "properties": {
+              "positive": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "positive",
+              "total"
+            ],
+            "additionalProperties": false
+          },
+          "distribution": {
+            "minItems": 14,
+            "maxItems": 14,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "description": "Market days: below −3%, twelve bins of 0.5%, 3% and above"
+          },
+          "gain": {
+            "type": "object",
+            "properties": {
+              "prices": {
+                "description": "EUR",
+                "$ref": "#/components/schemas/Decimal"
+              },
+              "fees": {
+                "description": "EUR",
+                "$ref": "#/components/schemas/Decimal"
+              },
+              "incomeGross": {
+                "description": "EUR",
+                "$ref": "#/components/schemas/Decimal"
+              },
+              "taxes": {
+                "description": "EUR",
+                "$ref": "#/components/schemas/Decimal"
+              },
+              "net": {
+                "description": "EUR",
+                "$ref": "#/components/schemas/Decimal"
+              },
+              "realised": {
+                "description": "EUR",
+                "$ref": "#/components/schemas/Decimal"
+              },
+              "latent": {
+                "description": "EUR",
+                "$ref": "#/components/schemas/Decimal"
+              }
+            },
+            "required": [
+              "prices",
+              "fees",
+              "incomeGross",
+              "taxes",
+              "net",
+              "realised",
+              "latent"
+            ],
+            "additionalProperties": false
+          },
+          "fees": {
+            "description": "EUR",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "feeShare": {
+            "anyOf": [
+              {
+                "description": "Fraction: 0.05 is 5%",
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fees over the deposits of the horizon"
+          },
+          "securities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "assetId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "ticker": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "contribution": {
+                  "description": "EUR",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "twr": {
+                  "description": "Fraction: 0.05 is 5%",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "xirr": {
+                  "anyOf": [
+                    {
+                      "description": "Fraction: 0.05 is 5%",
+                      "$ref": "#/components/schemas/Decimal"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Null when held for less than 365 days in the horizon"
+                },
+                "daysHeld": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "value": {
+                  "description": "EUR",
+                  "$ref": "#/components/schemas/Decimal"
+                }
+              },
+              "required": [
+                "assetId",
+                "name",
+                "ticker",
+                "contribution",
+                "twr",
+                "xirr",
+                "daysHeld",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "concentration": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "top1": {
+                    "description": "Fraction: 0.05 is 5%",
+                    "$ref": "#/components/schemas/Decimal"
+                  },
+                  "top5": {
+                    "description": "Fraction: 0.05 is 5%",
+                    "$ref": "#/components/schemas/Decimal"
+                  },
+                  "top10": {
+                    "description": "Fraction: 0.05 is 5%",
+                    "$ref": "#/components/schemas/Decimal"
+                  },
+                  "effective": {
+                    "description": "1 / Σ w²",
+                    "$ref": "#/components/schemas/Decimal"
+                  }
+                },
+                "required": [
+                  "count",
+                  "top1",
+                  "top5",
+                  "top10",
+                  "effective"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deposits": {
+            "type": "object",
+            "properties": {
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "$ref": "#/components/schemas/CalendarDate"
+                    },
+                    "value": {
+                      "description": "EUR",
+                      "$ref": "#/components/schemas/Decimal"
+                    },
+                    "netDeposits": {
+                      "description": "EUR",
+                      "$ref": "#/components/schemas/Decimal"
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "value",
+                    "netDeposits"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "unit": {
+                "type": "string",
+                "enum": [
+                  "month",
+                  "year"
+                ]
+              },
+              "bars": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "$ref": "#/components/schemas/CalendarDate"
+                    },
+                    "to": {
+                      "$ref": "#/components/schemas/CalendarDate"
+                    },
+                    "deposits": {
+                      "description": "EUR",
+                      "$ref": "#/components/schemas/Decimal"
+                    },
+                    "withdrawals": {
+                      "description": "EUR",
+                      "$ref": "#/components/schemas/Decimal"
+                    },
+                    "income": {
+                      "description": "EUR",
+                      "$ref": "#/components/schemas/Decimal"
+                    },
+                    "net": {
+                      "description": "EUR",
+                      "$ref": "#/components/schemas/Decimal"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "deposits",
+                    "withdrawals",
+                    "income",
+                    "net"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "points",
+              "unit",
+              "bars"
+            ],
+            "additionalProperties": false
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "buys": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "sells": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "income": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "held": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "firstMovement": {
+                "$ref": "#/components/schemas/CalendarDate"
+              }
+            },
+            "required": [
+              "buys",
+              "sells",
+              "income",
+              "held",
+              "firstMovement"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "years",
+          "benchmarkName",
+          "drawdown",
+          "marketDays",
+          "volatility",
+          "bestDay",
+          "worstDay",
+          "bestMonth",
+          "worstMonth",
+          "positiveMonths",
+          "distribution",
+          "gain",
+          "fees",
+          "feeShare",
+          "securities",
+          "concentration",
+          "deposits",
+          "counts"
+        ],
+        "additionalProperties": false
+      },
       "SystemStatus": {
         "type": "object",
         "properties": {
@@ -6454,6 +8718,20 @@
           "currency",
           "date",
           "rate"
+        ],
+        "additionalProperties": false
+      },
+      "CashAccountRenameBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "name"
         ],
         "additionalProperties": false
       }
@@ -6808,6 +9086,60 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Portfolio"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portfolios/order": {
+      "put": {
+        "operationId": "reorderPortfolios",
+        "tags": [
+          "portfolios"
+        ],
+        "description": "Sets the order of the owner's portfolios: `ids` lists every one of them exactly once.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortfolioOrderBodyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Portfolio"
+                  }
                 }
               }
             }
@@ -7216,7 +9548,7 @@
     "/api/assets/resolve-many": {
       "post": {
         "operationId": "resolveAssets",
-        "summary": "Resolve the ISINs of an imported file to their price sources",
+        "summary": "Resolve the ISINs of an imported file, and the symbols of its crypto-assets",
         "tags": [
           "assets"
         ],
@@ -7228,18 +9560,26 @@
                 "type": "object",
                 "properties": {
                   "isins": {
-                    "minItems": 1,
+                    "default": [],
                     "maxItems": 10,
                     "type": "array",
                     "items": {
                       "type": "string",
                       "pattern": "^[A-Z]{2}[A-Z0-9]{9}[0-9]$"
                     }
+                  },
+                  "tickers": {
+                    "default": [],
+                    "description": "Symbols without an ISIN (BTC): looked up as crypto-assets in euro",
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    }
                   }
-                },
-                "required": [
-                  "isins"
-                ]
+                }
               }
             }
           }
@@ -7255,7 +9595,16 @@
                     "type": "object",
                     "properties": {
                       "isin": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "ticker": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       },
                       "candidate": {
                         "anyOf": [
@@ -7270,6 +9619,7 @@
                     },
                     "required": [
                       "isin",
+                      "ticker",
                       "candidate"
                     ],
                     "additionalProperties": false
@@ -9100,6 +11450,117 @@
         }
       }
     },
+    "/api/statistics": {
+      "get": {
+        "operationId": "getStatistics",
+        "summary": "Statistics of one portfolio or of all (Total) over a horizon",
+        "tags": [
+          "analysis"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "portfolioId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1m",
+                "ytd",
+                "1y",
+                "max",
+                "custom"
+              ]
+            },
+            "in": "query",
+            "name": "horizon",
+            "required": true
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/CalendarDateInput"
+            },
+            "in": "query",
+            "name": "from",
+            "required": false
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/CalendarDateInput"
+            },
+            "in": "query",
+            "name": "to",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statistics": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Statistics"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null when there is nothing in the horizon"
+                    }
+                  },
+                  "required": [
+                    "statistics"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/taxes": {
       "get": {
         "operationId": "listTaxes",
@@ -9133,6 +11594,935 @@
             }
           },
           "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cash": {
+      "get": {
+        "operationId": "getCash",
+        "summary": "Cash accounts, goals, totals and net worth",
+        "tags": [
+          "cash"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cash"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cash/series": {
+      "get": {
+        "operationId": "getCashSeries",
+        "summary": "Cash day by day, of every account or of one",
+        "tags": [
+          "cash"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "accountId",
+            "required": false,
+            "description": "One account; all of them when missing"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1m",
+                "ytd",
+                "1y",
+                "max",
+                "custom"
+              ]
+            },
+            "in": "query",
+            "name": "horizon",
+            "required": true
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/CalendarDateInput"
+            },
+            "in": "query",
+            "name": "from",
+            "required": false
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/CalendarDateInput"
+            },
+            "in": "query",
+            "name": "to",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashSeries"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cash/accounts": {
+      "post": {
+        "operationId": "createCashAccount",
+        "tags": [
+          "cash"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CashAccountBodyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashAccount"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cash/accounts/{id}": {
+      "patch": {
+        "operationId": "renameCashAccount",
+        "tags": [
+          "cash"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CashAccountRenameBodyInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashAccount"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteCashAccount",
+        "summary": "Deletes an account with its corrections and locks; each of its transfers becomes a correction on the other account",
+        "tags": [
+          "cash"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cash/accounts/{id}/movements": {
+      "get": {
+        "operationId": "listCashMovements",
+        "summary": "The movements of one account, newest first, with the balance after each",
+        "tags": [
+          "cash"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CashMovement"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cash/corrections": {
+      "post": {
+        "operationId": "createCorrection",
+        "summary": "Sets an account's balance at a date: records the difference from the balance it had",
+        "tags": [
+          "cash"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionBodyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionResult"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cash/corrections/{id}": {
+      "patch": {
+        "operationId": "editCorrection",
+        "summary": "Changes a correction's date, balance or note; a difference of 0 removes it (id null)",
+        "tags": [
+          "cash"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionEditBodyInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cash/transfers": {
+      "post": {
+        "operationId": "createTransfer",
+        "tags": [
+          "cash"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferBodyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashMovement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cash/transfers/{id}": {
+      "patch": {
+        "operationId": "editTransfer",
+        "tags": [
+          "cash"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferBodyInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashMovement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cash/movements/{id}": {
+      "delete": {
+        "operationId": "deleteCashMovement",
+        "tags": [
+          "cash"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cash/goals": {
+      "post": {
+        "operationId": "createGoal",
+        "tags": [
+          "cash"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalBodyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Goal"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cash/goals/{id}": {
+      "patch": {
+        "operationId": "editGoal",
+        "summary": "Renames a goal and sets its target (null: none)",
+        "tags": [
+          "cash"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalBodyInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Goal"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteGoal",
+        "summary": "Deletes a goal and its locks",
+        "tags": [
+          "cash"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cash/goals/{id}/locks": {
+      "put": {
+        "operationId": "setGoalLocks",
+        "summary": "Sets what a goal locks on each account. Raising a lock needs that much available on the account; lowering is always allowed",
+        "tags": [
+          "cash"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalLocksBodyInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Goal"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Default Response",
             "content": {
               "application/json": {

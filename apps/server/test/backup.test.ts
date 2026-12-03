@@ -79,9 +79,11 @@ describe("backup and restore", () => {
     writeFileSync(file, readFileSync((await copies.get(made.name)).file));
     const old = new DatabaseSync(file);
     old.exec(
-      `drop table import_presets; drop table import_aliases; drop index movements_import_key;
+      `drop table cash_locks; drop table goals; drop table cash_movements; drop table cash_accounts;
+       alter table portfolios drop column position;
+       drop table import_presets; drop table import_aliases; drop index movements_import_key;
        alter table movements drop column import_key;
-       delete from kysely_migration where name = '0008_import'`,
+       delete from kysely_migration where name in ('0008_import', '0009_portfolio_position', '0010_cash', '0011_crypto')`,
     );
     old.close();
     const second = mkdtempSync(path.join(os.tmpdir(), "broke-second-"));
@@ -91,6 +93,7 @@ describe("backup and restore", () => {
     const restored = openDatabase(second);
     expect(await names(restored)).toEqual(["anna"]);
     expect(await restored.selectFrom("import_presets").selectAll().execute()).toEqual([]);
+    expect(await restored.selectFrom("cash_accounts").selectAll().execute()).toEqual([]);
     expect(readdirSync(second).filter((n) => n.startsWith("restore"))).toEqual([]);
     await restored.destroy();
     rmSync(second, { recursive: true, force: true });

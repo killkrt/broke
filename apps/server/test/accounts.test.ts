@@ -109,6 +109,40 @@ describe("accounts", () => {
       });
       expect(made.statusCode).toBe(201);
     }
+    // Cash of both (anna is 1, bruno 2): a transfer and a lock keep accounts from going by mistake.
+    for (const owner of [1, 2]) {
+      const [a, b] = await ctx.db
+        .insertInto("cash_accounts")
+        .values([
+          { owner_id: owner, name: "A", created_at: "now" },
+          { owner_id: owner, name: "B", created_at: "now" },
+        ])
+        .returning("id")
+        .execute();
+      if (!a || !b) throw new Error("no accounts");
+      await ctx.db
+        .insertInto("cash_movements")
+        .values({
+          owner_id: owner,
+          type: "transfer",
+          date: "2026-01-05",
+          amount: "10",
+          account_id: a.id,
+          to_account_id: b.id,
+          created_at: "now",
+          updated_at: "now",
+        })
+        .execute();
+      const goal = await ctx.db
+        .insertInto("goals")
+        .values({ owner_id: owner, name: "G", target: null, created_at: "now" })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+      await ctx.db
+        .insertInto("cash_locks")
+        .values({ owner_id: owner, goal_id: goal.id, account_id: b.id, amount: "5" })
+        .execute();
+    }
     expect((await anna({ method: "DELETE", url: "/api/admin/users/1" })).json()).toEqual({
       error: "own_account",
     });
@@ -116,6 +150,15 @@ describe("accounts", () => {
     expect(await me(bruno)).toBe(401);
     for (const table of ["users", "portfolios", "movements", "assets"] as const) {
       expect(await ctx.db.selectFrom(table).selectAll().execute()).toHaveLength(1);
+    }
+    expect(await ctx.db.selectFrom("cash_accounts").select("owner_id").execute()).toEqual([
+      { owner_id: 1 },
+      { owner_id: 1 },
+    ]);
+    for (const table of ["cash_movements", "goals", "cash_locks"] as const) {
+      expect(await ctx.db.selectFrom(table).select("owner_id").execute()).toEqual([
+        { owner_id: 1 },
+      ]);
     }
     expect((await anna({ method: "DELETE", url: "/api/admin/users/2" })).statusCode).toBe(404);
   });

@@ -91,6 +91,49 @@ describe("portfolios", () => {
     expect((await anna({ method: "GET", url: "/api/portfolios" })).json()[0].name).toBe("Lungo");
   });
 
+  it("keeps the order the user chooses; a new portfolio goes last", async () => {
+    const a = (await create(anna, "A")).json();
+    const b = (await create(anna, "B")).json();
+    const c = (await create(anna, "C")).json();
+    const names = async () =>
+      (await anna({ method: "GET", url: "/api/portfolios" }))
+        .json()
+        .map((p: { name: string }) => p.name);
+    expect(await names()).toEqual(["A", "B", "C"]);
+    const res = await anna({
+      method: "PUT",
+      url: "/api/portfolios/order",
+      payload: { ids: [c.id, a.id, b.id] },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().map((p: { name: string }) => p.name)).toEqual(["C", "A", "B"]);
+    expect(await names()).toEqual(["C", "A", "B"]);
+    await create(anna, "D");
+    expect(await names()).toEqual(["C", "A", "B", "D"]);
+    // The Total lists its portfolios in the same order.
+    const overview = (await anna({ method: "GET", url: "/api/overview" })).json();
+    expect(overview.portfolios.map((p: { name: string }) => p.name)).toEqual(["C", "A", "B", "D"]);
+  });
+
+  it("refuses an order that is not exactly the owner's portfolios", async () => {
+    const a = (await create(anna, "A")).json();
+    const b = (await create(anna, "B")).json();
+    const other = (await create(bruno, "X")).json();
+    const order = (ids: number[]) =>
+      anna({ method: "PUT", url: "/api/portfolios/order", payload: { ids } });
+    for (const ids of [[a.id], [a.id, a.id], [a.id, b.id, other.id], [a.id, other.id], []]) {
+      const res = await order(ids);
+      expect(res.statusCode, JSON.stringify(ids)).toBe(409);
+      expect(res.json()).toEqual({ error: "portfolio_order_stale" });
+    }
+    expect(
+      (await anna({ method: "GET", url: "/api/portfolios" }))
+        .json()
+        .map((p: { id: number }) => p.id),
+    ).toEqual([a.id, b.id]);
+    expect((await bruno({ method: "GET", url: "/api/portfolios" })).json()).toHaveLength(1);
+  });
+
   it("requires a session", async () => {
     expect((await ctx.app.inject({ method: "GET", url: "/api/portfolios" })).statusCode).toBe(401);
   });

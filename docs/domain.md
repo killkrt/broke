@@ -11,7 +11,7 @@ The exact meaning of every entity and every number the app shows. Product scope 
 | Base currency | EUR. Every total is in EUR. |
 | FX rate | Units of foreign currency per 1 EUR, as the ECB and Italian brokers quote it (`EUR/USD = 1.10`). `amountEUR = amount / fxRate`. For EUR, `fxRate = 1`. |
 | Dates | Calendar dates (`YYYY-MM-DD`), no time of day for movements. Day counts for XIRR are actual days / 365. |
-| Price factor | `f = 1` for stocks, ETFs and ETC/ETNs; `f = 1/100` for bonds, whose price is a percentage of nominal. |
+| Price factor | `f = 1` for stocks, ETFs, ETC/ETNs and crypto-assets; `f = 1/100` for bonds, whose price is a percentage of nominal. |
 | Gross value of a trade | `quantity × price × f`, in the movement's currency. |
 
 ## Entities
@@ -19,8 +19,8 @@ The exact meaning of every entity and every number the app shows. Product scope 
 | Entity | Fields | Notes |
 | --- | --- | --- |
 | User | username, display name, password hash, is admin | Accounts created by an administrator. |
-| Portfolio | owner, name | The only container. Every query is scoped by owner. |
-| Asset | type (`stock`, `etf`, `etc_etn`, `bond`), name, ISINs, ticker, exchange, quote currency, price source (provider + key, or manual), tax class (`standard` 26% or `government` 12.5%) | Assets found through a provider are shared reference data; assets created by hand belong to their creator. An asset can have more than one ISIN: a BTP Valore is subscribed under a provisional ISIN and then trades under another; movements under either belong to the same position. Listed crypto ETPs are `etc_etn`. |
+| Portfolio | owner, name, position | The only container of investments (cash accounts are at the end of this document). Every query is scoped by owner. Listed everywhere in the order the user chose (position, then id); a new one goes last. |
+| Asset | type (`stock`, `etf`, `etc_etn`, `bond`, `crypto`), name, ISINs, ticker, exchange, quote currency, price source (provider + key, or manual), tax class (`standard` 26% or `government` 12.5%) | Assets found through a provider are shared reference data; assets created by hand belong to their creator. An asset can have more than one ISIN: a BTP Valore is subscribed under a provisional ISIN and then trades under another; movements under either belong to the same position. Listed crypto ETPs are `etc_etn`; `crypto` is a crypto-asset held directly (Bitcoin), priced in EUR by onvista and found by its symbol. |
 | Bond fields | maturity date, annual coupon rate (%, `0` for zero-coupon), coupon frequency (1, 2, 4 or 12 per year) | Required for every bond. |
 | Movement | portfolio, asset (except some taxes), type, date, currency, FX rate, broker label (optional), note (optional), type-specific fields below | Belongs to exactly one portfolio. |
 | Price | asset, date, close; latest price with its timestamp | Provider prices are shared; manual prices belong to the user who entered them. |
@@ -134,7 +134,7 @@ Needed for every chart and every return over a horizon.
   - `B_d` deposits: buy costs, fees included;
   - `S_d` withdrawals: sell and redemption proceeds, net of fees;
   - `I_d` income: net income + accrued received − accrued paid.
-- Cash is not tracked (concept): a sale and income leave the portfolio. Income is return, then leaves as a withdrawal.
+- The portfolios do not track cash (concept): a sale and income leave the portfolio. Income is return, then leaves as a withdrawal.
 - Taxes other than withholding (capital gains tax, stamp duty) do not enter returns: returns are before those taxes. Confirmed by the user on 2026-11-29.
 
 ## Return measures
@@ -205,7 +205,7 @@ For one portfolio, or the Total (sums over the owner's portfolios). Values use t
 
 Share of `V` (`value / V`) by asset type, by quote currency, by security and by area; groups ordered by value, largest first. Closed positions and positions worth 0 are left out. The currency is the one the security is quoted in, not that of what an ETF holds.
 
-**Area.** Each security has country weights: the published breakdown of an ETF; the company's country for a stock; the issuer's for a bond (if the source has none: the first two letters of a stock's or bond's ISIN when they are a country, so not `XS`, `EU`). A breakdown is in percent of the fund: the value of a country is `value × percent / 100`; what is missing to 100 (cash, "other", unrecognised names) is **other**. Negative percentages are ignored; if the others add up to more than 100 they are first divided by their sum. A security with no country data, and every ETC/ETN, is **unassigned**. Countries are grouped in areas: North America (US, CA), Latin America, Europe (Russia and Turkey included), Asia-Pacific (Australia and New Zealand included), Middle East and Africa; unknown countries are in **other**.
+**Area.** Each security has country weights: the published breakdown of an ETF; the company's country for a stock; the issuer's for a bond (if the source has none: the first two letters of a stock's or bond's ISIN when they are a country, so not `XS`, `EU`). A breakdown is in percent of the fund: the value of a country is `value × percent / 100`; what is missing to 100 (cash, "other", unrecognised names) is **other**. Negative percentages are ignored; if the others add up to more than 100 they are first divided by their sum. A security with no country data, every ETC/ETN and every crypto-asset, is **unassigned**. Countries are grouped in areas: North America (US, CA), Latin America, Europe (Russia and Turkey included), Asia-Pacific (Australia and New Zealand included), Middle East and Africa; unknown countries are in **other**.
 
 **Example L — allocation.** Portfolio with ETF A (EUR, value 6 000; US 70%, JP 10%, GB 15%, rest unlisted), stock B (USD, value 3 000; US), bond C (EUR, value 1 000; IT), ETC D (EUR, value 2 000). `V = 12 000`. By type: etf 6 000 (50%), stock 3 000 (25%), etc_etn 2 000 (16.67%), bond 1 000 (8.33%). By currency: EUR 9 000 (75%), USD 3 000 (25%). By area: North America 7 200 (60%: US 7 200), unassigned 2 000, Europe 1 900 (GB 900, IT 1 000), Asia-Pacific 600, other 300.
 
@@ -226,9 +226,92 @@ Per position (one asset in one portfolio), from today's quantity; in the Total, 
 
 **Example N — calendar.** Today 2026-11-30. Stock: buy 100 on 2025-06-02; dividend 2026-05-20 gross 50.00 EUR, withheld 13.00; dividend 2025-11-20 gross 40.00, withheld 10.40; split 2:1 on 2026-07-01; buy 50 on 2026-09-01 (250 held). Expected: 2027-05-20, quantity before 100 → 200 in today's units, gross `50 × 250/200 = 62.50`, withheld 16.25, net **46.25**. The one of 2025-11-20 is more than a year old and is not projected. BTP of Example C: coupons 2027-03-01 and 2027-09-01, gross 150.00, net 131.25 each; redemption 2030-03-01, 10 000.00. Income per year: 2025 dividends 29.60, accrued −58.01, total −28.41; 2026 dividends 37.00, coupons 262.50, total 299.50.
 
+## Statistics
+
+The Statistiche page, for one portfolio or the Total, over a horizon `(s, e]` as in "Horizons" (month, year to date, year, max, custom; max by default). Everything comes from the valuation series, its daily returns `r_d` and the movements; nothing new is stored. Asked by the user on 2026-12-03.
+
+### Returns by month and year
+
+Always over the whole series, whatever the horizon. The return of a calendar month is `Π (1 + r_d) − 1` over the days of the series in that month (the first and last months are cut to the series); the return of a year is the product over its days, so it is also `Π (1 + month) − 1`. Months with no day in the series have none.
+
+**Against the benchmark, per year.** With `b_d` the benchmark line of the max horizon (domain "Benchmark", from 0 at its start): year `Y` = `(1 + b_end(Y)) / (1 + b_end(Y−1)) − 1`, where `b_end(Y)` is the value at the last day of `Y` in the series and `b_end` of the year before the first is 0. A year whose last value is missing has none; a year in which the line starts (its `since`) counts from there. The difference shown is portfolio minus benchmark. Example: `b` 0.02 at 2025-12-31 and 0.05 at 2026-02-06 → 2026 `1.05 / 1.02 − 1 = +2.941176…%`.
+
+### Drawdown
+
+Over the horizon, on the TWR, not on the value (a sale lowers the value without any loss). Wealth index `W_s = 1`, `W_d = W_{d−1} · (1 + r_d)`; peak `P_d = max(W_k, k ∈ [s, d])`; drawdown `DD_d = W_d / P_d − 1`, 0 or negative.
+
+- **Maximum drawdown**: the minimum `DD_d`. With it: the **peak** (the first day on which `W` reached the `P` of the trough, or `s` when that is 1 and never exceeded before), the **trough** (the first day reaching the minimum) and the **recovery** (the first day after the trough with `W_d ≥` that peak; none if not yet recovered). No drawdown at all (minimum 0): none.
+- **Current drawdown**: `DD_e`.
+- The chart draws `DD_d` for every day of the horizon, `s` included at 0.
+
+### Volatility and records
+
+**Market days.** Prices move only on weekdays, so returns are first gathered into market days: each Monday to Friday of the horizon, with the Saturday and Sunday before it compounded in (`Π (1 + r_d) − 1`); weekend days at the end of the horizon join the last weekday before them, and a horizon with no weekday is one market day. A market day counts only if, on at least one of its days, something was invested (`V_{d−1} + B_d ≠ 0`).
+
+- **Volatility** (annualised): sample standard deviation of the market-day returns (divided by `n − 1`) × √252. None below 20 market days.
+- **Best and worst day**: the highest and lowest market-day return, with the date of its weekday (the earliest on a tie).
+- **Best and worst month**: the highest and lowest return of the calendar months of the horizon, the first and last cut to it, counting only months with at least one market day counted (the earliest on a tie).
+- **Positive months**: how many of those months have a return above 0, out of how many.
+- **Distribution**: market-day returns counted in 14 bins: below −3%; then `[−3% + 0.5% k, −2.5% + 0.5% k)` for `k = 0 … 11`; then 3% and above.
+
+### Where the gain comes from
+
+Over the horizon, for each position (one asset in one portfolio), with `V` from its own series (0 before its first movement), `K` and realised gain from its movements dated up to the day (Position), `F` the fees of its trades in `(s, e]`, `I` its income in `(s, e]` (net income and accrued, as in `I_d`), `W` the tax withheld on its income in `(s, e]` (withheld / rate):
+
+- realised `R = realised(e) − realised(s)`;
+- latent `ΔU = (V_e − K_e) − (V_s − K_s)`.
+
+Summed over the positions, the page shows:
+
+| Bar | Amount |
+| --- | --- |
+| Prices and currencies, before fees | `ΔU + R + F` |
+| Fees | `−F` |
+| Coupons and dividends, gross | `I + W` |
+| Taxes | `−(W + T)`, with `T` the tax movements dated in `(s, e]` (a credit is negative, so it adds) |
+| **Net gain** | `ΔU + R + I − T` |
+
+Under them: realised `R` and latent `ΔU`, both net of fees. The net gain is the change of the horizon minus `T` (the values of the positions add up to `V`, so `Σ (ΔU + R + I)` is the change).
+
+**Fees and costs**: `F`, and `F` as a share of the deposits of the horizon (`Σ B_d`); no share when there are no deposits.
+
+### Securities
+
+One row per security (in the Total, its positions in every portfolio together, as one series), for every security whose series has, in `(s, e]`, a non-zero value or a flow:
+
+- **contribution**: its change over the horizon (EUR);
+- **TWR** over the horizon from its own daily returns;
+- **annualised return**: its XIRR over the horizon (Return measures, 4), so only when that is at least 365 days long, counted from its first flow in the horizon; for shorter holdings the app shows the TWR alone and says it is under a year;
+- **days held**: how many days of `(s, e]` its value is not 0;
+- its value at `e`.
+
+The best and worst are the rows with the highest and lowest contribution.
+
+### Concentration
+
+At `e`, on the securities with a value above 0 (in the Total, the same security in several portfolios is one): weights `w_i = V_i / Σ V`; the share of the largest 1, 5 and 10; the number of securities; the **effective number** `1 / Σ w_i²` (as many equal securities would be as concentrated).
+
+### Deposits over time
+
+- For each day of `[s, e]` in the series: `V_d` and the cumulative net deposits `N_d = Σ_{k ≤ d} (B_k − S_k)` since the first movement (not since `s`).
+- Bars per calendar month when the horizon is at most 1 096 days long, per calendar year beyond, the first and last cut to the horizon: deposits `Σ B`, withdrawals `Σ S`, income `Σ I`, net deposits `Σ B − Σ S`.
+
+### Counts
+
+Movements dated in `(s, e]`: buys, sells (redemptions included), dividends and coupons. Securities held at `e` (as in Concentration). Date of the first movement.
+
+**Example Q — statistics.** One portfolio, EUR, today 2026-02-06.
+
+- ETF A. Buy 10 @ 100.00, fees 2.00 on 2025-12-22; buy 5 @ 96.00, fees 1.00 on 2026-01-07; sell 6 @ 104.00, fees 1.50 on 2026-01-28. Closes: 2025-12-22 100.00, 12-23 101.00, 12-29 98.00, 12-31 99.50; 2026-01-05 95.00, 01-07 96.00, 01-12 97.50, 01-19 101.00, 01-26 103.00, 01-28 104.00, 02-02 102.00, 02-05 105.00.
+- Stock B. Buy 20 @ 50.00, fees 2.00 on 2026-01-02; dividend gross 10.00, withheld 2.60 on 2026-01-21. Closes: 2026-01-02 50.00, 01-09 47.00, 01-16 45.50, 01-23 48.00, 01-30 49.00, 02-04 51.00.
+- Taxes: capital gain 5.00 on 2026-01-29; stamp duty 3.00 on 2026-01-31.
+- Horizons: max (`s` = 2025-12-21) and custom `(2026-01-09, 2026-02-06]`, which has exactly 20 market days.
+
+Every statistic above for both horizons; expected values in `packages/domain/test/fixtures/statistics.json`, computed independently from this section.
+
 ## Latent tax estimate
 
-Per position (one asset in one portfolio) with an unrealised gain: `gain × rate`, with rate 12.5% for tax class `government` and 26% otherwise, ETC/ETNs included. Positions at a loss count 0; losses are not offset against gains and past losses carried by the broker are ignored. The result is shown as an estimate and does not replace the broker's computation.
+Per position (one asset in one portfolio) with an unrealised gain: `gain × rate`, with rate 33% for a crypto-asset (Italian rate from 2026, whatever its tax class), else 12.5% for tax class `government` and 26% otherwise, ETC/ETNs included. Positions at a loss count 0; losses are not offset against gains and past losses carried by the broker are ignored. The result is shown as an estimate and does not replace the broker's computation.
 
 **Example C, continued.** Gain 65.00 at 12.5% → **8.13** (8.125).
 
@@ -260,6 +343,9 @@ A `fee` or `accrued` row goes to the trade of its order on the same day, else th
 - **Price**: the price column if there is one; otherwise `amount / quantity` (× 100 for a bond), kept to 10 decimals, so `quantity × price` returns the amount to the cent.
 - **Redemption**: the quantity is the amount received (price 100) when the file gives none.
 - **Taxes**: in a signed file the amount is the opposite of the row's (money out is a tax paid, money in is a credit); in an unsigned file it is taken as paid.
+- **Tax on a trade row**: a tax column on a `buy`, `sell` or `redemption` row becomes a `tax` movement of its own, on the security and date of the trade, in EUR: kind `withholding` when the trade has accrued interest (the tax on it, a credit when bought), else `capital_gain` on a sale, else `other` on a purchase (a transaction tax, such as the French one).
+- **Unit prices** (a mapping option): the price column is per unit of quantity, bonds included (1.0308 for 103.08%). The trade's value is `quantity × price` to the cent; what the amount has beyond it is accrued interest (nothing under a cent; an amount below the value is an error). The price of a bond is then `price × 100`.
+- **Rows left out** (a mapping option): rows with a given column empty are not read, and are counted with the rows ignored, by label.
 - Fees are in EUR.
 
 ### Duplicates
@@ -271,6 +357,10 @@ Each imported movement keeps an **import key** built from the row: the order ref
 
 The import is all or none: if the movements chosen would break a quantity rule, nothing is written and the preview says which security and from which date.
 
+### Trade Republic
+
+Built-in preset for Trade Republic's transaction export (one quoted row per transaction, ISO dates, decimal point, signed amounts; asked by the user on 2026-12-03). Only rows with `asset_class` filled are read: card payments, transfers, interest and the taxes on cash are left out. `BUY` and `SELL` are trades, `DIVIDEND` income; `BENEFITS_SAVEBACK` is ignored (the cash bonus; the purchase it pays for has its own row). Each row is its own order, by `transaction_id`, so a later export covering the same days repeats nothing. ISIN from `symbol`; a symbol that is not an ISIN (`BTC`) is the ticker, and the crypto-asset of that symbol in EUR is looked up and matched by it. Prices are unit prices (above), so a bond's amount gives its accrued interest; `fee` are the fees, `tax` the tax of the trade.
+
 ### Directa order notes
 
 Each note (PDF) becomes the rows its order has in Directa's CSV: `Acquisto` or `Vendita` with the quantity executed and the "Controvalore", `Commissioni`, and `Rit. etf` for the "Ritenuta" of a sale. From there it is a CSV import: same keys, so an order is recognised whichever of the two it came from first. The same order given twice counts once.
@@ -280,3 +370,60 @@ A note is left out, with the reason, when: it has a line of amounts that is not 
 ### Securities
 
 A security of the file is matched by ISIN to one the user can use, or to the one the user chose for that ISIN in an earlier import (a BTP Valore bought under its provisional ISIN). Otherwise it is looked up in the price sources and created, or the user picks one, or leaves its rows out.
+
+## Cash accounts and goals
+
+Apart from everything above (concept, 2026-12-03): no movement of a portfolio changes a cash account, and no number above includes cash. Only net worth, below, puts the two together. Everything here is in EUR.
+
+### Entities
+
+| Entity | Fields | Notes |
+| --- | --- | --- |
+| Cash account | owner, name | Scoped by owner like a portfolio. Listed in creation order. |
+| Cash movement | type (`correction`, `transfer`), date, amount, note (optional); the account, or the two accounts of a transfer | The date is never in the future (Rome date). |
+| Goal | owner, name, target amount (optional, > 0) | Listed in creation order. |
+| Lock | goal, account, amount > 0 | At most one per goal and account, both of the same owner. It is the current state only: no date, no history. |
+
+### Cash movements
+
+| Type | The user enters | Stored | Effect |
+| --- | --- | --- | --- |
+| `correction` | account, date, new balance `X`, note | the difference `Δ = X − balance_a(date)`, where the balance is the one at the end of that date without this correction; signed | `+Δ` on the account |
+| `transfer` | from, to (two different accounts), date, amount > 0, note | the amount | `−amount` on the first, `+amount` on the second |
+
+- Movements only add up, so their order within a day does not matter.
+- An account created with an opening balance and its date gets that as its first correction (from 0). A correction with `Δ = 0` is not recorded.
+- A correction dated in the past moves every later balance of that account by `Δ`, today's included. The form shows today's balance before saving.
+- Editing a correction changes date, note or new balance; `Δ` is computed again against the balance at that date without it. The other movements keep their stored amounts.
+- A balance may be negative (an overdraft).
+- No correction or transfer is refused because of the locks (concept, confirmed by the user on 2026-12-03).
+
+### Balances
+
+- `balance_a(d)` = sum of the effects on account `a` of the movements dated on or before `d`. The balance of the account is `balance_a(today)`.
+- `locked_a` = sum of the locks on `a`; `available_a = balance_a − locked_a`.
+- An account is **short** when `available_a < 0` and it has locks, by `min(locked_a, −available_a)`: the part of the locks its balance does not cover. A negative balance with no locks is an overdraft, not a shortfall (no lock to change; confirmed by the user on 2026-12-03).
+- Totals: cash `C = Σ balance_a`; locked `L = Σ locked_a`; available `C − L`.
+- **Net worth** `= V + C`, with `V` the headline value of the Total.
+- **Cash series**: `C_d = Σ balance_a(d)` for each calendar day from the first cash movement to today, and `balance_a(d)` for one account. Horizons `1m`, `ytd`, `1y`, `max` (default) and custom, as in Statistics; the first point is the balance at the start of the horizon.
+
+### Goals and locks
+
+- `locked_g` = sum of the locks of goal `g`. With a target, progress `= locked_g / target`, shown up to 100%; the goal is reached at 100% or more.
+- Setting the lock of goal `g` on account `a` to `x ≥ 0` is accepted when `x` is not above the current lock (lowering is always allowed), or when `x ≤ balance_a − (locked_a − current lock)`. `x = 0` removes the lock.
+- A goal is flagged when one of its locks is on a short account. The shortfall is the account's; it is not split among the goals.
+- Deleting a goal removes its locks. Deleting an account removes its corrections and its locks; each transfer with another account becomes a correction on that account with the same date, note and effect, so no other balance changes. The confirmation states what goes.
+
+**Example R — cash accounts and goals.** Today 2026-02-12. Accounts A ("Conto") and B ("Deposito"); the portfolios are worth `V = 48 300.00`.
+
+1. A created with 5 000.00 on 2026-01-05; B with 12 000.00 on 2026-01-10. Transfer A → B of 1 500.00 on 2026-01-20: A **3 500.00**, B **13 500.00**.
+2. Correction on A on 2026-02-03, new balance 3 820.50: `Δ` = **+320.50**.
+3. Goal "Auto", target 15 000.00: locks 10 000.00 on B and 2 000.00 on A, progress **80.00%**. Goal "Vacanze", no target: lock 1 000.00 on A. A: locked 3 000.00, available **820.50**. B: available **3 500.00**. `C` = **17 320.50**, `L` = 13 000.00, available **4 320.50**.
+4. Raising "Vacanze" on A to 2 000.00 is refused: at most 3 820.50 − 2 000.00 = **1 820.50**.
+5. Correction on A on 2026-02-10, new balance 2 400.00: `Δ` = **−1 420.50**, accepted. A: available **−600.00**, short by 600.00; both goals flagged.
+6. "Vacanze" on A lowered to 500.00: accepted, A still short by **100.00**. "Auto" on A lowered to 1 900.00: A available **0.00**, no longer short; "Auto" locked 11 900.00, progress **79.33%**.
+7. Correction on B dated 2026-01-15, new balance 12 250.00: `Δ` = **+250.00** (the balance that day was 12 000.00); B today **13 750.00**, available 3 750.00.
+8. `C` = **16 150.00**, `L` = 12 400.00, available **3 750.00**; net worth **64 450.00**. Series `C_d`: 2026-01-05 5 000.00; 01-10 17 000.00; 01-15 17 250.00; 01-20 17 250.00; 02-03 17 570.50; 02-10 and today 16 150.00.
+9. A deleted: the transfer becomes a correction of +1 500.00 on B on 2026-01-20, B stays **13 750.00**; "Auto" locked 10 000.00 (**66.67%**), "Vacanze" has nothing locked; `C` = 13 750.00 and the series starts on 2026-01-10 (12 000.00; 01-15 12 250.00; 01-20 13 750.00).
+
+Expected values in `packages/domain/test/fixtures/cash.json`, taken from this example.

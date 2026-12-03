@@ -10,7 +10,7 @@ type AssetType = Asset["type"];
 type TaxClass = Asset["taxClass"];
 type Frequency = 1 | 2 | 4 | 12;
 
-const TYPES: AssetType[] = ["etf", "stock", "etc_etn", "bond"];
+const TYPES: AssetType[] = ["etf", "stock", "etc_etn", "bond", "crypto"];
 const FREQUENCIES: Frequency[] = [1, 2, 4, 12];
 
 export type AssetDialogSource =
@@ -222,15 +222,22 @@ export function AssetDialog(props: {
           </div>
           <div className="field">
             <label htmlFor="asset-tax">{t("asset.taxClass")}</label>
-            <select
-              id="asset-tax"
-              className="input-field"
-              value={form.taxClass}
-              onChange={(e) => set("taxClass", e.target.value as TaxClass)}
-            >
-              <option value="standard">{t("asset.taxClasses.standard")}</option>
-              <option value="government">{t("asset.taxClasses.government")}</option>
-            </select>
+            {form.type === "crypto" ? (
+              // One rate for every crypto-asset: nothing to choose.
+              <select id="asset-tax" className="input-field" disabled value="crypto">
+                <option value="crypto">{t("asset.taxClasses.crypto")}</option>
+              </select>
+            ) : (
+              <select
+                id="asset-tax"
+                className="input-field"
+                value={form.taxClass}
+                onChange={(e) => set("taxClass", e.target.value as TaxClass)}
+              >
+                <option value="standard">{t("asset.taxClasses.standard")}</option>
+                <option value="government">{t("asset.taxClasses.government")}</option>
+              </select>
+            )}
             <span className="hint">{t("asset.taxHint")}</span>
           </div>
           <div className="field">

@@ -137,6 +137,8 @@ export async function deleteUser(db: Db, userId: number): Promise<void> {
         trx.selectFrom("portfolios").select("id").where("owner_id", "=", userId),
       )
       .execute();
+    // Cash movements keep cash accounts from being deleted (domain.md): they go first too.
+    await trx.deleteFrom("cash_movements").where("owner_id", "=", userId).execute();
     const row = await trx
       .deleteFrom("users")
       .where("id", "=", userId)

@@ -18,7 +18,7 @@ Because nobody else reads the code, verification is Opus's job and cannot be ski
 ## Starting a milestone
 
 1. Check "Needs from the user" for the milestone. Ask for anything missing straight away; do not discover it mid-milestone.
-2. Do the refinement task: rewrite the milestone's task list in plan.md at the level of detail of M1, using what the previous review changed.
+2. Do the refinement task: rewrite the milestone's task list in plan.md at the level of detail of M1 (in [plan-archive.md](plan-archive.md)), using what the previous review changed.
 3. Create the milestone branch `m<n>-<slug>` from `main`.
 
 ## Working a task
@@ -66,7 +66,7 @@ A brief is self-contained: goal, relevant files, constraints, what done looks li
 3. Write the review note `docs/reviews/M<n>.md` in Italian, using the format below.
 4. Tell the user the milestone is ready, pointing to the note, and ask the pending decisions interactively.
 5. Turn the user's feedback into tasks in the same milestone and repeat from step 1. Requests that are new scope go to a later milestone, with the user's agreement.
-6. On approval: merge the milestone branch into `main`, tag `m<n>`, record the outcome in status.md, clear the confirmed assumptions.
+6. On approval: merge the milestone branch into `main`, tag `m<n>`, record the outcome in status.md, clear the confirmed assumptions, move the milestone's section from plan.md to [plan-archive.md](plan-archive.md).
 
 ### Review note format
 

@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { HttpError } from "../src/prices/http.ts";
+import { parseOnvistaKey } from "../src/prices/onvista.ts";
 import { assetSearch } from "../src/prices/search.ts";
 
 /** Sources that know one security each; everything else is not found. */
@@ -52,5 +54,69 @@ describe("asset search", () => {
       lastPrice: "99.99",
       bond: { maturityDate: "2026-06-12", couponFrequency: 1 },
     });
+  });
+
+  it("finds a crypto-asset by its symbol, quoted in euro, and by name", async () => {
+    const listing = (currency: string, idNotation: string) => ({
+      idNotation,
+      market: "Bitfinex",
+      codeMarket: "_BFN",
+      currency,
+      last: "48107",
+      datetimeLast: null,
+    });
+    const s = assetSearch({
+      onvista: {
+        instrument: async (type: string, value: string) => {
+          if (type !== "CRYPTO" || value !== "BTCEUR")
+            throw new HttpError({ method: "GET", url: "https://api.onvista.de/x" }, 404);
+          return {
+            name: "Bitcoin",
+            isin: "EU000A2YZK67",
+            list: [listing("USD", "2"), listing("EUR", "1")],
+          };
+        },
+        search: async () => [
+          {
+            entityType: "CRYPTO",
+            entitySubType: null,
+            entityValue: "BTCUSD",
+            name: "Bitcoin (BTC) Kurs in US Dollar",
+            isin: "XC000A2YY636",
+            symbol: null,
+          },
+          {
+            entityType: "CRYPTO",
+            entitySubType: null,
+            entityValue: "BTCEUR",
+            name: "Bitcoin Kurs in Euro",
+            isin: "EU000A2YZK67",
+            symbol: null,
+          },
+        ],
+      },
+      figi: { milanByTicker: async () => null },
+      // biome-ignore lint/suspicious/noExplicitAny: only what the search uses
+    } as any);
+    const c = await s.resolveCrypto("btc");
+    expect(c).toMatchObject({
+      name: "Bitcoin",
+      type: "crypto",
+      isins: ["EU000A2YZK67"],
+      ticker: "BTC",
+      currency: "EUR",
+      provider: "onvista",
+      priceKey: "CRYPTO/BTCEUR@1",
+    });
+    expect(s.recent("onvista", "CRYPTO/BTCEUR@1")).toEqual(c);
+    expect(parseOnvistaKey("CRYPTO/BTCEUR@1")).toEqual({
+      entityType: "CRYPTO",
+      entityValue: "BTCEUR",
+      idNotation: "1",
+    });
+    expect(await s.resolveCrypto("ENI")).toBeNull();
+    expect((await s.search("Bitcoin")).map((r) => [r.name, r.type, r.isins])).toEqual([
+      ["Bitcoin", "crypto", ["EU000A2YZK67"]],
+    ]);
   });
 });

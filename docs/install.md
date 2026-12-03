@@ -207,3 +207,14 @@ L'impostazione resta dopo un riavvio. Uso la porta 8443 perché la 443 può serv
 **Altri utenti:** dalla console Tailscale, *Machines* → il server → *Share*, e manda il link. Vedranno solo quella macchina. Poi crea il loro account in broke: *Impostazioni* → *Utenti*.
 
 **Senza Tailscale, solo in casa:** in `config.env` metti `BIND=0.0.0.0`, rilancia `update.sh --no-pull` e apri `http://IP-DEL-SERVER:8080`. Il traffico in casa non è cifrato.
+
+## 8. Su un PC, senza Docker
+
+Per chi vuole broke sul proprio computer (per esempio un amico con Windows). Serve [Node.js](https://nodejs.org) 26 o più nuovo, versione LTS.
+
+1. Sul Mac prepara la cartella da dargli: `git archive --format=zip -o ~/Desktop/broke.zip main`.
+2. Lui la estrae (non va aperta direttamente dallo zip) e fa doppio clic su **run-broke.bat**. Se Windows mostra "Windows ha protetto il PC": *Ulteriori informazioni* → **Esegui comunque**.
+3. La prima volta installa e prepara tutto (qualche minuto, serve Internet), poi chiede nome utente e password del primo amministratore.
+4. Si apre il browser su `http://localhost:3000`. La finestra nera deve restare aperta mentre usa broke: chiudendola si spegne.
+
+I dati stanno in `%LOCALAPPDATA%\broke`, fuori dalla cartella: per aggiornare basta sostituire la cartella con una nuova e fare di nuovo doppio clic. Su Mac e Linux lo stesso script si lancia con `node deploy/local/start.ts` (dati in `~/.broke`).

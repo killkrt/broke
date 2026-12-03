@@ -1,4 +1,5 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
+import { sql } from "kysely";
 import { z } from "zod";
 import type { Db } from "../db/database.ts";
 import { owned } from "../db/owned.ts";
@@ -17,6 +18,10 @@ const PortfolioInput = z
   .object({ name: z.string().trim().min(1).max(80) })
   .meta({ id: "PortfolioBody" });
 
+const OrderInput = z
+  .object({ ids: z.array(z.number().int().positive()).max(1000) })
+  .meta({ id: "PortfolioOrderBody" });
+
 const Params = z.object({ id: Id });
 
 export function portfolioRoutes(deps: { db: Db }): FastifyPluginAsyncZod {
@@ -32,7 +37,7 @@ export function portfolioRoutes(deps: { db: Db }): FastifyPluginAsyncZod {
           eb.fn.count<number>("movements.id").as("movementCount"),
         ])
         .groupBy("portfolios.id")
-        .orderBy("portfolios.created_at")
+        .orderBy("portfolios.position")
         .orderBy("portfolios.id");
 
     const toApi = (r: { id: number; name: string; created_at: string; movementCount: number }) => ({
@@ -81,11 +86,55 @@ export function portfolioRoutes(deps: { db: Db }): FastifyPluginAsyncZod {
         }
         const { id } = await deps.db
           .insertInto("portfolios")
-          .values({ owner_id: ownerId, name, created_at: new Date().toISOString() })
+          .values({
+            owner_id: ownerId,
+            name,
+            // A new portfolio goes last.
+            position: sql<number>`(select coalesce(max(position) + 1, 0) from portfolios
+              where owner_id = ${ownerId})`,
+            created_at: new Date().toISOString(),
+          })
           .returning("id")
           .executeTakeFirstOrThrow();
         const row = await list(ownerId).where("portfolios.id", "=", id).executeTakeFirstOrThrow();
         return reply.code(201).send(toApi(row));
+      },
+    );
+
+    app.put(
+      "/portfolios/order",
+      {
+        schema: {
+          operationId: "reorderPortfolios",
+          tags: ["portfolios"],
+          description:
+            "Sets the order of the owner's portfolios: `ids` lists every one of them exactly once.",
+          body: OrderInput,
+          response: { 200: z.array(Portfolio), 401: ApiError, 409: ApiError },
+        },
+      },
+      async (request, reply) => {
+        const ownerId = request.auth.id;
+        const { ids } = request.body;
+        const updated = await deps.db.transaction().execute(async (trx) => {
+          const current = await owned(trx, ownerId).portfolios().select("portfolios.id").execute();
+          const known = new Set(current.map((r) => r.id));
+          // Anything else (a portfolio added or deleted meanwhile on another device, a duplicate,
+          // someone else's id) is refused whole: the client reloads the list and tries again.
+          if (ids.length !== known.size || new Set(ids).size !== ids.length) return false;
+          if (!ids.every((id) => known.has(id))) return false;
+          for (const [position, id] of ids.entries()) {
+            await trx
+              .updateTable("portfolios")
+              .set({ position })
+              .where("id", "=", id)
+              .where("owner_id", "=", ownerId)
+              .execute();
+          }
+          return true;
+        });
+        if (!updated) return reply.code(409).send({ error: "portfolio_order_stale" });
+        return (await list(ownerId).execute()).map(toApi);
       },
     );
 

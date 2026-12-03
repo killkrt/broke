@@ -10,6 +10,7 @@ import {
   labelKey,
   mappingFits,
   readCsv,
+  TRADE_REPUBLIC,
 } from "@broke/domain";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
@@ -50,6 +51,13 @@ const Mapping = z
     decimalMark: z.enum([",", "."]),
     signed: z.boolean().describe("Amounts carry the sign of the money"),
     tickers: z.enum(["plain", "directa"]),
+    onlyWith: ColumnName.optional().describe("Rows with this column empty are left out"),
+    unitPrices: z
+      .boolean()
+      .optional()
+      .describe(
+        "Prices per unit, bonds included; the rest of a trade's amount is accrued interest",
+      ),
   })
   .meta({ id: "ImportMapping" });
 
@@ -186,7 +194,10 @@ const Preview = z
 export function importRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsyncZod {
   const { db } = deps;
   const imports = importer(deps);
-  const builtIn = { id: null, name: "Directa", broker: "Directa", mapping: DIRECTA };
+  const builtIn = [
+    { id: null, name: "Directa", broker: "Directa", mapping: DIRECTA },
+    { id: null, name: "Trade Republic", broker: "Trade Republic", mapping: TRADE_REPUBLIC },
+  ];
 
   async function presets(ownerId: number) {
     const rows = await db
@@ -201,14 +212,20 @@ export function importRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsy
       broker: r.broker,
       mapping: JSON.parse(r.mapping) as ImportMapping,
     }));
-    return [...own, builtIn];
+    return [...own, ...builtIn];
   }
 
   /** The absent optional columns zod leaves as undefined are dropped. */
   function clean(m: z.infer<typeof Mapping>): ImportMapping {
     const columns: Partial<Record<ImportField, string>> = {};
     for (const f of IMPORT_FIELDS) if (m.columns[f]) columns[f] = m.columns[f];
-    return { ...m, columns };
+    const { onlyWith, unitPrices, ...rest } = m;
+    return {
+      ...rest,
+      columns,
+      ...(onlyWith ? { onlyWith } : {}),
+      ...(unitPrices ? { unitPrices } : {}),
+    };
   }
 
   function toRequest(b: z.infer<typeof RequestBody>): ImportRequest {
@@ -389,7 +406,7 @@ export function importRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsy
           sample: table.rows.slice(0, 5).map((r) => [...r.cells]),
           preset,
           mapping,
-          labels: importLabels(table, mapping.columns.type ?? "").map((l) => {
+          labels: importLabels(table, mapping.columns.type ?? "", mapping.onlyWith).map((l) => {
             const key = labelKey(l.label);
             return {
               ...l,

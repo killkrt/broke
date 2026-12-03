@@ -43,7 +43,7 @@ async function readPassword(prompt: string): Promise<string> {
           return;
         }
         if (ch === "\u0003") process.exit(130);
-        if (ch === "\u007f") value = value.slice(0, -1);
+        if (ch === "\u007f" || ch === "\b") value = value.slice(0, -1);
         else value += ch;
       }
     };

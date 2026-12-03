@@ -26,8 +26,10 @@ export function dailyChanges(days: readonly SeriesDay[]): Decimal[] {
  * Daily returns, deposits at the start of the day, withdrawals and income at the end. Income of a
  * day with nothing invested is credited to the last earlier day that had something.
  */
-export function dailyReturns(days: readonly SeriesDay[]): Decimal[] {
-  const changes = dailyChanges(days);
+export function dailyReturns(
+  days: readonly SeriesDay[],
+  changes: readonly Decimal[] = dailyChanges(days),
+): Decimal[] {
   const out: Decimal[] = [];
   let credited = -1;
   let creditedBase = ZERO;
@@ -114,6 +116,8 @@ export function performance(
   days: readonly SeriesDay[],
   start: string | null,
   end: string,
+  /** False: no points and no bars, for the numbers alone. */
+  detail = true,
 ): Performance | null {
   const first = days[0];
   const last = days.at(-1);
@@ -128,13 +132,14 @@ export function performance(
   const is = dayNumber(s) - offset;
   const ie = dayNumber(e) - offset;
   const changes = dailyChanges(days);
-  const returns = dailyReturns(days);
+  const returns = dailyReturns(days, changes);
 
   let change = ZERO;
   let deposits = ZERO;
   let growth = ONE;
   const points: PerformancePoint[] = [];
   const point = (i: number) => {
+    if (!detail) return;
     const d = days[i] as SeriesDay;
     points.push({
       date: d.date,
@@ -178,7 +183,7 @@ export function performance(
         : null,
     points,
     barUnit,
-    bars: changeBars(days, changes, is + 1, ie, barUnit),
+    bars: detail ? changeBars(days, changes, is + 1, ie, barUnit) : [],
   };
 }
 

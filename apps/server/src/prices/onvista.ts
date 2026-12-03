@@ -17,7 +17,8 @@ export interface OnvistaKey {
 }
 
 export function parseOnvistaKey(key: string): OnvistaKey {
-  const m = /^([A-Z_]+)\/(\d+)@(\d+)$/.exec(key);
+  // A crypto-asset's entity is its pair (BTCEUR), every other one a number.
+  const m = /^([A-Z_]+)\/(\d+|[A-Z0-9]{2,16})@(\d+)$/.exec(key);
   if (!m) throw new Error(`Invalid onvista key ${key}`);
   return { entityType: m[1] as string, entityValue: m[2] as string, idNotation: m[3] as string };
 }
@@ -48,7 +49,7 @@ export interface OnvistaClient extends PriceProvider {
   instrument(
     entityType: string,
     entityValue: string,
-  ): Promise<{ name: string | null; list: OnvistaListing[] }>;
+  ): Promise<{ name: string | null; isin: string | null; list: OnvistaListing[] }>;
 }
 
 const str = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
@@ -83,7 +84,7 @@ export function onvista(http: HttpClient, now: () => Date = () => new Date()): O
 
   const instrument = async (entityType: string, entityValue: string) => {
     const data = (await get(`/instruments/${entityType}/${entityValue}/snapshot`)) as {
-      instrument?: { name?: unknown };
+      instrument?: { name?: unknown; isin?: unknown };
       quoteList?: { list?: Record<string, unknown>[] };
     };
     const out: OnvistaListing[] = [];
@@ -101,7 +102,7 @@ export function onvista(http: HttpClient, now: () => Date = () => new Date()): O
         datetimeLast: str(q.datetimeLast),
       });
     }
-    return { name: str(data.instrument?.name), list: out };
+    return { name: str(data.instrument?.name), isin: str(data.instrument?.isin), list: out };
   };
 
   const listings = async (entityType: string, entityValue: string) =>

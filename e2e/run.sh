@@ -71,8 +71,15 @@ BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/review-scenario.ts
 docker restart "$NAME" >/dev/null
 wait_healthy
 BASE_URL="http://localhost:$PORT" node e2e/review-scenario.ts check
+# M9: portfolios reordered, on the review scenario's portfolios; their order is put back.
+BASE_URL="http://localhost:$PORT" node e2e/m9-scenario.ts
+# M10: the Statistiche page, on the same data.
+BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m10-scenario.ts
+# M11: Liquidità, following Example R through the forms; net worth over the same portfolios.
+BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m11-scenario.ts
 
-# M5: import, export, accounts, backup; then the backup restored on a second, empty server.
+# M5: import, export, accounts, backup; then the backup restored on a second, empty server
+# (the cash of M11 included: snapshot.ts compares it too).
 BACKUP=$(mktemp -d)/backup.sqlite
 BASE_URL="http://localhost:$PORT" BACKUP="$BACKUP" node e2e/m5-scenario.ts first
 ANNA=$(BASE_URL="http://localhost:$PORT" node e2e/snapshot.ts)

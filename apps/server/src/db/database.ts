@@ -82,5 +82,18 @@ export function openDatabase(dataDir: string): Db {
   }
   sqlite.exec("pragma foreign_keys = ON");
   sqlite.exec("pragma busy_timeout = 5000");
-  return new Kysely<Database>({ dialect: new BrokeSqliteDialect({ database: adapt(sqlite) }) });
+  const db = new Kysely<Database>({ dialect: new BrokeSqliteDialect({ database: adapt(sqlite) }) });
+  connections.set(db, sqlite);
+  return db;
+}
+
+const connections = new WeakMap<Db, DatabaseSync>();
+
+/**
+ * Lets the migrations edit the schema text (`writable_schema`), which SQLite's defensive mode
+ * forbids: the only way to widen a CHECK inside a transaction, since a table cannot be rebuilt
+ * there without its foreign keys deleting or refusing the rows that point to it (D33).
+ */
+export function allowSchemaEdits(db: Db, allow: boolean): void {
+  connections.get(db)?.enableDefensive(!allow);
 }

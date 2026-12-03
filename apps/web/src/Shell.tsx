@@ -41,9 +41,14 @@ export function Shell() {
   useEffect(() => {
     if (navigation === "PUSH") window.scrollTo(0, 0);
   }, [pathname, navigation]);
-  // The add button would cover the fields.
-  const inForm = pathname.startsWith("/movimenti/") || pathname === "/importa";
-  const inAnalysis = ["/analisi", "/allocazione", "/calendario", "/tasse"].includes(pathname);
+  // The add button would cover the fields; Liquidità has its own actions (design.md).
+  const inForm =
+    pathname.startsWith("/movimenti/") ||
+    pathname === "/importa" ||
+    pathname.startsWith("/liquidita");
+  const inAnalysis = ["/analisi", "/allocazione", "/statistiche", "/calendario", "/tasse"].includes(
+    pathname,
+  );
 
   return (
     <div className="shell">
@@ -62,11 +67,17 @@ export function Shell() {
           {t("nav.managePortfolios")}
         </NavItem>
         <div className="nav-section" />
+        <NavItem to="/liquidita" icon="cash">
+          {t("nav.cash")}
+        </NavItem>
         <NavItem to="/movimenti" icon="list">
           {t("nav.movements")}
         </NavItem>
         <NavItem to="/allocazione" icon="pie">
           {t("nav.allocation")}
+        </NavItem>
+        <NavItem to="/statistiche" icon="stats">
+          {t("nav.statistics")}
         </NavItem>
         <NavItem to="/calendario" icon="calendar">
           {t("nav.calendar")}
@@ -105,6 +116,10 @@ export function Shell() {
           <Icon name="wallet" />
           {t("nav.portfoliosShort")}
         </NavLink>
+        <NavLink to="/liquidita">
+          <Icon name="cash" />
+          {t("nav.cash")}
+        </NavLink>
         <NavLink to="/movimenti">
           <Icon name="list" />
           {t("nav.movements")}
@@ -124,8 +139,21 @@ export function Shell() {
 
 /** Pages reached from another one, and those that are so only where there is no sidebar. */
 function backClass(pathname: string): string | null {
-  if (pathname.startsWith("/posizioni/") || pathname.startsWith("/movimenti/")) return "";
-  return ["/portafogli", "/allocazione", "/calendario", "/tasse", "/importa"].includes(pathname)
+  if (
+    pathname.startsWith("/posizioni/") ||
+    pathname.startsWith("/movimenti/") ||
+    pathname.startsWith("/liquidita/")
+  ) {
+    return "";
+  }
+  return [
+    "/portafogli",
+    "/allocazione",
+    "/statistiche",
+    "/calendario",
+    "/tasse",
+    "/importa",
+  ].includes(pathname)
     ? " show-phone"
     : null;
 }

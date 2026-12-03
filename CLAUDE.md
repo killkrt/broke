@@ -11,6 +11,7 @@ Read the first three at the start of every session.
 
 - [docs/status.md](docs/status.md): where we are, next action, what is expected from the user.
 - [docs/plan.md](docs/plan.md): milestones and tasks, with the state of every task.
+- [docs/plan-archive.md](docs/plan-archive.md): closed milestones moved out of plan.md. Do not read it at startup; open it only when history is needed.
 - [docs/workflow.md](docs/workflow.md): how to work (tasks, questions, sub-agents, closing a milestone).
 - [docs/concept.md](docs/concept.md): what to build. Read it before proposing features or technical choices.
 - [docs/decisions.md](docs/decisions.md): decisions already taken on how to build it.

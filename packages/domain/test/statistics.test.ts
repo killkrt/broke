@@ -1,0 +1,153 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { type DecimalString, dec, round, toDecimalString } from "../src/decimal.ts";
+import { dailyReturns, performance } from "../src/returns.ts";
+import { valuationSeries } from "../src/series.ts";
+import { benchmarkYears, combineSeries, periodReturns, statistics } from "../src/statistics.ts";
+import { exampleQ } from "./series-examples.ts";
+
+/** Golden Example Q, computed independently from domain.md "Statistics". */
+const golden = JSON.parse(
+  readFileSync(new URL("./fixtures/statistics.json", import.meta.url), "utf8"),
+);
+const at10 = (v: DecimalString | null | undefined) => (v == null ? v : round(v, 10));
+const TODAY = "2026-02-06";
+const days = valuationSeries([exampleQ.A, exampleQ.B], TODAY);
+const positions = (["A", "B"] as const).map((name) => ({
+  security: name,
+  type: exampleQ[name].type,
+  movements: exampleQ[name].movements,
+  days: valuationSeries([exampleQ[name]], TODAY),
+}));
+const HORIZONS = { max: null, custom: "2026-01-09" } as const;
+
+describe("statistics: golden Example Q", () => {
+  it("series", () => {
+    const r = dailyReturns(days);
+    expect(
+      days.map((d, i) => ({
+        date: d.date,
+        value: at10(toDecimalString(d.value)),
+        deposits: at10(toDecimalString(d.deposits)),
+        withdrawals: at10(toDecimalString(d.withdrawals)),
+        income: at10(toDecimalString(d.income)),
+        dailyReturn: at10(toDecimalString(r[i] as NonNullable<(typeof r)[0]>)),
+      })),
+    ).toEqual(golden.series);
+  });
+
+  it("months and years", () => {
+    const p = periodReturns(days);
+    expect(p.months.map((m) => ({ month: m.period, return: at10(m.return) }))).toEqual(
+      golden.months,
+    );
+    expect(p.years.map((y) => ({ year: y.period, return: at10(y.return) }))).toEqual(golden.years);
+  });
+
+  for (const [name, start] of Object.entries(HORIZONS)) {
+    it(`horizon ${name}`, () => {
+      const st = statistics({ days, positions, taxes: exampleQ.taxes, start, end: TODAY });
+      if (!st) throw new Error("no statistics");
+      const g = golden.horizons[name];
+      const dated = (x: { date: string; return: string } | null) =>
+        x && { date: x.date, return: at10(x.return) };
+      const month = (x: { period: string; return: string } | null) =>
+        x && { month: x.period, return: at10(x.return) };
+      const first = st.deposits.points[0];
+      const last = st.deposits.points.at(-1);
+      const point = (x: typeof first) =>
+        x && { date: x.date, value: at10(x.value), netDeposits: at10(x.netDeposits) };
+      expect({
+        s: st.start,
+        e: st.end,
+        drawdown: {
+          max: st.drawdown.max && { ...st.drawdown.max, depth: at10(st.drawdown.max.depth) },
+          current: at10(st.drawdown.current),
+        },
+        marketDays: st.marketDays,
+        volatility: at10(st.volatility),
+        bestDay: dated(st.bestDay),
+        worstDay: dated(st.worstDay),
+        bestMonth: month(st.bestMonth),
+        worstMonth: month(st.worstMonth),
+        positiveMonths: st.positiveMonths,
+        distribution: st.distribution,
+        gain: Object.fromEntries(Object.entries(st.gain).map(([k, v]) => [k, at10(v)])),
+        feeShare: at10(st.feeShare),
+        securities: st.securities.map((x) => ({
+          name: x.security,
+          contribution: at10(x.contribution),
+          twr: at10(x.twr),
+          xirr: x.xirr,
+          daysHeld: x.daysHeld,
+          value: at10(x.value),
+        })),
+        concentration: st.concentration && {
+          count: st.concentration.count,
+          top1: at10(st.concentration.top1),
+          top5: at10(st.concentration.top5),
+          top10: at10(st.concentration.top10),
+          effective: at10(st.concentration.effective),
+        },
+        deposits: {
+          first: point(first),
+          last: point(last),
+          points: st.deposits.points.length,
+          bars: st.deposits.bars.map((b) => ({
+            from: b.from,
+            to: b.to,
+            deposits: at10(b.deposits),
+            withdrawals: at10(b.withdrawals),
+            income: at10(b.income),
+            net: at10(b.net),
+          })),
+        },
+        counts: st.counts,
+      }).toEqual(g);
+    });
+  }
+});
+
+describe("statistics: rules", () => {
+  it("net gain plus taxes is the change of the horizon", () => {
+    const st = statistics({ days, positions, taxes: exampleQ.taxes, start: null, end: TODAY });
+    const p = performance(days, null, TODAY);
+    expect(toDecimalString(dec(st?.gain.net ?? "0").plus(8))).toBe(p?.change);
+  });
+
+  it("combines the positions of one security in several portfolios", () => {
+    const a = valuationSeries([exampleQ.A], TODAY);
+    const both = combineSeries([a, a]);
+    expect(both).toHaveLength(a.length);
+    const end = (list: typeof a) => toDecimalString(list.at(-1)?.value ?? dec("0"));
+    expect(end(both)).toBe(toDecimalString(dec(end(a)).times(2)));
+  });
+
+  it("benchmark per year from its cumulative line", () => {
+    expect(
+      benchmarkYears(
+        ["2025-12-30", "2025-12-31", "2026-01-02", "2026-02-06"],
+        [null, "0.02", "0.01", "0.05"],
+      ),
+    ).toEqual([
+      { year: 2025, return: "0.02" },
+      { year: 2026, return: toDecimalString(dec("1.05").div(dec("1.02")).minus(1)) },
+    ]);
+    expect(benchmarkYears(["2025-12-31", "2026-01-05"], [null, "0.03"])).toEqual([
+      { year: 2025, return: null },
+      { year: 2026, return: "0.03" },
+    ]);
+  });
+
+  it("the drawdown chart starts from 0 on s, also before the first movement", () => {
+    const st = statistics({ days, positions, taxes: [], start: null, end: TODAY });
+    expect(st?.drawdown.points[0]).toEqual({ date: "2025-12-21", drawdown: "0" });
+    expect(st?.drawdown.points).toHaveLength(days.length + 1);
+  });
+
+  it("no statistics before the first movement", () => {
+    expect(
+      statistics({ days, positions, taxes: [], start: "2025-01-01", end: "2025-06-01" }),
+    ).toBeNull();
+  });
+});

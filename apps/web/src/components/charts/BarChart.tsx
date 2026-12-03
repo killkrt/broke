@@ -6,6 +6,8 @@ export interface Bar {
   readonly y: number;
   readonly axis: string;
   readonly tip: Tip;
+  /** Instead of gain or loss by sign. */
+  readonly color?: string;
 }
 
 /** Bars around zero, in gain and loss colours (the sign is also above or below the line). */
@@ -66,7 +68,7 @@ export function BarChart(props: {
                   y={b.y >= 0 ? y(0) - height : y(0)}
                   height={b.y === 0 ? 0 : Math.max(1, height)}
                   rx={Math.min(3, width / 2)}
-                  fill={b.y >= 0 ? "var(--gain)" : "var(--loss)"}
+                  fill={b.color ?? (b.y >= 0 ? "var(--gain)" : "var(--loss)")}
                 />
               );
             })}

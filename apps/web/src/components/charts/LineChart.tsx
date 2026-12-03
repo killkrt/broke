@@ -17,10 +17,14 @@ export function LineChart(props: {
   /** A second line to compare with, one value per point; null where it has none. */
   compare?: readonly (number | null)[] | null;
   formatTick: (value: number, step: number) => string;
+  /** A value that holds until the next point (a balance): drawn as steps, without the gain fill. */
+  stepped?: boolean;
 }) {
   const id = useId();
   const { points, base } = props;
   const compare = props.compare ?? null;
+  const stepped = props.stepped ?? false;
+  const stroke = stepped ? "var(--series-1)" : "var(--chart-line)";
   const n = points.length;
   const xOf = (i: number, box: Box) =>
     n <= 1 ? box.width - box.right : box.left + (i / (n - 1)) * (box.width - box.left - box.right);
@@ -47,7 +51,9 @@ export function LineChart(props: {
           let d = "";
           for (let i = from; i <= to; i++) {
             const p = points[i] as LinePoint;
-            d += `${i === from ? "M" : "L"}${xOf(i, box).toFixed(1)},${y(p.y).toFixed(1)}`;
+            const x = xOf(i, box).toFixed(1);
+            if (stepped && i > from) d += `L${x},${y((points[i - 1] as LinePoint).y).toFixed(1)}`;
+            d += `${i === from ? "M" : "L"}${x},${y(p.y).toFixed(1)}`;
           }
           return d;
         };
@@ -84,7 +90,7 @@ export function LineChart(props: {
                 strokeDasharray="2 4"
               />
             )}
-            {n > 1 && (
+            {n > 1 && !stepped && (
               <path
                 d={`${path(0, n - 1)}L${xOf(n - 1, box)},${bottom}L${box.left},${bottom}Z`}
                 fill={`url(#${id})`}
@@ -96,7 +102,7 @@ export function LineChart(props: {
                 className={r.flag ? "line-stale" : undefined}
                 d={path(r.from, r.to)}
                 fill="none"
-                stroke="var(--chart-line)"
+                stroke={stroke}
                 strokeWidth="2"
                 strokeLinejoin="round"
                 strokeDasharray={r.flag ? "5 4" : undefined}
@@ -133,7 +139,7 @@ export function LineChart(props: {
                 cx={shownX}
                 cy={y(shown.y)}
                 r="4.5"
-                fill="var(--chart-line)"
+                fill={stroke}
                 stroke="var(--surface)"
                 strokeWidth="2"
               />

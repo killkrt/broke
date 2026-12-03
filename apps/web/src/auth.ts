@@ -38,7 +38,15 @@ function signOut(): Promise<void> {
       // No session: already signed out.
       if (!(e instanceof ApiFailure && e.status === 401)) throw e;
     })
-    .then(() => signedOutHere.set(false))
+    .then(() => {
+      signedOutHere.set(false);
+      // Filters and selections of this user's lists (useSessionState).
+      try {
+        sessionStorage.clear();
+      } catch {
+        // Storage unavailable: nothing was kept.
+      }
+    })
     .finally(() => {
       signingOut = null;
     });

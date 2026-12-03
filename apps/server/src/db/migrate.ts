@@ -1,5 +1,5 @@
 import { type Migration, type MigrationProvider, Migrator } from "kysely/migration";
-import type { Db } from "./database.ts";
+import { allowSchemaEdits, type Db } from "./database.ts";
 import * as m0001 from "./migrations/0001_init.ts";
 import * as m0002 from "./migrations/0002_core.ts";
 import * as m0003 from "./migrations/0003_asset_binding_unique.ts";
@@ -8,6 +8,9 @@ import * as m0005 from "./migrations/0005_asset_countries.ts";
 import * as m0006 from "./migrations/0006_benchmark.ts";
 import * as m0007 from "./migrations/0007_portfolio_benchmark.ts";
 import * as m0008 from "./migrations/0008_import.ts";
+import * as m0009 from "./migrations/0009_portfolio_position.ts";
+import * as m0010 from "./migrations/0010_cash.ts";
+import * as m0011 from "./migrations/0011_crypto.ts";
 
 /** Ordered list of every migration. Append only. */
 export const migrations: Record<string, Migration> = {
@@ -19,6 +22,9 @@ export const migrations: Record<string, Migration> = {
   "0006_benchmark": m0006,
   "0007_portfolio_benchmark": m0007,
   "0008_import": m0008,
+  "0009_portfolio_position": m0009,
+  "0010_cash": m0010,
+  "0011_crypto": m0011,
 };
 
 export const latestMigration = Object.keys(migrations).at(-1) ?? "";
@@ -30,7 +36,14 @@ export async function migrateToLatest(
 ): Promise<void> {
   const provider: MigrationProvider = { getMigrations: async () => list };
   const migrator = new Migrator({ db, provider });
-  const { error, results } = await migrator.migrateToLatest();
+  allowSchemaEdits(db, true);
+  let outcome: Awaited<ReturnType<typeof migrator.migrateToLatest>>;
+  try {
+    outcome = await migrator.migrateToLatest();
+  } finally {
+    allowSchemaEdits(db, false);
+  }
+  const { error, results } = outcome;
   const failed = results?.find((r) => r.status === "Error");
   if (error || failed) {
     throw new Error(`Migration failed${failed ? ` at ${failed.migrationName}` : ""}`, {

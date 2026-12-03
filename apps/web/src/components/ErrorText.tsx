@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiFailure } from "../api/client.ts";
-import { formatDate, formatQuantity } from "../format.ts";
+import { formatDate, formatEuro, formatQuantity } from "../format.ts";
 import { installed } from "../installed.ts";
 import { useOffline } from "../offline/connection.ts";
 
@@ -12,6 +12,7 @@ function present(details: Record<string, string | number>, fieldName: (field: st
     out.date = formatDate(details.date);
   }
   if (typeof details.held === "string") out.held = formatQuantity(details.held);
+  if (typeof details.max === "string") out.max = formatEuro(details.max);
   if (typeof details.seconds === "number") {
     out.minutes = Math.max(1, Math.ceil(details.seconds / 60));
     out.count = out.minutes;

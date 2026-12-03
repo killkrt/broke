@@ -1,4 +1,5 @@
 import type { AssetType, TaxClass } from "../db/schema.ts";
+import { HttpError } from "./http.ts";
 import type { OnvistaClient, OnvistaListing, OnvistaSearchResult } from "./onvista.ts";
 import { onvistaKey } from "./onvista.ts";
 import type { OpenFigiClient } from "./openfigi.ts";
@@ -41,12 +42,17 @@ export function assetSearch(deps: {
     figiType: string,
     name: string,
   ): AssetType | null {
+    if (onv?.entityType === "CRYPTO") return "crypto";
     if (/\b(ETC|ETN|ETP)\b/i.test(name) || /physical/i.test(name)) return "etc_etn";
     if (onv?.entityType === "BOND") return "bond";
     if (onv?.entitySubType === "ETF" || figiType === "ETP") return "etf";
     if (onv?.entityType === "STOCK" || /common stock/i.test(figiType)) return "stock";
     return null;
   }
+
+  /** onvista names a crypto-asset by its pair ("Bitcoin Kurs in Euro"). */
+  const cleanName = (r: OnvistaSearchResult): string =>
+    r.entityType === "CRYPTO" ? r.name.replace(/\s+Kurs in (Euro|US Dollar)$/i, "") : r.name;
 
   function onvistaPreferred(list: OnvistaListing[]): OnvistaListing | undefined {
     const order = ["_GER", "_GAT", "_FRA", "_TRO", "_STU", "_MUN"];
@@ -70,13 +76,16 @@ export function assetSearch(deps: {
   const resolved = new Map<string, { candidate: AssetCandidate; at: number }>();
   const RECENT_MS = 60 * 60_000;
 
-  async function resolveIsin(isin: string): Promise<AssetCandidate | null> {
-    const c = await resolveNow(isin);
+  function remember(c: AssetCandidate | null): AssetCandidate | null {
     if (c?.provider && c.priceKey) {
       if (resolved.size > 1000) resolved.clear();
       resolved.set(`${c.provider}|${c.priceKey}`, { candidate: c, at: Date.now() });
     }
     return c;
+  }
+
+  async function resolveIsin(isin: string): Promise<AssetCandidate | null> {
+    return remember(await resolveNow(isin));
   }
 
   function recent(provider: string, priceKey: string): AssetCandidate | null {
@@ -157,7 +166,7 @@ export function assetSearch(deps: {
       const pick = onvistaPreferred(list);
       if (pick) {
         return {
-          name: onv.name,
+          name: cleanName(onv),
           type: typeFrom(onv, "", onv.name),
           isins: [isin],
           ticker: onv.symbol,
@@ -230,10 +239,12 @@ export function assetSearch(deps: {
       const results = await onvista.search(q).catch(() => []);
       for (const r of results.slice(0, 15)) {
         if (!r.isin || out.some((c) => c.isins.includes(r.isin as string))) continue;
-        if (!["STOCK", "FUND", "BOND"].includes(r.entityType)) continue;
+        if (!["STOCK", "FUND", "BOND", "CRYPTO"].includes(r.entityType)) continue;
+        // A crypto-asset is listed once per currency: the one in euro.
+        if (r.entityType === "CRYPTO" && !r.entityValue.endsWith("EUR")) continue;
         if (r.entityType === "FUND" && r.entitySubType !== "ETF") continue; // mutual funds are out of scope
         out.push({
-          name: r.name,
+          name: cleanName(r),
           type: typeFrom(r, "", r.name),
           isins: [r.isin],
           ticker: r.symbol,
@@ -246,6 +257,43 @@ export function assetSearch(deps: {
       }
     }
     return out;
+  }
+
+  /**
+   * A crypto-asset by its symbol (BTC), quoted in euro: what a broker's file gives for it instead
+   * of an ISIN. Null when onvista has no such pair.
+   */
+  async function resolveCrypto(symbol: string): Promise<AssetCandidate | null> {
+    return remember(await cryptoNow(symbol));
+  }
+
+  async function cryptoNow(symbol: string): Promise<AssetCandidate | null> {
+    const upper = symbol.trim().toUpperCase();
+    if (!/^[A-Z0-9]{2,10}$/.test(upper)) return null;
+    let found: Awaited<ReturnType<OnvistaClient["instrument"]>>;
+    try {
+      found = await onvista.instrument("CRYPTO", `${upper}EUR`);
+    } catch (e) {
+      if (e instanceof HttpError && e.status === 404) return null;
+      throw e;
+    }
+    const pick = found.list.find((l) => l.currency === "EUR" && l.last);
+    if (!pick || !found.name) return null;
+    return {
+      name: found.name,
+      type: "crypto",
+      isins: found.isin && ISIN_PATTERN.test(found.isin) ? [found.isin] : [],
+      ticker: upper,
+      exchange: pick.market,
+      currency: "EUR",
+      provider: "onvista",
+      priceKey: onvistaKey({
+        entityType: "CRYPTO",
+        entityValue: `${upper}EUR`,
+        idNotation: pick.idNotation,
+      }),
+      lastPrice: pick.last,
+    };
   }
 
   /** An index of the source with its own series; indications of banks and brokers are left out. */
@@ -265,6 +313,7 @@ export function assetSearch(deps: {
   return {
     search,
     resolveIsin,
+    resolveCrypto,
     recent,
     /** To call before resolving many ISINs: OpenFIGI allows few requests, but takes many at once. */
     prime: (isins: readonly string[]) => figi.prime(isins),

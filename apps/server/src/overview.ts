@@ -112,7 +112,7 @@ export async function valuePositions(
       price,
       fxRate,
       valuation,
-      latentTax: latentTax(valuation.gain, g.asset.taxClass),
+      latentTax: latentTax(valuation.gain, g.asset.taxClass, position.type),
     };
   });
 }
@@ -130,7 +130,7 @@ export async function overview(
   let pq = o
     .portfolios()
     .select(["portfolios.id", "portfolios.name"])
-    .orderBy("portfolios.created_at")
+    .orderBy("portfolios.position")
     .orderBy("portfolios.id");
   if (portfolioId !== null) pq = pq.where("portfolios.id", "=", portfolioId);
   const portfolios = await pq.execute();

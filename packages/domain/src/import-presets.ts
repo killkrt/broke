@@ -56,9 +56,44 @@ export const DIRECTA: ImportMapping = {
   tickers: "directa",
 };
 
+/**
+ * Trade Republic's export, one row per transaction: only the rows of a security (asset class not
+ * empty) are read; card payments, transfers, interest and the taxes on cash are left out.
+ */
+const TRADE_REPUBLIC_KINDS: Record<string, ImportKind> = {
+  buy: "buy",
+  sell: "sell",
+  dividend: "income",
+  // A cash bonus paid into the account; the purchase it pays for has its own row.
+  benefits_saveback: "ignore",
+};
+
+export const TRADE_REPUBLIC: ImportMapping = {
+  columns: {
+    date: "date",
+    type: "type",
+    isin: "symbol",
+    name: "name",
+    quantity: "shares",
+    price: "price",
+    amount: "amount",
+    currency: "currency",
+    fees: "fee",
+    tax: "tax",
+    order: "transaction_id",
+  },
+  kinds: TRADE_REPUBLIC_KINDS,
+  dateOrder: "ymd",
+  decimalMark: ".",
+  signed: true,
+  tickers: "plain",
+  onlyWith: "asset_class",
+  unitPrices: true,
+};
+
 /** A preset fits a file that has all of its columns. */
 export function mappingFits(table: CsvTable, m: ImportMapping): boolean {
-  const names = Object.values(m.columns);
+  const names = [...Object.values(m.columns), ...(m.onlyWith === undefined ? [] : [m.onlyWith])];
   return names.length > 0 && names.every((c) => table.columns.includes(c));
 }
 

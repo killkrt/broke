@@ -9,7 +9,7 @@ import { type DecimalString, dec, toDecimalString } from "./decimal.ts";
  * register totals (docs/domain.md, "Position" and "Headline numbers"). No I/O.
  */
 
-export type AssetType = "stock" | "etf" | "etc_etn" | "bond";
+export type AssetType = "stock" | "etf" | "etc_etn" | "bond" | "crypto";
 
 export type TradeType = "buy" | "sell" | "redemption";
 

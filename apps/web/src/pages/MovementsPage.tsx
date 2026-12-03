@@ -1,11 +1,13 @@
 import { dec } from "@broke/domain";
 import type { TFunction } from "i18next";
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { EditLink } from "../components/Editing.tsx";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import { useDebounced } from "../components/useDebounced.ts";
+import { useSessionState } from "../components/usePreference.ts";
 import { saveMovements } from "../export.ts";
 import {
   formatBondPrice,
@@ -16,8 +18,10 @@ import {
   formatSignedEuro,
 } from "../format.ts";
 import { Icon } from "../icons.tsx";
+import { searchMovements } from "../movementSearch.ts";
 import { useOffline } from "../offline/connection.ts";
 import {
+  isFiltered,
   type Movement,
   type MovementFilter,
   useAssets,
@@ -76,49 +80,146 @@ const TYPES: readonly Movement["type"][] = [
   "tax",
 ];
 
-/** A filter pill: label, then a native select (design.md "Transactions list"). */
-function FilterSelect(props: {
+/**
+ * A filter pill (design.md "Transactions list") that opens a list of check boxes: several
+ * values can be chosen, none means all.
+ */
+function MultiFilter(props: {
   label: string;
-  value: string;
-  onChange: (value: string) => void;
+  values: readonly string[];
+  onChange: (values: string[]) => void;
   options: readonly { value: string; label: string }[];
 }) {
   const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [alignRight, setAlignRight] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLFieldSetElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", down);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", down);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open]);
+
+  // A menu that would leave the screen on the right opens towards the left.
+  useLayoutEffect(() => {
+    if (!open || !box.current || !menu.current) return;
+    const left = box.current.getBoundingClientRect().left;
+    setAlignRight(left + menu.current.offsetWidth > document.documentElement.clientWidth - 8);
+  }, [open]);
+
+  const chosen = props.options.filter((o) => props.values.includes(o.value));
+  const first = chosen[0];
+  const summary =
+    first === undefined
+      ? t("movements.all")
+      : chosen.length === 1
+        ? first.label
+        : t("movements.andMore", { first: first.label, count: chosen.length - 1 });
+  const toggle = (value: string) =>
+    props.onChange(
+      props.values.includes(value)
+        ? props.values.filter((v) => v !== value)
+        : props.options.map((o) => o.value).filter((v) => v === value || props.values.includes(v)),
+    );
+
   return (
-    <label className="select">
-      {props.label}
-      <select
-        aria-label={props.label}
-        style={{ border: 0, background: "transparent", fontWeight: 500, color: "inherit" }}
-        value={props.value}
-        onChange={(e) => props.onChange(e.target.value)}
+    <div className="multi-filter" ref={box}>
+      <button
+        type="button"
+        className={`select${first ? " on" : ""}`}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
       >
-        <option value="">{t("movements.all")}</option>
-        {props.options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
+        {props.label}
+        <b>{summary}</b>
+        <Icon name="chevron" />
+      </button>
+      {open && (
+        <fieldset
+          ref={menu}
+          className={`multi-menu${alignRight ? " right" : ""}`}
+          aria-label={props.label}
+        >
+          <label>
+            <input
+              type="checkbox"
+              checked={first === undefined}
+              onChange={() => props.onChange([])}
+            />
+            {t("movements.all")}
+          </label>
+          {props.options.map((o) => (
+            <label key={o.value}>
+              <input
+                type="checkbox"
+                checked={props.values.includes(o.value)}
+                onChange={() => toggle(o.value)}
+              />
+              {o.label}
+            </label>
+          ))}
+        </fieldset>
+      )}
+    </div>
+  );
+}
+
+const isString = (v: unknown): v is string => typeof v === "string";
+const isList = (v: unknown, item: (x: unknown) => boolean) =>
+  v === undefined || (Array.isArray(v) && v.every(item));
+const isIdList = (v: unknown): v is readonly number[] =>
+  Array.isArray(v) && isList(v, Number.isInteger);
+
+function isMovementFilter(v: unknown): v is MovementFilter {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
+  const f = v as Record<string, unknown>;
+  return (
+    isList(f.portfolioIds, Number.isInteger) &&
+    isList(f.types, (x) => TYPES.includes(x as Movement["type"])) &&
+    isList(f.brokers, isString) &&
+    isList(f.years, isString)
   );
 }
 
 /**
- * Movements grouped by day (design.md "Transactions list"): filters by portfolio, type, broker
- * and year; multi-select with a floating bar to move or delete. A row opens the movement.
+ * Movements grouped by day (design.md "Transactions list"): text search; filters by portfolio,
+ * type, broker and year, several values each; multi-select with a floating bar to move or delete. A row opens the movement.
  */
 export function MovementsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const portfolios = usePortfolios();
   const brokers = useBrokers();
-  const [filter, setFilter] = useState<MovementFilter>({});
+  // Filters, search and selection survive opening a movement and coming back.
+  const [filter, setFilter] = useSessionState<MovementFilter>(
+    "movements.filter",
+    {},
+    isMovementFilter,
+  );
+  const [query, setQuery] = useSessionState("movements.query", "", isString);
+  const search = useDebounced(query, 150);
   const movements = useMovements(filter);
   const everything = useMovements();
   const assets = useAssets();
   const offline = useOffline();
-  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
+  const [selectedIds, setSelectedIds] = useSessionState<readonly number[]>(
+    "movements.selected",
+    [],
+    isIdList,
+  );
+  const selected = new Set(selectedIds);
   const [moving, setMoving] = useState(false);
   const [target, setTarget] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -126,17 +227,14 @@ export function MovementsPage() {
   const remove = useDeleteMovements();
 
   const years = [...new Set((everything.data ?? []).map((m) => m.date.slice(0, 4)))];
-  const visible = movements.data ?? [];
+  const visible = searchMovements(movements.data ?? [], search, assets.data ?? [], (k) =>
+    t(`movement.taxKinds.${k}`),
+  );
   // Selection only counts rows still shown (a filter change hides the others).
   const chosen = visible.filter((m) => selected.has(m.id)).map((m) => m.id);
   const toggle = (id: number) =>
-    setSelected((s) => {
-      const next = new Set(s);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  const clear = () => setSelected(new Set());
+    setSelectedIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  const clear = () => setSelectedIds([]);
   const update = (patch: MovementFilter) => {
     setFilter((f) => ({ ...f, ...patch }));
   };
@@ -171,36 +269,46 @@ export function MovementsPage() {
         </button>
       </TopBar>
       <div className="filters">
-        <FilterSelect
+        <label className="select filter-search">
+          <Icon name="search" />
+          <input
+            type="search"
+            aria-label={t("movements.search")}
+            placeholder={t("movements.searchPlaceholder")}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        <MultiFilter
           label={t("movements.portfolio")}
-          value={String(filter.portfolioId ?? "")}
-          onChange={(v) => update({ portfolioId: v ? Number(v) : undefined })}
+          values={(filter.portfolioIds ?? []).map(String)}
+          onChange={(v) => update({ portfolioIds: v.map(Number) })}
           options={(portfolios.data ?? []).map((p) => ({ value: String(p.id), label: p.name }))}
         />
-        <FilterSelect
+        <MultiFilter
           label={t("movements.type")}
-          value={filter.type ?? ""}
-          onChange={(v) => update({ type: v ? (v as Movement["type"]) : undefined })}
+          values={filter.types ?? []}
+          onChange={(v) => update({ types: v as Movement["type"][] })}
           options={TYPES.map((ty) => ({ value: ty, label: t(`movement.types.${ty}`) }))}
         />
-        <FilterSelect
+        <MultiFilter
           label={t("movements.broker")}
-          value={filter.broker ?? ""}
-          onChange={(v) => update({ broker: v || undefined })}
+          values={filter.brokers ?? []}
+          onChange={(v) => update({ brokers: v })}
           options={(brokers.data ?? []).map((b) => ({ value: b, label: b }))}
         />
-        <FilterSelect
+        <MultiFilter
           label={t("movements.year")}
-          value={String(filter.year ?? "")}
-          onChange={(v) => update({ year: v ? Number(v) : undefined })}
+          values={filter.years ?? []}
+          onChange={(v) => update({ years: v })}
           options={years.map((y) => ({ value: y, label: y }))}
         />
       </div>
       <section className="card phone-list">
         <ErrorAlert error={movements.error} shown={movements.data !== undefined} />
-        {movements.data?.length === 0 && (
+        {movements.data && visible.length === 0 && (
           <div className="empty">
-            {Object.values(filter).some((v) => v !== undefined) ? (
+            {search.trim() || isFiltered(filter) ? (
               <p style={{ margin: 0 }}>{t("movements.noneForFilter")}</p>
             ) : (
               <>

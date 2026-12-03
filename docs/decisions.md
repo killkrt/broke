@@ -132,8 +132,17 @@ Details of D27. The installed app keeps the last answers of the API (`apps/web/s
 
 ## D30 — Public repository with its own history (2026-12-02, user)
 
-The code goes public on GitHub as a new repository that starts from one commit of a cleaned tree; the full history stays in the private repository, because it holds data of the user (real movements in the CSV fixture, reference screenshots, author emails). Fixtures and examples use invented data only.
+The code goes public on GitHub as a new repository that starts from one commit of a cleaned tree; the full history stays in the private repository, because it holds data of the user (real movements in the CSV fixture, reference screenshots, author emails). Fixtures and examples use invented data only. `deploy/publish.sh` adds each later version as one commit, after checking the tree against the exports in `private/`; commits of this project use `noreply@noreply.com`.
 
 ## D31 — Public image on Docker Hub (2026-12-02, user)
 
 With the code public (D30) a private image protects nothing, so the Docker Hub repository becomes public: Unraid pulls without a login and sees updates reliably. `release.sh` no longer checks the visibility. The image holds only the server sources and the built web app (`.dockerignore` leaves out `private/`, docs, deploy, tests and `.env`), so no data of the user goes in it.
+
+## D32 — Cash rows carry their owner, joined through (owner, id) (2026-12-03, Opus)
+
+Cash accounts, cash movements, goals and locks each have an `owner_id`, and the foreign keys from movements and locks go to `(owner_id, id)` of accounts and goals (migration 0010). The database itself then refuses a transfer or a lock that joins two owners' rows, on top of the owner scoping of every query (guardrail 6). A correction stores the difference, not the balance typed, so movements only add up and their order within a day never matters (domain.md "Cash accounts and goals"). Movements keep accounts from being deleted (`restrict`): deleting an account first turns its transfers into corrections on the other account, and deleting a user removes their cash movements first.
+
+## D33 — Crypto-assets as a type; the CHECK widened in place (2026-12-03, user and Opus)
+
+The user chose a type of its own for crypto-assets (Bitcoin bought on Trade Republic): priced by onvista as the pair in euro (`CRYPTO/BTCEUR@<idNotation>`), found by its symbol, no countries, latent tax 33% whatever the tax class (which stays `standard`, so the `tax_class` CHECK is untouched). `assets.type` has a CHECK, and migrations run in one transaction where `foreign_keys` cannot be switched off: rebuilding the table would make its children's foreign keys delete (cascade) or refuse (restrict) on the drop. Migration 0011 instead edits the table's text in `sqlite_schema` (`writable_schema`, the procedure SQLite documents for loosening a constraint), bumps `schema_version` and runs `integrity_check`. Node's SQLite is in defensive mode, which forbids that: `migrateToLatest` lifts it only while migrations run (`allowSchemaEdits`). A copy of the database is made before every migration (M5-T6).
+

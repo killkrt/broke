@@ -9,7 +9,7 @@ import type { AssetCandidate } from "../prices/types.ts";
 import { syncAssetRedemptions } from "../redemptions.ts";
 import { ApiError, CalendarDate, Decimal, Id } from "./common.ts";
 
-const AssetType = z.enum(["stock", "etf", "etc_etn", "bond"]).meta({ id: "AssetType" });
+const AssetType = z.enum(["stock", "etf", "etc_etn", "bond", "crypto"]).meta({ id: "AssetType" });
 const TaxClass = z.enum(["standard", "government"]).meta({ id: "TaxClass" });
 const Provider = z.enum(["borsa_italiana", "onvista", "manual"]).meta({ id: "PriceProvider" });
 const Isin = z.string().regex(ISIN_PATTERN);
@@ -282,11 +282,26 @@ export function assetRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsyn
       {
         schema: {
           operationId: "resolveAssets",
-          summary: "Resolve the ISINs of an imported file to their price sources",
+          summary: "Resolve the ISINs of an imported file, and the symbols of its crypto-assets",
           tags: ["assets"],
-          body: z.object({ isins: z.array(Isin).min(1).max(10) }),
+          body: z
+            .object({
+              isins: z.array(Isin).max(10).default([]),
+              tickers: z
+                .array(z.string().trim().min(1).max(20))
+                .max(10)
+                .default([])
+                .describe("Symbols without an ISIN (BTC): looked up as crypto-assets in euro"),
+            })
+            .refine((b) => b.isins.length + b.tickers.length > 0, "nothing to resolve"),
           response: {
-            200: z.array(z.object({ isin: z.string(), candidate: Candidate.nullable() })),
+            200: z.array(
+              z.object({
+                isin: z.string().nullable(),
+                ticker: z.string().nullable(),
+                candidate: Candidate.nullable(),
+              }),
+            ),
             401: ApiError,
             502: ApiError,
           },
@@ -294,14 +309,22 @@ export function assetRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsyn
       },
       async (request, reply) => {
         const isins = [...new Set(request.body.isins)];
+        const tickers = [...new Set(request.body.tickers)];
         try {
           // Without OpenFIGI a security of Milan would be bound to a German venue: better to fail.
-          await deps.prices.search.prime(isins);
-          const found = await Promise.all(isins.map((i) => deps.prices.search.resolveIsin(i)));
+          if (isins.length > 0) await deps.prices.search.prime(isins);
+          const found = await Promise.all([
+            ...isins.map((i) => deps.prices.search.resolveIsin(i)),
+            ...tickers.map((t) => deps.prices.search.resolveCrypto(t)),
+          ]);
+          const asked = [
+            ...isins.map((isin) => ({ isin, ticker: null })),
+            ...tickers.map((ticker) => ({ isin: null, ticker })),
+          ];
           const out = [];
-          for (const [k, isin] of isins.entries()) {
+          for (const [k, a] of asked.entries()) {
             const c = found[k];
-            out.push({ isin, candidate: c ? await toCandidate(request.auth.id, c) : null });
+            out.push({ ...a, candidate: c ? await toCandidate(request.auth.id, c) : null });
           }
           return out;
         } catch (error) {

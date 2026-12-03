@@ -4,6 +4,7 @@ import {
   formatEuro,
   formatSignedEuro,
   formatSignedPercent,
+  parseMoney,
   parseUserDecimal,
   splitEuro,
 } from "../src/format.ts";
@@ -61,6 +62,13 @@ describe("parseUserDecimal", () => {
   it("a lone dot is a decimal point in prices (MOT quotes have 3 decimals)", () => {
     expect(parseUserDecimal("100.413")).toBe("100.413");
     expect(parseUserDecimal("52.180")).toBe("52.18");
+  });
+
+  it("euro amounts: a dot before three digits groups thousands, at most two decimals", () => {
+    expect(["5.000", "1.500", "1.500,00", "3820,50", "-12,5", "12.000,00"].map(parseMoney)).toEqual(
+      ["5000", "1500", "1500", "3820.5", "-12.5", "12000"],
+    );
+    expect(["1,234", "abc", ""].map(parseMoney)).toEqual([null, null, null]);
   });
 
   it("in quantities a dot before three digits groups thousands", () => {

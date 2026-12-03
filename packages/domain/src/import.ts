@@ -58,6 +58,13 @@ export interface ImportMapping {
   readonly signed: boolean;
   /** How the ticker says the market; Directa prefixes it. */
   readonly tickers: "plain" | "directa";
+  /** Header of a column that must not be empty: rows without it are left out (Trade Republic's cash rows). */
+  readonly onlyWith?: string;
+  /**
+   * The price column is per unit of quantity, bonds included (1.0308, not 103.08); what a trade's
+   * amount has beyond `quantity × price` is accrued interest.
+   */
+  readonly unitPrices?: boolean;
 }
 
 /** Labels are compared without case, outer spaces and footnote marks. */
@@ -86,6 +93,8 @@ export interface ImportDraft {
   readonly quantity: DecimalString | null;
   /** Trades: the file's unit price; null when it comes from the amount. */
   readonly price: DecimalString | null;
+  /** The price is per unit of quantity even for a bond (mapping `unitPrices`). */
+  readonly unitPrice: boolean;
   /** Trades: value without fees and accrued interest. Income: gross. Currency of the movement. */
   readonly amount: DecimalString | null;
   readonly fees: DecimalString;
@@ -161,11 +170,17 @@ interface ReadRow {
 const ZERO = dec("0");
 
 /** The distinct operation labels of the file, with how many rows each has. */
-export function importLabels(table: CsvTable, column: string): { label: string; count: number }[] {
+export function importLabels(
+  table: CsvTable,
+  column: string,
+  onlyWith?: string,
+): { label: string; count: number }[] {
   const index = table.columns.indexOf(column);
   const out = new Map<string, { label: string; count: number }>();
   if (index < 0) return [];
+  const kept = keptRow(table, onlyWith);
   for (const r of table.rows) {
+    if (!kept(r)) continue;
     const label = r.cells[index] ?? "";
     const key = labelKey(label);
     const known = out.get(key);
@@ -173,6 +188,13 @@ export function importLabels(table: CsvTable, column: string): { label: string; 
     else out.set(key, { label, count: 1 });
   }
   return [...out.values()].sort((a, b) => b.count - a.count);
+}
+
+/** Whether a row is read at all: the mapping's `onlyWith` column, when there is one, is not empty. */
+function keptRow(table: CsvTable, onlyWith: string | undefined): (row: CsvRow) => boolean {
+  if (onlyWith === undefined) return () => true;
+  const i = table.columns.indexOf(onlyWith);
+  return (row) => i >= 0 && (row.cells[i] ?? "").trim() !== "";
 }
 
 function reader(table: CsvTable, m: ImportMapping) {
@@ -203,7 +225,8 @@ function reader(table: CsvTable, m: ImportMapping) {
     };
     const isinCell = cell("isin").toUpperCase();
     const isin = ISIN.test(isinCell) ? isinCell : null;
-    const ticker = cell("ticker") || null;
+    // A symbol in the ISIN column that is not an ISIN (Trade Republic's "BTC") is a ticker.
+    const ticker = cell("ticker") || (isin === null ? cell("isin").trim() || null : null);
     const name = cell("name") || null;
     const id = isin ?? ticker ?? name;
     const currencyOf = () => {
@@ -259,6 +282,35 @@ interface TradeRow {
   readonly rate: Decimal | null;
   readonly fees: Decimal;
   readonly accrued: Decimal | null;
+  /** The tax column, with the file's sign. */
+  readonly tax: Decimal | null;
+}
+
+/** Accrued interest within a trade's amount: below a cent it is the rounding of the amount. */
+const CENT = dec("0.01");
+
+/**
+ * With unit prices, the amount of a trade is `quantity × price` plus accrued interest: the money is
+ * cut to the value, and the rest is returned as accrued interest.
+ */
+function splitAccrued(
+  money: Money,
+  quantity: Decimal,
+  price: Decimal,
+): { money: Money; accrued: Decimal | null } {
+  const value = quantity.times(price).toDecimalPlaces(2);
+  const rest = money.value.abs().minus(value);
+  if (rest.abs().lessThan(CENT)) return { money, accrued: null };
+  if (rest.isNegative()) throw new RowProblem("bad_number", str(money.value));
+  const signed = money.value.isNegative() ? value.negated() : value;
+  return {
+    money: {
+      currency: money.currency,
+      value: signed,
+      eur: money.eur === null ? null : money.eur.times(signed).div(money.value),
+    },
+    accrued: rest,
+  };
 }
 
 function readTrade(r: ReadRow, m: ImportMapping): TradeRow {
@@ -280,15 +332,20 @@ function readTrade(r: ReadRow, m: ImportMapping): TradeRow {
       throw new RowProblem("amount_sign", str(money.value));
     }
   }
+  const split =
+    m.unitPrices && price !== null && money !== null && !foreign && money.currency === r.currency
+      ? splitAccrued(money, quantity, price)
+      : null;
   return {
     r,
     quantity,
     price: r.kind === "redemption" ? null : price,
     currency: foreign ? r.currency : (money?.currency ?? "EUR"),
-    money: foreign ? null : money,
+    money: foreign ? null : (split?.money ?? money),
     rate: foreign ? r.number("fxRate") : null,
     fees: r.number("fees")?.abs() ?? ZERO,
-    accrued: r.number("accrued")?.abs() ?? null,
+    accrued: r.number("accrued")?.abs() ?? split?.accrued ?? null,
+    tax: r.number("tax"),
   };
 }
 
@@ -297,7 +354,7 @@ function ratio(a: Decimal | null, b: Decimal | null): DecimalString | null {
 }
 
 /** Sums of the fills of one trade. */
-function mergeTrade(rows: readonly TradeRow[]): Omit<ImportDraft, "key"> {
+function mergeTrade(rows: readonly TradeRow[], unitPrices: boolean): Omit<ImportDraft, "key"> {
   const first = rows[0] as TradeRow;
   const currency = first.currency;
   const quantity = rows.reduce((a, t) => a.plus(t.quantity), ZERO);
@@ -329,6 +386,7 @@ function mergeTrade(rows: readonly TradeRow[]): Omit<ImportDraft, "key"> {
     fxRate: currency === "EUR" ? "1" : (ratio(value, eur) ?? rated),
     quantity: str(quantity),
     price: price === null ? null : cut(price),
+    unitPrice: price !== null && unitPrices,
     amount: value === null ? null : str(value),
     fees: str(rows.reduce((a, t) => a.plus(t.fees), ZERO)),
     accrued:
@@ -387,14 +445,22 @@ export function importMovements(table: CsvTable, m: ImportMapping): ImportResult
     issues.push({ line: row.line, code: error.code, label, text: error.text });
   };
 
+  const kept = keptRow(table, m.onlyWith);
+  const leaveOut = (label: string) => {
+    const known = ignored.get(labelKey(label));
+    if (known) known.count++;
+    else ignored.set(labelKey(label), { label, count: 1 });
+  };
   const rows: ReadRow[] = [];
   for (const row of table.rows) {
+    if (!kept(row)) {
+      leaveOut(row.cells[labelColumn] ?? "");
+      continue;
+    }
     try {
       const r = read(row);
       if (r.kind === "ignore") {
-        const known = ignored.get(labelKey(r.label));
-        if (known) known.count++;
-        else ignored.set(labelKey(r.label), { label: r.label, count: 1 });
+        leaveOut(r.label);
         continue;
       }
       rows.push(r);
@@ -412,6 +478,8 @@ export function importMovements(table: CsvTable, m: ImportMapping): ImportResult
   const attached: ReadRow[] = [];
   const incomes: { r: ReadRow; money: Money; entry: Entry }[] = [];
   const incomeTaxes: ReadRow[] = [];
+  /** Taxes in the tax column of a trade row, each a movement of its own. */
+  const tradeTaxes: { entry: Entry; r: ReadRow }[] = [];
 
   const see = (r: ReadRow) => {
     if (r.security && !securities.has(r.security.key)) securities.set(r.security.key, r.security);
@@ -433,6 +501,7 @@ export function importMovements(table: CsvTable, m: ImportMapping): ImportResult
         fxRate: "1",
         quantity: null,
         price: null,
+        unitPrice: false,
         amount: null,
         fees: "0",
         accrued: null,
@@ -445,6 +514,46 @@ export function importMovements(table: CsvTable, m: ImportMapping): ImportResult
     });
   };
 
+  /**
+   * The tax of a trade: on the accrued interest of a bond, else on the gain of a sale, else on the
+   * purchase (a transaction tax).
+   */
+  const tradeTax = (t: TradeRow) => {
+    if (t.tax === null || t.tax.isZero()) return;
+    const r = t.r;
+    const taxKind: TaxKind =
+      t.accrued !== null && !t.accrued.isZero()
+        ? "withholding"
+        : r.kind === "buy"
+          ? "other"
+          : "capital_gain";
+    const amount = str(m.signed ? t.tax.negated() : t.tax.abs());
+    tradeTaxes.push({
+      r,
+      entry: {
+        draft: {
+          lines: [r.row.line],
+          kind: "tax",
+          date: r.date,
+          security: r.security?.key ?? null,
+          currency: "EUR",
+          fxRate: "1",
+          quantity: null,
+          price: null,
+          unitPrice: false,
+          amount: null,
+          fees: "0",
+          accrued: null,
+          taxWithheld: "0",
+          taxKind,
+          taxAmount: amount,
+        },
+        base: ["tax", taxKind, r.date, r.security?.key ?? "", amount].join("|"),
+        hasOrder: false,
+      },
+    });
+  };
+
   for (const r of rows) {
     try {
       switch (r.kind) {
@@ -452,6 +561,7 @@ export function importMovements(table: CsvTable, m: ImportMapping): ImportResult
         case "sell":
         case "redemption": {
           const t = readTrade(r, m);
+          tradeTax(t);
           see(r);
           const key = r.order ? orderOf(r, r.kind) : `line ${r.row.line}`;
           const fills = trades.get(key);
@@ -482,6 +592,7 @@ export function importMovements(table: CsvTable, m: ImportMapping): ImportResult
               fxRate: money.currency === "EUR" ? "1" : ratio(money.value, money.eur),
               quantity: null,
               price: null,
+              unitPrice: false,
               amount: str(gross),
               fees: "0",
               accrued: null,
@@ -511,7 +622,7 @@ export function importMovements(table: CsvTable, m: ImportMapping): ImportResult
   const byOrder = new Map<string, Entry[]>();
   const ordersOf = new Map<Entry, { row: CsvRow; order: string }>();
   for (const fills of trades.values()) {
-    const draft = mergeTrade(fills);
+    const draft = mergeTrade(fills, m.unitPrices === true);
     const r = (fills[0] as TradeRow).r;
     const base = r.order
       ? ["order", orderOf(r, r.kind)].join("|")
@@ -523,6 +634,10 @@ export function importMovements(table: CsvTable, m: ImportMapping): ImportResult
       byOrder.set(key, [...(byOrder.get(key) ?? []), entry]);
       ordersOf.set(entry, { row: r.row, order: r.order });
     }
+  }
+  for (const { entry, r } of tradeTaxes) {
+    entries.push(entry);
+    if (r.order) ordersOf.set(entry, { row: r.row, order: r.order });
   }
   for (const r of attached) {
     try {
@@ -587,10 +702,13 @@ export function importMovements(table: CsvTable, m: ImportMapping): ImportResult
   }
 
   // Checked last: the fee of an order can fail too.
+  const told = new Set<number>();
   const whole = entries.filter((e) => {
     const o = ordersOf.get(e);
     if (!o || !broken.has(o.order)) return true;
-    problem(o.row, new RowProblem("order_incomplete", o.order));
+    // A trade and the tax of its row are one row of the file: told once.
+    if (!told.has(o.row.line)) problem(o.row, new RowProblem("order_incomplete", o.order));
+    told.add(o.row.line);
     return false;
   });
 
@@ -619,7 +737,9 @@ export function importMovements(table: CsvTable, m: ImportMapping): ImportResult
 /** The unit price of a trade once the type of its security is known; null when there is none. */
 export function draftPrice(draft: ImportDraft, type: AssetType): DecimalString | null {
   if (draft.kind === "redemption") return "100";
-  if (draft.price !== null) return draft.price;
+  if (draft.price !== null) {
+    return draft.unitPrice ? cut(dec(draft.price).div(priceFactor(type))) : draft.price;
+  }
   if (draft.amount === null || draft.quantity === null) return null;
   return cut(dec(draft.amount).div(dec(draft.quantity)).div(priceFactor(type)));
 }

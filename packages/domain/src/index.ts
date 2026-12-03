@@ -19,6 +19,26 @@ export {
 } from "./analysis.ts";
 export { couponAmount, couponDates } from "./bond.ts";
 export {
+  type AccountSummary,
+  balanceAt,
+  type CashGoal,
+  type CashLock,
+  type CashMovement,
+  type CashMovementType,
+  type CashPoint,
+  type CashSummary,
+  cashEffect,
+  cashSeries,
+  cashSummary,
+  checkLock,
+  correctionDelta,
+  deleteAccount,
+  type GoalSummary,
+  type LeftCorrection,
+  type LockCheck,
+  netWorth,
+} from "./cash.ts";
+export {
   type Area,
   areaOf,
   COUNTRY_CODES,
@@ -74,7 +94,7 @@ export {
   likelyDuplicates,
   orderReference,
 } from "./import.ts";
-export { DIRECTA, guessMapping, mappingFits } from "./import-presets.ts";
+export { DIRECTA, guessMapping, mappingFits, TRADE_REPUBLIC } from "./import-presets.ts";
 export {
   type AssetMovement,
   type AssetType,
@@ -123,3 +143,13 @@ export {
   valuationSeries,
   withFallback,
 } from "./series.ts";
+export {
+  benchmarkYears,
+  combineSeries,
+  type GainBreakdown,
+  periodReturns,
+  type SecurityStatistics,
+  type Statistics,
+  type StatisticsPosition,
+  statistics,
+} from "./statistics.ts";

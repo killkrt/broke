@@ -9,6 +9,12 @@ export function AnalysisPage() {
   const pages: { to: string; icon: IconName; label: string; hint: string }[] = [
     { to: "/allocazione", icon: "pie", label: t("nav.allocation"), hint: t("analysis.allocation") },
     {
+      to: "/statistiche",
+      icon: "stats",
+      label: t("nav.statistics"),
+      hint: t("analysis.statistics"),
+    },
+    {
       to: "/calendario",
       icon: "calendar",
       label: t("nav.calendar"),

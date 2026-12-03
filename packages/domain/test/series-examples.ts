@@ -117,3 +117,55 @@ export const exampleJ = [
     restatable: false,
   }),
 ];
+
+/** Example Q (domain.md "Statistics"): ETF A and stock B, EUR. */
+export const exampleQ = {
+  A: position({
+    type: "etf",
+    movements: [
+      trade("buy", "2025-12-22", "10", "100", { fees: "2" }),
+      trade("buy", "2026-01-07", "5", "96", { fees: "1" }),
+      trade("sell", "2026-01-28", "6", "104", { fees: "1.5" }),
+    ],
+    prices: prices(
+      ["2025-12-22", "100"],
+      ["2025-12-23", "101"],
+      ["2025-12-29", "98"],
+      ["2025-12-31", "99.5"],
+      ["2026-01-05", "95"],
+      ["2026-01-07", "96"],
+      ["2026-01-12", "97.5"],
+      ["2026-01-19", "101"],
+      ["2026-01-26", "103"],
+      ["2026-01-28", "104"],
+      ["2026-02-02", "102"],
+      ["2026-02-05", "105"],
+    ),
+  }),
+  B: position({
+    type: "stock",
+    movements: [
+      trade("buy", "2026-01-02", "20", "50", { fees: "2" }),
+      {
+        id: "dividend-q",
+        type: "dividend",
+        date: "2026-01-21",
+        grossAmount: "10",
+        taxWithheld: "2.6",
+        fxRate: "1",
+      },
+    ],
+    prices: prices(
+      ["2026-01-02", "50"],
+      ["2026-01-09", "47"],
+      ["2026-01-16", "45.5"],
+      ["2026-01-23", "48"],
+      ["2026-01-30", "49"],
+      ["2026-02-04", "51"],
+    ),
+  }),
+  taxes: [
+    { id: "cg", date: "2026-01-29", kind: "capital_gain" as const, amount: "5" },
+    { id: "bollo", date: "2026-01-31", kind: "stamp_duty" as const, amount: "3" },
+  ],
+};

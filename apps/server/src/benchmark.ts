@@ -4,7 +4,6 @@ import {
   benchmarkSeries,
   type DatedPrice,
   dec,
-  type Performance,
   round,
   toDecimalString,
 } from "@broke/domain";
@@ -294,7 +293,7 @@ export async function benchmarkInput(db: Db, assetId: number): Promise<Benchmark
 /** The benchmark aligned with the points of a horizon. */
 export function benchmarkOver(
   input: BenchmarkInput,
-  p: Pick<Performance, "start" | "points">,
+  p: { readonly start: string; readonly points: readonly { readonly date: string }[] },
   dayOnly: boolean,
 ): BenchmarkSeries | null {
   // Over one session, a benchmark without a price of it would read as no change at all.

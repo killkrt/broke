@@ -11,6 +11,7 @@ import {
   guessMapping,
   type ImportDraft,
   type ImportMapping,
+  importLabels,
   importMovements,
   likelyDuplicates,
   mappingFits,
@@ -18,6 +19,7 @@ import {
   parseFileNumber,
   priceFactor,
   readCsv,
+  TRADE_REPUBLIC,
 } from "../src/index.ts";
 
 // Invented data in the layout of a real Directa export: every row type it uses.
@@ -120,7 +122,7 @@ describe("Directa file", () => {
   });
 
   it("joins fills, fees and accrued interest of an order", () => {
-    expect(find(drafts, "DE000A0S9GB0", "buy")).toMatchObject([
+    expect(find(drafts, "DE000A1E0HR8", "buy")).toMatchObject([
       { quantity: "18", amount: "1268.1", fees: "0", lines: [27, 26, 25] },
     ]);
     const [btp] = find(drafts, "IT0005367492", "buy");
@@ -219,9 +221,230 @@ describe("Directa file", () => {
 
   it("reads the market from the ticker", () => {
     expect(directaTicker("M.512016")).toEqual({ market: "mot", symbol: "512016" });
-    expect(directaTicker("X.4GLD")).toEqual({ market: "xetra", symbol: "4GLD" });
+    expect(directaTicker("X.XAD5")).toEqual({ market: "xetra", symbol: "XAD5" });
     expect(directaTicker(".AAPL")).toEqual({ market: "us", symbol: "AAPL" });
     expect(directaTicker("1MSFT")).toEqual({ market: "milan", symbol: "1MSFT" });
+  });
+});
+
+// Invented rows in the layout of Trade Republic's export: cash rows have no asset class.
+const TR_HEADER =
+  '"datetime","date","account_type","category","type","asset_class","name","symbol","shares","price","amount","fee","tax","currency","original_amount","original_currency","fx_rate","description","transaction_id","counterparty_name","counterparty_iban","payment_reference","mcc_code"';
+const trRow = (cells: Record<string, string>) =>
+  TR_HEADER.split(",")
+    .map((h) => `"${cells[h.replaceAll('"', "")] ?? ""}"`)
+    .join(",");
+const trFile = (rows: Record<string, string>[]) =>
+  `${[TR_HEADER, ...rows.map(trRow)].join("\n")}\n`;
+const trade = (
+  id: string,
+  date: string,
+  type: string,
+  assetClass: string,
+  symbol: string,
+  shares: string,
+  price: string,
+  amount: string,
+  fee = "",
+  tax = "",
+) => ({
+  date,
+  category: "TRADING",
+  type,
+  asset_class: assetClass,
+  name: `Titolo ${symbol}`,
+  symbol,
+  shares,
+  price,
+  amount,
+  fee,
+  tax,
+  currency: "EUR",
+  transaction_id: id,
+});
+
+describe("Trade Republic file", () => {
+  const FILE = trFile([
+    {
+      date: "2026-01-02",
+      category: "CASH",
+      type: "TRANSFER_INBOUND",
+      amount: "9000.00",
+      transaction_id: "c1",
+    },
+    trade(
+      "t1",
+      "2026-01-05",
+      "BUY",
+      "FUND",
+      "IE0000000011",
+      "10.0000000000",
+      "50.120000",
+      "-501.20",
+      "-1.00",
+    ),
+    trade("t2", "2026-01-05", "BUY", "FUND", "IE0000000011", "0.0123450000", "50.120000", "-0.62"),
+    // A bond: price per unit of nominal, the amount has the accrued interest, a tax credit on it.
+    trade(
+      "t3",
+      "2026-01-07",
+      "BUY",
+      "BOND",
+      "XS0000000017",
+      "2000.0000000000",
+      "0.985000",
+      "-2010.00",
+      "-1.00",
+      "2.50",
+    ),
+    {
+      date: "2026-01-08",
+      category: "CASH",
+      type: "CARD_TRANSACTION",
+      name: "NEGOZIO",
+      amount: "-12.30",
+      transaction_id: "c2",
+    },
+    {
+      date: "2026-01-09",
+      category: "CASH",
+      type: "TAX_OPTIMIZATION",
+      amount: "0.000000",
+      tax: "-0.40",
+      transaction_id: "c3",
+    },
+    {
+      date: "2026-01-10",
+      category: "CASH",
+      type: "BENEFITS_SAVEBACK",
+      asset_class: "FUND",
+      name: "Titolo",
+      symbol: "IE0000000011",
+      amount: "4.50",
+      transaction_id: "c4",
+    },
+    trade(
+      "t4",
+      "2026-02-02",
+      "SELL",
+      "FUND",
+      "IE0000000011",
+      "-10.0000000000",
+      "55.000000",
+      "550.00",
+      "-1.00",
+      "-1.27",
+    ),
+    trade(
+      "t5",
+      "2026-02-03",
+      "SELL",
+      "BOND",
+      "XS0000000017",
+      "-2000.0000000000",
+      "0.990000",
+      "1995.00",
+      "-1.00",
+      "-1.10",
+    ),
+    trade(
+      "t6",
+      "2026-02-04",
+      "BUY",
+      "STOCK",
+      "FR0000000016",
+      "100.0000000000",
+      "20.000000",
+      "-2000.00",
+      "-1.00",
+      "-8.00",
+    ),
+    trade("t7", "2026-02-05", "BUY", "CRYPTO", "BTC", "0.0001000000", "60000.000000", "-6.00"),
+  ]);
+  const t = table(FILE);
+  const result = importMovements(t, TRADE_REPUBLIC);
+  const { drafts } = result;
+
+  it("is recognised by its columns", () => {
+    expect(mappingFits(t, TRADE_REPUBLIC)).toBe(true);
+    expect(mappingFits(t, DIRECTA)).toBe(false);
+    expect(mappingFits(table(DIRECTA_FILE), TRADE_REPUBLIC)).toBe(false);
+  });
+
+  it("reads only the rows of a security", () => {
+    expect(result.issues).toEqual([]);
+    expect(result.ignored).toEqual([
+      { label: "TRANSFER_INBOUND", count: 1 },
+      { label: "CARD_TRANSACTION", count: 1 },
+      { label: "TAX_OPTIMIZATION", count: 1 },
+      { label: "BENEFITS_SAVEBACK", count: 1 },
+    ]);
+    expect(importLabels(t, "type", "asset_class").map((l) => l.label)).toEqual([
+      "BUY",
+      "SELL",
+      "BENEFITS_SAVEBACK",
+    ]);
+    expect(drafts.map((d) => [d.kind, d.date, d.security])).toEqual([
+      ["buy", "2026-01-05", "IE0000000011"],
+      ["buy", "2026-01-05", "IE0000000011"],
+      ["buy", "2026-01-07", "XS0000000017"],
+      ["tax", "2026-01-07", "XS0000000017"],
+      ["sell", "2026-02-02", "IE0000000011"],
+      ["tax", "2026-02-02", "IE0000000011"],
+      ["sell", "2026-02-03", "XS0000000017"],
+      ["tax", "2026-02-03", "XS0000000017"],
+      ["buy", "2026-02-04", "FR0000000016"],
+      ["tax", "2026-02-04", "FR0000000016"],
+      // A symbol that is not an ISIN is the ticker.
+      ["buy", "2026-02-05", "BTC"],
+    ]);
+  });
+
+  it("keeps each transaction apart, by its id", () => {
+    const [a, b] = drafts;
+    expect(a).toMatchObject({ key: "order|t1|buy|2026-01-05|IE0000000011", quantity: "10" });
+    expect(a).toMatchObject({ price: "50.12", amount: "501.2", fees: "1", accrued: null });
+    expect(b).toMatchObject({ quantity: "0.012345", fees: "0", accrued: null });
+    expect(draftPrice(a as ImportDraft, "etf")).toBe("50.12");
+  });
+
+  it("takes a bond's price per unit and the rest of the amount as accrued interest", () => {
+    const [buy] = find(drafts, "XS0000000017", "buy");
+    const [sell] = find(drafts, "XS0000000017", "sell");
+    expect(buy).toMatchObject({ quantity: "2000", amount: "1970", accrued: "40", fees: "1" });
+    expect(sell).toMatchObject({ quantity: "2000", amount: "1980", accrued: "15", fees: "1" });
+    expect(draftPrice(buy as ImportDraft, "bond")).toBe("98.5");
+    expect(draftPrice(sell as ImportDraft, "bond")).toBe("99");
+  });
+
+  it("makes the tax of a trade a tax movement of the right kind", () => {
+    const taxes = drafts
+      .filter((d) => d.kind === "tax")
+      .map((d) => [d.security, d.taxKind, d.taxAmount]);
+    expect(taxes).toEqual([
+      ["XS0000000017", "withholding", "-2.5"],
+      ["IE0000000011", "capital_gain", "1.27"],
+      ["XS0000000017", "withholding", "1.1"],
+      ["FR0000000016", "other", "8"],
+    ]);
+  });
+
+  it("refuses an amount below the value", () => {
+    const bad = trFile([
+      trade("x", "2026-01-05", "BUY", "BOND", "XS0000000017", "1000", "1.0", "-990.00"),
+    ]);
+    expect(importMovements(table(bad), TRADE_REPUBLIC).issues).toMatchObject([
+      { code: "bad_number", text: "-990" },
+    ]);
+  });
+
+  it("leaves the tax out with its trade when the row cannot be read", () => {
+    const bad = trFile([
+      trade("x", "2026-01-05", "BUY", "FUND", "IE0000000011", "1", "10", "abc", "", "-1"),
+    ]);
+    const r = importMovements(table(bad), TRADE_REPUBLIC);
+    expect(r.drafts).toEqual([]);
+    expect(r.issues).toMatchObject([{ code: "bad_number" }]);
   });
 });
 
