@@ -27,10 +27,15 @@ function set(next: boolean): void {
 export const isOffline = (): boolean => offline;
 
 export function useOffline(): boolean {
-  return useSyncExternalStore((listener) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  }, isOffline);
+  // The third one for rendering outside a browser (the component tests).
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    isOffline,
+    isOffline,
+  );
 }
 
 /** The server has answered. */

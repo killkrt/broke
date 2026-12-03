@@ -1,0 +1,268 @@
+{
+  "_source": "docs/domain.md, Example S: invented securities, prices and quantities shaped like the user's sheet; values computed independently from domain.md (exact rational arithmetic), not from the code. Values as domain.md writes them: 'x.yz' is the exact value rounded half away from zero to those decimals, 'x.yz…' is it truncated; a value with no '…' that terminates is written in full; *Pct fields are percentages (weight 56.30 = 56.30%), differences in points. The creation date is not in the example and changes none of its figures.",
+  "S": {
+    "plan": {
+      "target": "40000",
+      "targetDate": "2027-12-31",
+      "budget": "1400",
+      "createdOn": "2026-09-01",
+      "closedOn": null,
+      "classes": [
+        { "id": "Azioni", "name": "Azioni", "weight": "70", "retired": false },
+        { "id": "Commodities", "name": "Commodities", "weight": "10", "retired": false },
+        { "id": "Bond", "name": "Bond", "weight": "20", "retired": false }
+      ],
+      "securities": [
+        {
+          "id": "Equity",
+          "classId": "Azioni",
+          "assetId": "Equity",
+          "share": "100",
+          "fractional": false,
+          "retired": false
+        },
+        {
+          "id": "Gold",
+          "classId": "Commodities",
+          "assetId": "Gold",
+          "share": "100",
+          "fractional": false,
+          "retired": false
+        },
+        {
+          "id": "Agg",
+          "classId": "Bond",
+          "assetId": "Agg",
+          "share": "75",
+          "fractional": false,
+          "retired": false
+        },
+        {
+          "id": "Infl",
+          "classId": "Bond",
+          "assetId": "Infl",
+          "share": "25",
+          "fractional": false,
+          "retired": false
+        }
+      ]
+    },
+    "assets": [
+      { "id": "Equity", "type": "etf", "prices": [["2026-12-03", "24.50"]] },
+      { "id": "Gold", "type": "etc_etn", "prices": [["2026-12-03", "61.80"]] },
+      { "id": "Agg", "type": "etf", "prices": [["2026-12-03", "5.12"]] },
+      { "id": "Infl", "type": "etf", "prices": [["2026-12-03", "98.40"]] }
+    ],
+    "movements": [
+      {
+        "id": "g1",
+        "asset": "Gold",
+        "type": "buy",
+        "date": "2025-07-14",
+        "quantity": "10",
+        "price": "52.30",
+        "linked": true
+      },
+      {
+        "id": "g2",
+        "asset": "Gold",
+        "type": "buy",
+        "date": "2025-10-01",
+        "quantity": "12",
+        "price": "55.10",
+        "linked": true
+      },
+      {
+        "id": "g3",
+        "asset": "Gold",
+        "type": "buy",
+        "date": "2026-08-03",
+        "quantity": "18",
+        "price": "58.75",
+        "linked": true
+      },
+      {
+        "id": "g4",
+        "asset": "Gold",
+        "type": "buy",
+        "date": "2026-11-16",
+        "quantity": "20",
+        "price": "60.20",
+        "linked": true
+      },
+      {
+        "id": "e1",
+        "asset": "Equity",
+        "type": "buy",
+        "date": "2026-08-03",
+        "quantity": "400",
+        "price": "22.84",
+        "linked": true
+      },
+      {
+        "id": "e2",
+        "asset": "Equity",
+        "type": "buy",
+        "date": "2026-10-01",
+        "quantity": "60",
+        "price": "23.61",
+        "linked": true
+      },
+      {
+        "id": "e3",
+        "asset": "Equity",
+        "type": "buy",
+        "date": "2026-11-02",
+        "quantity": "55",
+        "price": "24.05",
+        "linked": true
+      },
+      {
+        "id": "i1",
+        "asset": "Infl",
+        "type": "buy",
+        "date": "2026-08-03",
+        "quantity": "15",
+        "price": "96.25",
+        "linked": true
+      },
+      {
+        "id": "a1",
+        "asset": "Agg",
+        "type": "buy",
+        "date": "2026-08-04",
+        "quantity": "900",
+        "price": "5.064",
+        "linked": true
+      }
+    ],
+    "steps": [
+      {
+        "today": "2026-12-03",
+        "add": [],
+        "expected": {
+          "deposited": "21322.4",
+          "value": "22409.5",
+          "gain": "1087.1",
+          "gainPct": "5.10",
+          "progressPct": "53.306",
+          "monthsLeft": 13,
+          "left": "18677.6",
+          "requiredPerMonth": "1436.7384…",
+          "capital": "41087.1",
+          "invested": "0",
+          "proposed": "1367.26",
+          "margin": "32.74",
+          "budgetAlone": "39522.4",
+          "reached": false,
+          "late": false,
+          "classes": { "Bond": { "weightPct": "27.14920…", "differencePct": "7.15" } },
+          "securities": {
+            "Equity": {
+              "units": "515",
+              "deposited": "11875.35",
+              "value": "12617.5",
+              "weightPct": "56.30",
+              "differencePct": "-13.70",
+              "targetUnits": "1174",
+              "targetUnitsRaw": "1173.91…",
+              "missing": "659",
+              "progressPct": "43.87",
+              "asked": "51",
+              "toBuyCost": "1249.5"
+            },
+            "Gold": {
+              "units": "60",
+              "deposited": "3445.7",
+              "value": "3708",
+              "weightPct": "16.55",
+              "differencePct": "6.55",
+              "targetUnits": "66",
+              "targetUnitsRaw": "66.48…",
+              "missing": "6",
+              "progressPct": "90.91",
+              "asked": "0",
+              "toBuyCost": "0"
+            },
+            "Agg": {
+              "units": "900",
+              "deposited": "4557.6",
+              "value": "4608",
+              "weightPct": "20.56",
+              "differencePct": "5.56",
+              "targetUnits": "1204",
+              "targetUnitsRaw": "1203.72…",
+              "missing": "304",
+              "progressPct": "74.75",
+              "asked": "23",
+              "toBuyCost": "117.76"
+            },
+            "Infl": {
+              "units": "15",
+              "deposited": "1443.75",
+              "value": "1476",
+              "weightPct": "6.59",
+              "differencePct": "1.59",
+              "targetUnits": "21",
+              "targetUnitsRaw": "20.87…",
+              "missing": "6",
+              "progressPct": "71.43",
+              "asked": "0",
+              "toBuyCost": "0"
+            }
+          }
+        }
+      },
+      {
+        "today": "2026-12-04",
+        "add": [
+          {
+            "id": "e4",
+            "asset": "Equity",
+            "type": "buy",
+            "date": "2026-12-04",
+            "quantity": "51",
+            "price": "24.50",
+            "linked": true
+          }
+        ],
+        "expected": {
+          "deposited": "22571.9",
+          "value": "23659",
+          "capital": "41087.1",
+          "invested": "1249.5",
+          "proposed": "117.76",
+          "margin": "32.74",
+          "requiredPerMonth": "1340.6230…",
+          "budgetAlone": "39522.4",
+          "securities": {
+            "Equity": {
+              "units": "566",
+              "targetUnits": "1174",
+              "missing": "608",
+              "bought": "51",
+              "asked": "51",
+              "toBuy": "0"
+            }
+          }
+        }
+      },
+      {
+        "today": "2026-12-04",
+        "add": [
+          {
+            "id": "e4",
+            "asset": "Equity",
+            "type": "buy",
+            "date": "2026-12-04",
+            "quantity": "51",
+            "price": "24.50",
+            "linked": false
+          }
+        ],
+        "sameAsStep": 0,
+        "notLinked": 1
+      }
+    ]
+  }
+}

@@ -150,9 +150,9 @@ function changed(
   );
 }
 
-export function importer(deps: { db: Db; prices: Prices }) {
+export function importer(deps: { db: Db; prices: Prices; now?: () => Date }) {
   const { db } = deps;
-  const store = movementStore(db);
+  const store = movementStore(db, deps.now);
 
   async function match(ownerId: number, request: ImportRequest, list: readonly ImportSecurity[]) {
     const o = owned(db, ownerId);
@@ -509,42 +509,45 @@ export function importer(deps: { db: Db; prices: Prices }) {
         groups.set(`${g.portfolioId}|${g.assetId}`, g);
       }
     }
-    return store.guarded(async (trx) => {
-      // Confirmed twice at once: what the other request wrote is not written again.
-      const written = await trx
-        .selectFrom("movements")
-        .innerJoin("portfolios", "portfolios.id", "movements.portfolio_id")
-        .select(["movements.import_key", "movements.portfolio_id", "movements.broker"])
-        .where("portfolios.owner_id", "=", ownerId)
-        .where("movements.import_key", "is not", null)
-        .execute();
-      const todo = rows.filter(
-        (row) =>
-          !written.some(
-            (w) =>
-              w.import_key === row.import_key &&
-              sameOrigin(row.import_key, w, row.portfolio_id, row.broker),
-          ),
-      );
-      for (const row of todo) {
-        await trx
-          .insertInto("movements")
-          .values({ ...row, created_at: now, updated_at: now })
+    return store.guarded(
+      async () => rows.map((r) => r.portfolio_id),
+      async (trx) => {
+        // Confirmed twice at once: what the other request wrote is not written again.
+        const written = await trx
+          .selectFrom("movements")
+          .innerJoin("portfolios", "portfolios.id", "movements.portfolio_id")
+          .select(["movements.import_key", "movements.portfolio_id", "movements.broker"])
+          .where("portfolios.owner_id", "=", ownerId)
+          .where("movements.import_key", "is not", null)
           .execute();
-      }
-      // The next file finds the same security without asking.
-      for (const s of p.securities) {
-        if (s.matchedBy !== "chosen" || !s.asset || s.skipped) continue;
-        await trx
-          .insertInto("import_aliases")
-          .values({ owner_id: ownerId, security_key: s.key, asset_id: s.asset.id })
-          .onConflict((oc) =>
-            oc.columns(["owner_id", "security_key"]).doUpdateSet({ asset_id: s.asset?.id ?? 0 }),
-          )
-          .execute();
-      }
-      return { result: todo.length, groups: [...groups.values()] };
-    });
+        const todo = rows.filter(
+          (row) =>
+            !written.some(
+              (w) =>
+                w.import_key === row.import_key &&
+                sameOrigin(row.import_key, w, row.portfolio_id, row.broker),
+            ),
+        );
+        for (const row of todo) {
+          await trx
+            .insertInto("movements")
+            .values({ ...row, created_at: now, updated_at: now })
+            .execute();
+        }
+        // The next file finds the same security without asking.
+        for (const s of p.securities) {
+          if (s.matchedBy !== "chosen" || !s.asset || s.skipped) continue;
+          await trx
+            .insertInto("import_aliases")
+            .values({ owner_id: ownerId, security_key: s.key, asset_id: s.asset.id })
+            .onConflict((oc) =>
+              oc.columns(["owner_id", "security_key"]).doUpdateSet({ asset_id: s.asset?.id ?? 0 }),
+            )
+            .execute();
+        }
+        return { result: todo.length, groups: [...groups.values()] };
+      },
+    );
   }
 
   return { preview, commit, chosen };

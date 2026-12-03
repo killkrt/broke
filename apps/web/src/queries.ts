@@ -2,6 +2,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/r
 import { api, type Schemas, unwrap } from "./api/client.ts";
 import { saveFile } from "./export.ts";
 import { useOffline } from "./offline/connection.ts";
+import { type ActivePlans, matchesPlanFilter, type PlanFilter } from "./planLink.ts";
 
 export type Portfolio = Schemas["Portfolio"];
 export type Asset = Schemas["Asset"];
@@ -248,7 +249,7 @@ export function useUpdateAsset() {
 }
 
 /** Each list keeps the movements with one of its values; empty or missing keeps them all. */
-export interface MovementFilter {
+export interface MovementFilter extends PlanFilter {
   portfolioIds?: readonly number[] | undefined;
   assetId?: number | undefined;
   types?: readonly Movement["type"][] | undefined;
@@ -257,11 +258,14 @@ export interface MovementFilter {
   years?: readonly string[] | undefined;
 }
 
-/** The whole list is asked for once and filtered here, so every filter also works offline. */
-export function useMovements(filter: MovementFilter = {}) {
+/**
+ * The whole list is asked for once and filtered here, so every filter also works offline. `plans`:
+ * the active plan of each portfolio, for the filter on links.
+ */
+export function useMovements(filter: MovementFilter = {}, plans: ActivePlans = new Map()) {
   return useQuery({
     ...movementsQuery,
-    select: (list) => list.filter((m) => matches(m, filter)),
+    select: (list) => list.filter((m) => matches(m, filter, plans)),
   });
 }
 
@@ -269,8 +273,9 @@ function oneOf<T>(list: readonly T[] | undefined, value: T | null): boolean {
   return !list?.length || (value !== null && list.includes(value));
 }
 
-export function matches(m: Movement, f: MovementFilter): boolean {
+export function matches(m: Movement, f: MovementFilter, plans: ActivePlans = new Map()): boolean {
   return (
+    matchesPlanFilter(m, f, plans) &&
     (!f.assetId || m.assetId === f.assetId) &&
     oneOf(f.portfolioIds, m.portfolioId) &&
     oneOf(f.types, m.type) &&
@@ -282,7 +287,9 @@ export function matches(m: Movement, f: MovementFilter): boolean {
 export function isFiltered(f: MovementFilter): boolean {
   return (
     f.assetId !== undefined ||
-    [f.portfolioIds, f.types, f.brokers, f.years].some((list) => (list?.length ?? 0) > 0)
+    [f.portfolioIds, f.types, f.brokers, f.years, f.links, f.months, f.assetIds].some(
+      (list) => (list?.length ?? 0) > 0,
+    )
   );
 }
 

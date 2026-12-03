@@ -1,8 +1,15 @@
 import { type Kysely, sql } from "kysely";
 import { Migrator } from "kysely/migration";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { buildApp } from "../src/app.ts";
+import { LoginLimiter } from "../src/auth/rate-limit.ts";
+import { createUser } from "../src/auth/users.ts";
 import { allowSchemaEdits, type Db, openDatabase } from "../src/db/database.ts";
 import { migrateToLatest, migrations } from "../src/db/migrate.ts";
+import { fixtureHttp } from "../src/prices/http.ts";
+import { createPrices } from "../src/prices/index.ts";
+import { FIXTURES, PASSWORD } from "./helpers.ts";
+import { RECORDED_AT } from "./price-scenarios.ts";
 
 /**
  * Guardrail 7: a database created at any earlier migration, with data, upgrades to the latest
@@ -201,6 +208,38 @@ const fixtures: Record<string, Fixture> = {
       await expect(run(db, ["update users set language = 'de'"])).rejects.toThrow(/CHECK/);
     },
   },
+  "0013_plans": {
+    seed: (db) =>
+      run(db, [
+        `insert into plans (id, owner_id, portfolio_id, state, target, target_date, budget, created_on, recorded_through, created_at, updated_at)
+           values (1, 1, 1, 'active', '40000', '2027-12-31', '1400', '2026-12-03', '2026-11', 'now', 'now')`,
+        "insert into plan_classes (id, owner_id, plan_id, name, weight, retired, position) values (1, 1, 1, 'Azioni', '65', 0, 0), (2, 1, 1, 'Bond', '35', 0, 1)",
+        `insert into plan_securities (id, owner_id, plan_id, class_id, asset_id, share, fractional, retired, position)
+           values (1, 1, 1, 1, 2, '100', 0, 0, 0), (2, 1, 1, 2, 3, '100', 1, 0, 0)`,
+        "insert into plan_links (owner_id, plan_id, portfolio_id, movement_id) values (1, 1, 1, 1)",
+        `insert into plan_months (owner_id, plan_id, month, asset_id, class_id, class_name, asked_units, price, asked_amount)
+           values (1, 1, '2026-11', 2, 1, 'Azioni', '77', '11.76', '905.52')`,
+      ]),
+    check: async (db) => {
+      expect(await rows(db, "select state, target, budget, recorded_through from plans")).toEqual([
+        { state: "active", target: "40000", budget: "1400", recorded_through: "2026-11" },
+      ]);
+      expect(await rows(db, "select name, weight from plan_classes order by position")).toEqual([
+        { name: "Azioni", weight: "65" },
+        { name: "Bond", weight: "35" },
+      ]);
+      expect(
+        await rows(db, "select asset_id, share, fractional from plan_securities order by id"),
+      ).toEqual([
+        { asset_id: 2, share: "100", fractional: 0 },
+        { asset_id: 3, share: "100", fractional: 1 },
+      ]);
+      expect(await rows(db, "select movement_id from plan_links")).toEqual([{ movement_id: 1 }]);
+      expect(await rows(db, "select asked_units, price, asked_amount from plan_months")).toEqual([
+        { asked_units: "77", price: "11.76", asked_amount: "905.52" },
+      ]);
+    },
+  },
 };
 
 const names = Object.keys(migrations);
@@ -369,5 +408,247 @@ describe("schema constraints", () => {
     await expect(sql`delete from portfolios where id = 1`.execute(db)).rejects.toThrow(
       /FOREIGN KEY/,
     );
+  });
+});
+
+describe("plans (0013)", () => {
+  let db: Db;
+  const k = () => db as unknown as Kysely<unknown>;
+  const fails = (statement: string, error: RegExp) =>
+    expect(run(k(), [statement]), statement).rejects.toThrow(error);
+
+  beforeEach(async () => {
+    db = openDatabase(":memory:");
+    await migrateToLatest(db);
+    await run(k(), [
+      "insert into users (id, username, display_name, password_hash, created_at) values (1, 'anna', 'Anna', 'x', 'now'), (2, 'bruno', 'Bruno', 'x', 'now')",
+      "insert into portfolios (id, owner_id, name, created_at) values (1, 1, 'P', 'now'), (2, 1, 'Q', 'now'), (3, 2, 'B', 'now')",
+      "insert into assets (id, type, name, quote_currency, tax_class, price_provider, price_key, created_at) values (1, 'etf', 'A', 'EUR', 'standard', 'borsa_italiana', 'A.ETF', 'now'), (2, 'etf', 'B', 'EUR', 'standard', 'borsa_italiana', 'B.ETF', 'now')",
+      `insert into movements (id, portfolio_id, asset_id, type, date, currency, fx_rate, quantity, price, fees, created_at, updated_at)
+         values (1, 1, 1, 'buy', '2026-10-01', 'EUR', '1', '10', '100', '0', 'now', 'now'),
+                (2, 2, 1, 'buy', '2026-10-01', 'EUR', '1', '10', '100', '0', 'now', 'now')`,
+      `insert into plans (id, owner_id, portfolio_id, state, target, target_date, created_on, created_at, updated_at)
+         values (1, 1, 1, 'active', '1000', '2027-12-31', '2026-10-01', 'now', 'now')`,
+      "insert into plan_classes (id, owner_id, plan_id, name, weight, position) values (1, 1, 1, 'Azioni', '100', 0)",
+      "insert into plan_securities (id, owner_id, plan_id, class_id, asset_id, share, position) values (1, 1, 1, 1, 1, '100', 0)",
+    ]);
+  });
+
+  afterEach(async () => {
+    await db.destroy();
+  });
+
+  const plan = (id: number, portfolio: number, state: string, owner = 1) =>
+    `insert into plans (id, owner_id, portfolio_id, state, target, target_date, created_on, closed_on, created_at, updated_at)
+       values (${id}, ${owner}, ${portfolio}, '${state}', '1000', '2027-12-31', '2026-10-01', ${state === "closed" ? "'2026-11-01'" : "null"}, 'now', 'now')`;
+  const count = async (table: string) =>
+    (await rows(k(), `select count(*) as n from ${table}`))[0] as { n: number };
+
+  it("allows one active plan per portfolio, and closed ones beside it", async () => {
+    await fails(plan(2, 1, "active"), /UNIQUE/);
+    await run(k(), [plan(2, 1, "closed"), plan(3, 2, "active")]);
+    await fails(
+      "insert into plans (owner_id, portfolio_id, state, target, target_date, created_on, created_at, updated_at) values (1, 1, 'closed', '1', '2027-01-01', '2026-01-01', 'now', 'now')",
+      /CHECK/,
+    );
+  });
+
+  it("never puts a plan on another owner's portfolio", async () => {
+    await fails(plan(2, 3, "active"), /FOREIGN KEY/);
+  });
+
+  it("checks amounts, weights and shares", async () => {
+    for (const t of ["0", "-1", "1e3", 5]) {
+      await expect(
+        sql`update plans set target = ${t} where id = 1`.execute(db),
+        String(t),
+      ).rejects.toThrow(/CHECK/);
+    }
+    for (const w of ["0", "100.01", "101", "33.333", "-5", 50]) {
+      await expect(
+        sql`update plan_classes set weight = ${w} where id = 1`.execute(db),
+        String(w),
+      ).rejects.toThrow(/CHECK/);
+    }
+    for (const w of ["0.01", "33.33", "100"])
+      await sql`update plan_classes set weight = ${w}`.execute(db);
+    // 0 exactly when retired.
+    await expect(sql`update plan_securities set retired = 1`.execute(db)).rejects.toThrow(/CHECK/);
+    await sql`update plan_securities set retired = 1, share = '0'`.execute(db);
+    await expect(sql`update plan_securities set retired = 0`.execute(db)).rejects.toThrow(/CHECK/);
+  });
+
+  it("lists an asset once per plan, in a class of the same plan", async () => {
+    await fails(
+      "insert into plan_securities (owner_id, plan_id, class_id, asset_id, share, position) values (1, 1, 1, 1, '50', 1)",
+      /UNIQUE/,
+    );
+    await run(k(), [plan(2, 2, "active")]);
+    await fails(
+      "insert into plan_securities (owner_id, plan_id, class_id, asset_id, share, position) values (1, 2, 1, 2, '100', 0)",
+      /FOREIGN KEY/,
+    );
+    await fails(
+      "insert into plan_classes (owner_id, plan_id, name, weight, position) values (2, 1, 'X', '10', 1)",
+      /FOREIGN KEY/,
+    );
+  });
+
+  it("links only movements of the plan's portfolio", async () => {
+    await run(k(), [
+      "insert into plan_links (owner_id, plan_id, portfolio_id, movement_id) values (1, 1, 1, 1)",
+    ]);
+    await fails(
+      "insert into plan_links (owner_id, plan_id, portfolio_id, movement_id) values (1, 1, 1, 2)",
+      /FOREIGN KEY/,
+    );
+    await fails(
+      "insert into plan_links (owner_id, plan_id, portfolio_id, movement_id) values (1, 1, 2, 2)",
+      /FOREIGN KEY/,
+    );
+    // A linked movement cannot change portfolio while linked: the API drops the link first.
+    await fails("update movements set portfolio_id = 2 where id = 1", /FOREIGN KEY/);
+    await run(k(), ["delete from movements where id = 1"]);
+    expect(await count("plan_links")).toEqual({ n: 0 });
+  });
+
+  it("deletes everything of a plan with it, and plans with their portfolio", async () => {
+    await run(k(), [
+      "insert into plan_links (owner_id, plan_id, portfolio_id, movement_id) values (1, 1, 1, 1)",
+      `insert into plan_months (owner_id, plan_id, month, asset_id, class_id, class_name, asked_units, price, asked_amount)
+         values (1, 1, '2026-10', 1, 1, 'Azioni', '3', null, '0')`,
+    ]);
+    // The month keeps the class's name when the class goes.
+    await run(k(), ["delete from plan_classes where id = 1"]);
+    expect(await count("plan_securities")).toEqual({ n: 0 });
+    expect(await rows(k(), "select class_id, class_name from plan_months")).toEqual([
+      { class_id: null, class_name: "Azioni" },
+    ]);
+    await run(k(), ["delete from plans where id = 1"]);
+    for (const t of ["plan_classes", "plan_securities", "plan_links", "plan_months"]) {
+      expect(await count(t), t).toEqual({ n: 0 });
+    }
+    expect(await count("movements")).toEqual({ n: 2 });
+    await run(k(), [plan(4, 3, "active", 2), "delete from portfolios where id = 3"]);
+    expect(await count("plans")).toEqual({ n: 0 });
+  });
+});
+
+describe("0013_plans on the M14 schema", () => {
+  /** Every table there was before 0013, row by row. */
+  const dump = async (db: Kysely<unknown>) => {
+    const tables = (await rows(
+      db,
+      "select name from sqlite_schema where type = 'table' and name not like 'plan%' and name not like 'kysely%' and name not like 'sqlite%' order by name",
+    )) as { name: string }[];
+    const out: Record<string, unknown[]> = {};
+    for (const { name } of tables)
+      out[name] = await rows(db, `select * from "${name}" order by 1, 2`);
+    return out;
+  };
+
+  /** What the API answers about the portfolio: headline, positions, series, statistics. */
+  const numbers = async (db: Db) => {
+    const prices = createPrices(db, fixtureHttp(FIXTURES), { now: () => RECORDED_AT });
+    const app = await buildApp({
+      db,
+      version: "test",
+      limiter: new LoginLimiter(),
+      prices,
+      now: () => RECORDED_AT,
+    });
+    const login = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { username: "anna", password: PASSWORD, client: "ios" },
+    });
+    const authorization = `Bearer ${login.json().token as string}`;
+    const get = async (url: string) => {
+      const res = await app.inject({
+        method: "GET",
+        url: `/api${url}`,
+        headers: { authorization },
+      });
+      expect(res.statusCode, `${url} ${res.body}`).toBe(200);
+      return res.json();
+    };
+    const out = {
+      portfolios: await get("/portfolios"),
+      overview: await get("/overview?portfolioId=1"),
+      total: await get("/overview"),
+      performance: await get("/performance?portfolioId=1&horizon=max"),
+      statistics: await get("/statistics?portfolioId=1&horizon=max"),
+    };
+    await prices.service.stop();
+    await app.close();
+    return out;
+  };
+
+  it("leaves every row and every portfolio number unchanged", async () => {
+    const db = openDatabase(":memory:");
+    const k = db as unknown as Kysely<unknown>;
+    const migrator = new Migrator({ db: k, provider: { getMigrations: async () => migrations } });
+    allowSchemaEdits(db, true);
+    expect((await migrator.migrateTo("0012_user_language")).error).toBeUndefined();
+    allowSchemaEdits(db, false);
+    await createUser(db, {
+      username: "anna",
+      displayName: "Anna",
+      password: PASSWORD,
+      isAdmin: true,
+    });
+    await run(k, [
+      "insert into portfolios (id, owner_id, name, created_at, position) values (1, 1, 'Lungo', '2026-01-01T00:00:00.000Z', 0)",
+      `insert into assets (id, type, name, quote_currency, tax_class, price_provider, price_key, created_at)
+         values (1, 'etf', 'ETF', 'EUR', 'standard', 'manual', null, '2026-01-01T00:00:00.000Z'),
+                (2, 'stock', 'USD stock', 'USD', 'standard', 'manual', null, '2026-01-01T00:00:00.000Z')`,
+      `insert into movements (portfolio_id, asset_id, type, date, currency, fx_rate, quantity, price, fees, split_new, split_old, gross_amount, tax_withheld, created_at, updated_at)
+         values (1, 1, 'buy', '2025-01-10', 'EUR', '1', '10', '100', '5', null, null, null, null, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z'),
+                (1, 1, 'buy', '2025-03-05', 'EUR', '1', '5', '110', '5', null, null, null, null, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z'),
+                (1, 1, 'sell', '2025-06-02', 'EUR', '1', '6', '120', '5', null, null, null, null, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z'),
+                (1, 1, 'split', '2025-09-01', 'EUR', '1', null, null, null, '3', '1', null, null, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z'),
+                (1, 2, 'buy', '2025-02-03', 'USD', '1.04', '20', '50', '2', null, null, null, null, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z'),
+                (1, 2, 'dividend', '2025-05-15', 'USD', '1.12', null, null, null, null, null, '10', '2.6', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')`,
+      `insert into daily_prices (asset_id, date, close)
+         values (1, '2025-06-30', '121'), (1, '2025-10-01', '41.5'), (1, '2026-11-27', '42'),
+                (2, '2025-06-30', '31'), (2, '2026-11-27', '32')`,
+      "insert into fx_rates (currency, date, rate) values ('USD', '2025-01-02', '1.03'), ('USD', '2026-11-27', '1.16')",
+    ]);
+    const before = await numbers(db);
+    const rowsBefore = await dump(k);
+    await migrateToLatest(db);
+    expect(await dump(k)).toEqual(rowsBefore);
+    expect(await numbers(db)).toEqual(before);
+    // The movement list reads the links, so it is read only after the migration: no movement is
+    // linked to a plan (its rows are compared above).
+    const service = createPrices(db, fixtureHttp(FIXTURES), { now: () => RECORDED_AT });
+    const login = await buildApp({
+      db,
+      version: "test",
+      limiter: new LoginLimiter(),
+      prices: service,
+    });
+    const token = (
+      await login.inject({
+        method: "POST",
+        url: "/api/auth/login",
+        payload: { username: "anna", password: PASSWORD, client: "ios" },
+      })
+    ).json().token as string;
+    const list = (
+      await login.inject({
+        method: "GET",
+        url: "/api/movements",
+        headers: { authorization: `Bearer ${token}` },
+      })
+    ).json() as { planIds: number[] }[];
+    expect(list).toHaveLength(6);
+    expect(list.every((m) => m.planIds.length === 0)).toBe(true);
+    await service.service.stop();
+    await login.close();
+    // Something to compare: a series and statistics, not just empty answers.
+    expect(before.performance.performance).not.toBeNull();
+    expect(before.statistics.statistics).not.toBeNull();
+    await db.destroy();
   });
 });

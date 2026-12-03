@@ -7,6 +7,7 @@ import { UpdateNotice } from "./components/UpdateNotice.tsx";
 import { useGoBack } from "./components/useGoBack.ts";
 import { Icon, type IconName } from "./icons.tsx";
 import { useOffline } from "./offline/connection.ts";
+import { planRoute, usePlan } from "./planQueries.ts";
 import { usePortfolios } from "./queries.ts";
 
 function NavItem(props: {
@@ -14,16 +15,27 @@ function NavItem(props: {
   icon?: IconName;
   end?: boolean;
   sub?: boolean;
+  /** Highlighted on a page under it whose address does not say so (a portfolio's plan). */
+  current?: boolean;
   children: ReactNode;
 }) {
-  return (
-    <NavLink
-      to={props.to}
-      end={props.end ?? false}
-      className={`nav-item${props.sub ? " nav-sub" : ""}`}
-    >
+  const className = `nav-item${props.sub ? " nav-sub" : ""}`;
+  const content = (
+    <>
       {props.icon && <Icon name={props.icon} />}
       <span>{props.children}</span>
+    </>
+  );
+  if (props.current) {
+    return (
+      <Link to={props.to} className={className} aria-current="page">
+        {content}
+      </Link>
+    );
+  }
+  return (
+    <NavLink to={props.to} end={props.end ?? false} className={className}>
+      {content}
     </NavLink>
   );
 }
@@ -45,7 +57,15 @@ export function Shell() {
   const inForm =
     pathname.startsWith("/movimenti/") ||
     pathname === "/importa" ||
-    pathname.startsWith("/liquidita");
+    pathname.startsWith("/liquidita") ||
+    isPlanForm(pathname);
+  // A plan, its form and the closed plans belong to their portfolio (design.md, Navigation).
+  const inPlan = planRoute(pathname);
+  const plan = usePlan(inPlan && "planId" in inPlan ? inPlan.planId : null);
+  const planPortfolio =
+    inPlan && "portfolioId" in inPlan ? inPlan.portfolioId : (plan.data?.portfolioId ?? null);
+  const inPortfolios =
+    pathname === "/" || pathname.startsWith("/portafogli/") || pathname.startsWith("/piani/");
   const inAnalysis = ["/analisi", "/allocazione", "/statistiche", "/calendario", "/tasse"].includes(
     pathname,
   );
@@ -59,7 +79,7 @@ export function Shell() {
         </NavItem>
         <div className="nav-section">{t("nav.portfolios")}</div>
         {portfolios.data?.map((p) => (
-          <NavItem key={p.id} to={`/portafogli/${p.id}`} sub>
+          <NavItem key={p.id} to={`/portafogli/${p.id}`} sub current={p.id === planPortfolio}>
             {p.name}
           </NavItem>
         ))}
@@ -112,10 +132,10 @@ export function Shell() {
         </button>
       )}
       <nav className="tabbar" aria-label={t("nav.label")}>
-        <NavLink to="/" end>
+        <Link to="/" aria-current={inPortfolios ? "page" : undefined}>
           <Icon name="wallet" />
           {t("nav.portfoliosShort")}
-        </NavLink>
+        </Link>
         <NavLink to="/liquidita">
           <Icon name="cash" />
           {t("nav.cash")}
@@ -137,12 +157,19 @@ export function Shell() {
   );
 }
 
+/** The savings plan form, new or edit (it is reached from the plan card or the plan page). */
+function isPlanForm(pathname: string): boolean {
+  return /^\/portafogli\/\d+\/piano\/nuovo$|^\/piani\/\d+\/modifica$/.test(pathname);
+}
+
 /** Pages reached from another one, and those that are so only where there is no sidebar. */
 function backClass(pathname: string): string | null {
+  if (isPlanForm(pathname)) return "";
   if (
     pathname.startsWith("/posizioni/") ||
     pathname.startsWith("/movimenti/") ||
-    pathname.startsWith("/liquidita/")
+    pathname.startsWith("/liquidita/") ||
+    planRoute(pathname) !== null
   ) {
     return "";
   }
@@ -159,7 +186,13 @@ function backClass(pathname: string): string | null {
 }
 
 /** Page title row with the primary "Movimento" button (design.md, top bar). */
-export function TopBar(props: { title: string; children?: ReactNode; hideNew?: boolean }) {
+export function TopBar(props: {
+  title: string;
+  /** Right after the title: a state chip, a menu. */
+  after?: ReactNode;
+  children?: ReactNode;
+  hideNew?: boolean;
+}) {
   const { t } = useTranslation();
   const goBack = useGoBack();
   const back = backClass(useLocation().pathname);
@@ -176,6 +209,7 @@ export function TopBar(props: { title: string; children?: ReactNode; hideNew?: b
         </button>
       )}
       <h1>{props.title}</h1>
+      {props.after}
       <div className="spacer" />
       {props.children}
       {!props.hideNew && (

@@ -1,6 +1,6 @@
 # broke — Concept
 
-Concept defined on 29 November 2026; updated with the user's decisions during M0. Cash accounts and goals, and the English interface, added on 3 December 2026.
+Concept defined on 29 November 2026; updated with the user's decisions during M0. Cash accounts and goals, the English interface and savings plans (PAC) added on 3 December 2026.
 
 ## What it is
 
@@ -21,9 +21,10 @@ It has three parts:
 | Asset types | Stocks, ETFs, ETCs/ETNs, bonds, crypto-assets (Bitcoin bought on Trade Republic; added on 3 December 2026). |
 | Structure | The portfolio is the only container of investments. Each transaction has an optional broker label, used for filters and import. |
 | Cash | Cash accounts, kept apart from the portfolios, with goals that lock part of the cash (asked by the user on 3 December 2026, see "Cash accounts and goals"). |
+| Savings plan (PAC) | A plan on a portfolio: an amount to deposit by a date, with a target allocation by asset class and security. It says what to buy each month and tracks what was bought (asked by the user on 3 December 2026, see "Savings plan (PAC)"). |
 | Language | Italian or English, chosen by each account in the settings and kept on the server; until it chooses, the app follows the device's language (English added on 3 December 2026). Numbers, amounts and dates follow the language: 1.234,56 € in Italian, €1,234.56 in English, typing included. |
 
-Out of scope: mutual funds, cryptocurrencies, deposit accounts (their interest and time locks), cash moved by the portfolios' transactions, income and expense tracking, price alerts, recurring purchases (savings plans, "PAC").
+Out of scope: mutual funds, cryptocurrencies, deposit accounts (their interest and time locks), cash moved by the portfolios' transactions, income and expense tracking, price alerts, placing orders or recording a savings plan's purchases automatically (the plan only proposes; the user buys at the broker and records the movement).
 
 ## Features per platform
 
@@ -41,6 +42,9 @@ Both columns are the same web app; on iPhone and iPad it is installed on the Hom
 | Create a cash account, correct its balance, transfer between accounts | Yes | Yes |
 | Create a goal and lock cash for it | Yes | Yes |
 | See cash, goals and net worth | Yes | Yes |
+| Create, edit and close a savings plan (PAC) on a portfolio | Yes | Yes |
+| Link movements to the savings plan | Yes | Yes |
+| See what to buy this month, the plan's progress and its charts | Yes | Yes |
 | Price refresh every minute while the app is open | Yes | Yes |
 | Import from CSV and from Directa notes (PDF) | Yes | Yes (same pages, designed for a computer; kept visible with backup and users, decided 1 December 2026) |
 | Offline viewing of the latest data | No | Yes |
@@ -106,6 +110,45 @@ Asked by the user on 3 December 2026, with the choices below. It is meant to sta
 | Balance below the locks | A correction or a transfer is never refused, because it records what happened at the bank. If it leaves an account with less than what is locked, the account and its goals are flagged until the user changes the locks (confirmed by the user on 3 December 2026). |
 | Net worth | One figure: value of all portfolios plus the balance of all cash accounts, with the two parts shown. |
 
+## Savings plan (PAC)
+
+Asked by the user on 3 December 2026, with the choices below. Its model is the user's Google Sheet "PAC - Piano di accumulo", which the app is meant to replace: same inputs, same numbers, same purchases proposed for the month. The exact formulas, rebuilt from the sheet, and a worked example with the sheet's own figures are in [domain.md](domain.md), "Savings plan (PAC)".
+
+The plan answers one question: what do I buy this month to reach an amount of deposits by a date, with the allocation I chose? It only proposes. The user buys at the broker, records the movement as always, and links it to the plan.
+
+### Rules
+
+| Topic | Decision |
+| --- | --- |
+| Plan | Belongs to one portfolio, and is private like it. A portfolio has at most one active plan (chosen by the user). The user can close it: a closed plan stays readable, and a new one can then be started on that portfolio. |
+| Target | An amount to accumulate and a target date. The amount is the sum of the deposits at that date, not the market value (as in the sheet). |
+| Monthly budget | Optional: what the user means to deposit each month. It changes no proposal; it is only compared with what the plan asks (margin of the month, where the budget alone would arrive). |
+| Asset classes | The plan's own list, each with a name and a target percentage; the percentages add up to 100%. A new plan starts with Azioni, Commodities and Bond; the user can add, rename, remove and reorder classes. They are labels of the plan, not the app's asset types: an equity ETF and a bond ETF are both ETFs, in two different classes. |
+| Securities | Each class lists its securities, each with a percentage of the class; they add up to 100% in every class. The target weight of a security is the class percentage times its percentage in the class. A security is in a plan only once. It is picked with the usual search and need not be held yet. Stocks, ETFs, ETCs/ETNs and crypto-assets; not a bond held directly, whose nominal and minimum lots do not fit a monthly purchase in units (a bond ETF is an ETF). |
+| Whole units or fractions | Purchases are proposed in whole units, as in the sheet. A security can be marked "bought in fractions" (Trade Republic, Bitcoin): its proposal is then an amount in euro (chosen by the user). |
+| Linked movements | A buy or a sell of one of the plan's securities, in the plan's portfolio, can be linked to the plan. Linking is by hand only (chosen by the user): in the movement form, or on several movements selected in the list. Nothing is linked automatically, neither on entry nor on import. The list of movements can be filtered by linked or not linked. |
+| What the plan counts | Only the linked movements: units held, deposited (buys with their fees, minus sells), value, gain (value minus deposited). So the plan's figures can differ from the portfolio's. Splits are followed; dividends, coupons and taxes are not counted. |
+| This month | For each security, the units (or the amount) to buy this month and their cost: what is missing to its target quantity, spread over the months left to the target date, minus what was already bought and linked in the month. Once the purchase is recorded and linked, the proposal drops to zero. A security above its weight gets nothing; the plan never proposes a sale. |
+| Month by month | Every month keeps, for each security, what the plan asked (units and amount) and what was actually bought (the linked buys of that month). What a past month asked does not change when prices or the plan change later; what was bought always follows the movements. Months before the plan was created show only what was bought. |
+| Changes | Amount, date, budget, classes, securities and percentages can be changed at any time: the current month is computed again, past months keep their record. Removing a security that has linked movements retires it (chosen by the user on 2026-12-03): it stays in the plan at 0%, nothing is proposed for it, its links and its month record are kept, so deposits, value, gain and past months stay right, and it is shown dimmed. It can be brought back by giving it a percentage again. A security with no linked movements is simply removed. A class is removed the same way: its securities with links are retired and it stays, dimmed at 0%, as long as one of them does. Deleting a plan removes the plan, its record and the links; never a movement. |
+| End | When the deposits reach the amount, the plan is shown as reached and proposes nothing more. When the date passes first, the plan is flagged until the user moves the date or closes it. |
+
+### The plan's page
+
+Reached from its portfolio, which also shows a small card with the progress and what is left to buy this month. Like the rest, it is kept for offline viewing.
+
+- **Figures**, as on the sheet's dashboard: value, deposited (with the target), gain, progress towards the target; to buy this month, required deposit per month, months left (with the date), estimated capital at the target date. With a budget: the margin of the month and where the budget alone arrives.
+- **Purchases of the month**: one row per security with units to buy, cost, and what was already bought; the total of the month. A row opens the movement form already filled for that purchase, link to the plan included: it is the one case where the link is proposed, because the user starts from the plan.
+- **Allocation, target and current**: paired bars per class with the difference in points; each class opens on its securities, each with its bar and how far it is from its target quantity.
+- **Deposited and value over time**: two lines from the first linked movement to today, continued by a dashed line from today's deposits to the target amount at the target date (and a second one for the budget alone, when set).
+- **Gain over time**: one bar per month.
+- **Month by month**: bars of asked against bought for each month, split by class; under them a table of months by security, with the months fully bought marked.
+- **Purchases not linked**: when the portfolio has buys of the plan's securities dated this month and not linked, a note says how many, with the way to link them. It is the counterweight to linking by hand.
+
+### Later
+
+The sheet's "Glide" (a suggested path of the class percentages year by year, as an indication only) is left to a later milestone, as the user chose on 3 December 2026.
+
 ## Views
 
 - **Portfolio**: current value, invested capital, value chart, return charts.
@@ -114,6 +157,7 @@ Asked by the user on 3 December 2026, with the choices below. It is meant to sta
 - **Benchmark comparison**: a reference index or ETF overlaid on the TWR chart; each portfolio and the Total have their own, changeable at any time (decided 30 November 2026).
 - **Statistics** (asked by the user on 2026-12-03): for a portfolio or the Total, over a chosen horizon: returns by month and year (always the whole history) with the benchmark year by year; drawdown; volatility, best and worst day and month, positive months, distribution of daily returns; where the gain comes from (prices, fees, income, taxes; realised and latent); the best and worst securities, with their annualised return; deposits over time; fees and concentration; a few counts. Horizons month, year to date, year, max (default) and custom (confirmed by the user on 2026-12-03).
 - **Cash**: the cash accounts with balance, locked and available; the goals with their progress; total cash over time; net worth.
+- **Savings plan (PAC)**: for a portfolio with a plan: progress towards the target, the purchases of the month, target and current allocation, deposits and value over time, the record month by month (see "Savings plan (PAC)").
 - **Calendar of receipts and maturities**: upcoming coupons (computed from each bond's rate and frequency), expected dividends (projected from those received in the last 12 months, shown as an estimate), bond maturities and total received per year.
 
 ## Prices
@@ -142,6 +186,8 @@ A file goes into one portfolio; in the preview single securities can be sent to 
 
 Directa's order notes ("Nota Informativa", PDF) can be uploaded instead of a CSV, several at a time; the rest of the procedure is the same (asked by the user on 1 December 2026).
 
+Imported movements are never linked to a savings plan: the user links them afterwards, by hand.
+
 ## Export and backup
 
 - Export of all transactions to CSV.
@@ -168,6 +214,8 @@ Milestones and tasks are detailed in [plan.md](plan.md).
 
 - The cost basis can differ from the broker's if the same security is split across two portfolios.
 - The balance of a cash account is the one the user last entered: it does not follow purchases, sales or receipts, so it must be corrected by hand.
+- A savings plan counts only the movements linked to it by hand: a purchase that is not linked leaves the plan behind, and the plan keeps proposing it.
+- A savings plan's target is an amount of deposits, not a market value: reaching it says nothing about what the portfolio is worth.
 - No widget. iOS may erase what the installed app keeps on the device (for example when space is short): the data is on the server, so it only costs a connection, and perhaps a new sign-in.
 - The other users must install the VPN on their devices, and the server must stay on.
 

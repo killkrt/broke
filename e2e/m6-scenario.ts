@@ -84,13 +84,26 @@ async function until<T>(get: () => Promise<T>, good: (v: T) => boolean, what: st
   throw new Error(what);
 }
 
-/** Everything the app keeps has arrived: the last thing asked for is the last horizon. */
-const stored = (page: Page, user: string) =>
-  until(
+/**
+ * Everything the app keeps has arrived: each portfolio's statistics (the last thing asked for it)
+ * and the record of each of its plans (M15), as the queries' keys write them.
+ */
+async function stored(page: Page, user: string) {
+  const get = async (url: string) => (await page.request.get(`${BASE}/api${url}`)).json();
+  const portfolios = (await get("/portfolios")) as { id: number }[];
+  const wanted = ['["statistics","total"'];
+  for (const p of portfolios) {
+    wanted.push(`["statistics",${p.id},`);
+    for (const plan of (await get(`/portfolios/${p.id}/plans`)) as { id: number }[]) {
+      wanted.push(`["plan",${plan.id},"months"]`);
+    }
+  }
+  return until(
     () => onDevice(page),
-    (d) => d.user === user && d.keys.some((k) => k.includes('"max"')) && d.keys.length > 20,
+    (d) => d.user === user && wanted.every((w) => d.keys.some((k) => k.startsWith(w))),
     `nothing stored for ${user}`,
   );
+}
 const erased = (page: Page) =>
   until(
     () => onDevice(page),

@@ -6,6 +6,8 @@ function parentOf(pathname: string): string {
   if (pathname.startsWith("/liquidita/")) return "/liquidita";
   if (["/allocazione", "/calendario", "/tasse"].includes(pathname)) return "/analisi";
   if (pathname === "/importa") return "/movimenti";
+  const portfolio = /^\/portafogli\/\d+(?=\/)/.exec(pathname);
+  if (portfolio) return portfolio[0];
   return "/";
 }
 

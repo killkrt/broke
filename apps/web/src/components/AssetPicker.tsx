@@ -28,6 +28,8 @@ export function AssetPicker(props: {
   value: Asset | null;
   onChange: (asset: Asset | null) => void;
   invalid?: boolean;
+  /** Types not offered (the plan leaves out bonds held directly). */
+  excludeTypes?: readonly Asset["type"][];
 }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
@@ -39,18 +41,21 @@ export function AssetPicker(props: {
   const debounced = useDebounced(query.trim(), 450);
   const remote = useAssetSearch(open ? debounced : "");
 
+  const excluded = props.excludeTypes;
   const local = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!assets.data) return [];
-    if (!q) return assets.data.slice(0, 8);
-    return assets.data
+    const offered = excluded ? assets.data.filter((a) => !excluded.includes(a.type)) : assets.data;
+    if (!q) return offered.slice(0, 8);
+    return offered
       .filter((a) => [a.name, a.ticker ?? "", ...a.isins].some((s) => s.toLowerCase().includes(q)))
       .slice(0, 8);
-  }, [assets.data, query]);
+  }, [assets.data, query, excluded]);
 
   // Hide provider results for assets already listed above (also right after creating one).
   const remoteNew = (remote.data ?? []).filter(
     (c) =>
+      !(c.type !== null && excluded?.includes(c.type)) &&
       !local.some(
         (a) =>
           a.id === c.existingAssetId ||

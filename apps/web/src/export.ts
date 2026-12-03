@@ -26,13 +26,24 @@ function cell(value: string, text: boolean, separator: string): string {
     : safe;
 }
 
-/** The movements as a CSV file for a spreadsheet in the interface's language, oldest first. */
+/** Creation date of each savings plan, by id: the export names a plan by it ("PAC dal 05/10/2026"). */
+export type PlanDates = ReadonlyMap<number, string>;
+
+/**
+ * The movements as a CSV file for a spreadsheet in the interface's language, oldest first. The last
+ * column names the plans a movement is linked to (empty when none); the import ignores it.
+ */
 export function movementsCsv(
   movements: readonly Movement[],
   assets: readonly Asset[],
   t: TFunction,
+  plans: PlanDates = new Map(),
 ): string {
   const style = STYLES[formatLanguage()];
+  const plan = (id: number) => {
+    const created = plans.get(id);
+    return created ? t("export.planLabel", { date: style.date(created) }) : t("planLink.chip");
+  };
   const number = (v: string | null) => (v === null ? "" : style.number(v));
   const byId = new Map(assets.map((a) => [a.id, a]));
   const columns: [header: string, text: boolean, value: (m: Movement) => string][] = [
@@ -57,6 +68,7 @@ export function movementsCsv(
     ["total", false, (m) => number(m.cashEur === null ? null : round(m.cashEur, 2))],
     ["broker", true, (m) => m.broker ?? ""],
     ["note", true, (m) => m.note ?? ""],
+    ["plan", true, (m) => m.planIds.map(plan).join(", ")],
   ];
   const lines = [
     columns.map(([header]) => cell(t(`export.columns.${header}`), false, style.separator)),
@@ -97,7 +109,10 @@ export function saveMovements(
   movements: readonly Movement[],
   assets: readonly Asset[],
   t: TFunction,
+  plans?: PlanDates,
 ): void {
-  const csv = new Blob([movementsCsv(movements, assets, t)], { type: "text/csv;charset=utf-8" });
+  const csv = new Blob([movementsCsv(movements, assets, t, plans)], {
+    type: "text/csv;charset=utf-8",
+  });
   void saveFile(`${t("export.fileName")}-${todayRome()}.csv`, csv);
 }

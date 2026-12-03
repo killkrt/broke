@@ -506,7 +506,17 @@ export function assetRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsyn
             .executeTakeFirst();
           if (redeemed) return reply.code(409).send({ error: "asset_has_bond_movements" });
         }
-        await db.transaction().execute(async (trx) => {
+        const updated = await db.transaction().execute(async (trx) => {
+          if (b.type === "bond" && current.type !== "bond") {
+            // A plan never holds a bond held directly (domain.md "Savings plan (PAC)"). Checked in
+            // the transaction of the change, so no plan can take the asset in between.
+            const inPlan = await trx
+              .selectFrom("plan_securities")
+              .select("id")
+              .where("asset_id", "=", id)
+              .executeTakeFirst();
+            if (inPlan) return false;
+          }
           await trx
             .updateTable("assets")
             .set({
@@ -541,7 +551,9 @@ export function assetRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsyn
           }
           // A new maturity, or no longer a bond: generated redemptions follow (domain.md).
           await syncAssetRedemptions(trx, id);
+          return true;
         });
+        if (!updated) return reply.code(409).send({ error: "asset_in_plan" });
         return loadOne(ownerId, id);
       },
     );

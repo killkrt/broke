@@ -284,18 +284,61 @@ function closedHoldingScales(
   return out;
 }
 
-/** Walks one position's value day by day; recomputes only when an input changes. */
-function valuer(position: SeriesPosition) {
-  const f = priceFactor(position.type);
+/** What every price of a position on a day is computed from (domain.md "Valuation series"). */
+function pricing(position: SeriesPosition) {
   const splits = priceSplits(position).map((s) => ({ ...s, day: dayNumber(s.date) }));
   const known = inOwnUnits(position.prices, splits, position.restatable);
   const prices = withFallback(known, position.tradePrices);
   const firstKnown = known[0]?.date;
   const rates = position.rates ? withFallback(position.rates, position.tradeRates) : [];
-  const priceDays = prices.map((p) => dayNumber(p.date));
-  const rateDays = rates.map((r) => dayNumber(r.date));
   const quantities = quantitySteps(position);
   const scales = closedHoldingScales(position, known, quantities);
+  const priceDays = prices.map((p) => dayNumber(p.date));
+  return {
+    splits,
+    prices,
+    priceDays,
+    rates,
+    rateDays: rates.map((r) => dayNumber(r.date)),
+    quantities,
+    /**
+     * The price of `prices[ip]` on `day`, per unit as units are on that day, in the asset currency,
+     * and the rate of `rates[ir]`; null before the first price.
+     */
+    at(ip: number, ir: number, day: number): { price: Decimal; rate: Decimal } | null {
+      const point = prices[ip];
+      if (!point) return null;
+      let price = dec(point.price);
+      for (const s of splits) {
+        if ((priceDays[ip] as number) < s.day && s.day <= day) price = price.div(s.ratio);
+      }
+      if (firstKnown !== undefined && point.date >= firstKnown) {
+        const closed = scales.find((c) => c.from <= day && day < c.to);
+        if (closed) price = price.times(closed.scale);
+      }
+      // Before any known rate, the first one: the same choice as in tradePrices.
+      const rate = position.rates ? dec(rates[Math.max(ir, 0)]?.rate ?? "1") : ONE;
+      return { price, rate };
+    },
+  };
+}
+
+/** Index of the last of `days` (ascending) on or before `day`, -1 when none. */
+function lastOnOrBefore(days: readonly number[], day: number): number {
+  let lo = 0;
+  let hi = days.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if ((days[mid] as number) <= day) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo - 1;
+}
+
+/** Walks one position's value day by day; recomputes only when an input changes. */
+function valuer(position: SeriesPosition) {
+  const f = priceFactor(position.type);
+  const { splits, priceDays, rateDays, quantities, at } = pricing(position);
   let iq = -1;
   let ip = -1;
   let ir = -1;
@@ -320,24 +363,33 @@ function valuer(position: SeriesPosition) {
       ir = r1;
       is = s1;
       const q = quantities[iq]?.value ?? ZERO;
-      const point = prices[ip];
-      if (q.isZero() || !point) value = ZERO;
+      const priced = q.isZero() ? null : at(ip, ir, day);
+      if (!priced) value = ZERO;
       else {
-        let price = dec(point.price);
-        for (const s of splits) {
-          if ((priceDays[ip] as number) < s.day && s.day <= day) price = price.div(s.ratio);
-        }
-        if (firstKnown !== undefined && point.date >= firstKnown) {
-          const closed = scales.find((c) => c.from <= day && day < c.to);
-          if (closed) price = price.times(closed.scale);
-        }
-        // Before any known rate, the first one: the same choice as in tradePrices.
-        const rate = position.rates ? dec(rates[Math.max(ir, 0)]?.rate ?? "1") : ONE;
-        value = q.times(price).times(f);
-        if (!rate.equals(ONE)) value = value.div(rate);
+        value = q.times(priced.price).times(f);
+        if (!priced.rate.equals(ONE)) value = value.div(priced.rate);
       }
     }
     return { value, priceDay: value.isZero() ? null : (priceDays[ip] ?? null) };
+  };
+}
+
+/**
+ * The value of one unit of the asset on `date`, in EUR, as the valuation series of the position
+ * prices it (domain.md "Savings plan (PAC)", "Prices and units"): last known price, trade prices
+ * before the first one, splits and closed-holding scales, the rate of that day. Null before any
+ * price. Works on any day, held or not; for an asset the portfolio has never traded, pass a
+ * position with no movements and no trade prices.
+ */
+export function unitPricer(position: SeriesPosition): (date: string) => Decimal | null {
+  const f = priceFactor(position.type);
+  const { priceDays, rateDays, at } = pricing(position);
+  return (date) => {
+    const day = dayNumber(date);
+    const priced = at(lastOnOrBefore(priceDays, day), lastOnOrBefore(rateDays, day), day);
+    if (!priced) return null;
+    const value = priced.price.times(f);
+    return priced.rate.equals(ONE) ? value : value.div(priced.rate);
   };
 }
 

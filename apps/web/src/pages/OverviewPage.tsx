@@ -7,6 +7,7 @@ import { ErrorAlert } from "../components/ErrorText.tsx";
 import { InfoTip } from "../components/InfoTip.tsx";
 import { LatentTaxCard } from "../components/LatentTaxCard.tsx";
 import { type ChartKind, PerformanceCard } from "../components/PerformanceCard.tsx";
+import { PlanCard } from "../components/plan/PlanCard.tsx";
 import { AllocationCard, CalendarCard } from "../components/SideCards.tsx";
 import { usePreference } from "../components/usePreference.ts";
 import {
@@ -358,6 +359,14 @@ export function OverviewPage() {
               />
             )}
 
+            {/* On iPhone right after the chart; without the side column, here everywhere. */}
+            {portfolioId !== null && (
+              <PlanCard
+                portfolioId={portfolioId}
+                className={data.positions.length > 0 ? "show-phone" : undefined}
+              />
+            )}
+
             {isTotal && data.portfolios.length > 0 && (
               <section className="card">
                 <div className="card-head">
@@ -442,6 +451,9 @@ export function OverviewPage() {
           {data.positions.length > 0 && (
             <div className="col side-cards">
               {isTotal && <NetWorthCard linked />}
+              {portfolioId !== null && (
+                <PlanCard portfolioId={portfolioId} className="hide-phone" />
+              )}
               <AllocationCard portfolioId={portfolioId} />
               <CalendarCard portfolioId={portfolioId} />
               <LatentTaxCard data={data} />

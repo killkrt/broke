@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Db } from "./db/database.ts";
 import { owned } from "./db/owned.ts";
 import type { AssetType, Database, MovementType } from "./db/schema.ts";
+import { recordPortfolios, unitsProblem } from "./plans.ts";
 import { movementsOf, type QuantityProblem, quantityProblem } from "./positions.ts";
 import { romeDate } from "./prices/time.ts";
 import { syncRedemption } from "./redemptions.ts";
@@ -97,8 +98,13 @@ export const MovementBody = z
 
 export type MovementInput = z.infer<typeof MovementBody>;
 
-export function conflict(problem: QuantityProblem) {
+export function conflict(problem: QuantityProblem): ConflictBody {
   return { error: problem.code, details: { date: problem.date, held: problem.held } };
+}
+
+export interface ConflictBody {
+  readonly error: string;
+  readonly details: Record<string, string | number>;
 }
 
 export type Group = { portfolioId: number; assetId: number };
@@ -110,7 +116,9 @@ export function groupOfBody(b: MovementInput): Group[] {
     : [{ portfolioId: b.portfolioId, assetId: b.assetId }];
 }
 
-export function movementStore(db: Db) {
+export function movementStore(db: Db, now: () => Date = () => new Date()) {
+  const today = () => romeDate(now());
+
   const fail = (status: 400 | 404, body: { error: string }) => ({
     ok: false as const,
     status,
@@ -164,7 +172,7 @@ export function movementStore(db: Db) {
       return fail(400, { error: "withheld_exceeds_gross" });
     }
     // Movement dates are Italian calendar dates: compare with today in Rome, not in UTC.
-    if (b.date > romeDate(new Date())) {
+    if (b.date > today()) {
       return fail(400, { error: "date_in_future" });
     }
     return { ok: true as const };
@@ -291,31 +299,79 @@ export function movementStore(db: Db) {
   }
 
   class Rollback extends Error {
-    readonly problem: QuantityProblem;
-    constructor(problem: QuantityProblem) {
+    readonly body: ConflictBody;
+    constructor(body: ConflictBody) {
       super("rollback");
-      this.problem = problem;
+      this.body = body;
     }
   }
 
-  /** Runs `change` in a transaction and rolls it back if it breaks a quantity rule. */
+  /** The portfolios of stored movements, read inside the transaction that changes them. */
+  async function portfoliosOf(trx: Kysely<Database>, ids: readonly number[]): Promise<number[]> {
+    if (ids.length === 0) return [];
+    const rows = await trx
+      .selectFrom("movements")
+      .select("portfolio_id")
+      .where("id", "in", ids)
+      .distinct()
+      .execute();
+    return rows.map((r) => r.portfolio_id);
+  }
+
+  /**
+   * Runs `change` in a transaction and rolls it back if it breaks a quantity rule or makes a plan's
+   * units negative. The ended months of the plans of `portfolios` (those the change writes in) are
+   * recorded first (D36).
+   */
   async function guarded<T>(
+    portfolios: (trx: Kysely<Database>) => Promise<readonly number[]>,
     change: (trx: Kysely<Database>) => Promise<{ result: T; groups: Group[] }>,
-  ): Promise<{ result: T } | { problem: QuantityProblem }> {
+  ): Promise<{ result: T } | { conflict: ConflictBody }> {
     try {
       return await db.transaction().execute(async (trx) => {
+        await recordPortfolios(trx, await portfolios(trx), today());
         const { result, groups } = await change(trx);
         // A generated redemption follows the nominal held at maturity (domain.md).
         for (const g of groups) await syncRedemption(trx, g.portfolioId, g.assetId);
         const problem = await check(trx, groups);
-        if (problem) throw new Rollback(problem);
+        if (problem) throw new Rollback(conflict(problem));
+        const plan = await unitsProblem(trx, groups);
+        if (plan) {
+          throw new Rollback({
+            error: "plan_units_negative",
+            details: { planId: plan.planId, assetId: plan.assetId, date: plan.date },
+          });
+        }
         return { result };
       });
     } catch (error) {
-      if (error instanceof Rollback) return { problem: error.problem };
+      if (error instanceof Rollback) return { conflict: error.body };
       throw error;
     }
   }
 
-  return { validate, values, check, groupsOf, dismissGenerated, guarded };
+  /**
+   * Links a movement loses when it changes (domain.md "Changes that touch the links"): moved to
+   * another portfolio, another asset, or no longer a buy or a sell.
+   */
+  async function dropLinks(
+    trx: Kysely<Database>,
+    id: number,
+    next: { portfolioId: number; assetId: number | null; type: MovementType },
+  ) {
+    const old = await trx
+      .selectFrom("movements")
+      .select(["portfolio_id", "asset_id"])
+      .where("id", "=", id)
+      .executeTakeFirstOrThrow();
+    if (
+      old.portfolio_id !== next.portfolioId ||
+      old.asset_id !== next.assetId ||
+      (next.type !== "buy" && next.type !== "sell")
+    ) {
+      await trx.deleteFrom("plan_links").where("movement_id", "=", id).execute();
+    }
+  }
+
+  return { validate, values, check, groupsOf, portfoliosOf, dismissGenerated, guarded, dropLinks };
 }

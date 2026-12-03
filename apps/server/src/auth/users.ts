@@ -133,6 +133,8 @@ export async function updateUser(
 export async function deleteUser(db: Db, userId: number): Promise<void> {
   await db.transaction().execute(async (trx) => {
     await requireAnotherAdmin(trx, userId);
+    // Plans hold their securities' assets (on delete restrict): they go before the user's assets.
+    await trx.deleteFrom("plans").where("owner_id", "=", userId).execute();
     // Movements keep portfolios and securities from being deleted by mistake: they go first.
     await trx
       .deleteFrom("movements")

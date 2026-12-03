@@ -98,6 +98,11 @@ export function formatSignedPercent(fraction: DecimalString): string {
   return `${sign(toDecimalString(pct))}${f.percent.format(literal(toDecimalString(pct.abs())))}%`;
 }
 
+/** A difference of two fractions in percentage points: −0.1228 as "−12,28 pt". */
+export function formatSignedPoints(fraction: DecimalString): string {
+  return `${formatSignedPercent(fraction).slice(0, -1)} pt`;
+}
+
 /** A fraction (0.2019) as "20,19%", for shares of a whole. */
 export function formatPercent(fraction: DecimalString): string {
   return `${f.percent.format(literal(toDecimalString(dec(fraction).times(100))))}%`;

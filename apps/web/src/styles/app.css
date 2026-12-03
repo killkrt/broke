@@ -867,6 +867,85 @@ tr.selected td {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 
+/* The result of linking movements to the plan sits over the action bar (design.md "Linking movements"). */
+.action-dock {
+  position: sticky;
+  bottom: calc(var(--sp-4) + var(--safe-bottom));
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+}
+
+.action-dock:empty {
+  display: none;
+}
+
+.action-dock .action-bar {
+  position: static;
+  margin-top: 0;
+}
+
+.link-result {
+  border-radius: var(--r-control);
+  font-size: var(--fs-small);
+}
+
+.link-result.failed {
+  color: var(--loss);
+}
+
+.plan-chip {
+  color: var(--text);
+  font-weight: var(--fw-medium);
+}
+
+/* The switch "Collegato al piano di accumulo" of the movement form. */
+.toggle-switch {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  cursor: pointer;
+}
+
+.toggle-switch input {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.toggle-switch input::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--text-2);
+  transition: transform 0.15s;
+}
+
+.toggle-switch input:checked {
+  background: var(--primary);
+}
+
+.toggle-switch input:checked::after {
+  background: var(--on-primary);
+  transform: translateX(16px);
+}
+
+.toggle-switch input:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 .day-head {
   padding: var(--sp-4) 0 var(--sp-2);
   font-size: var(--fs-small);
@@ -1152,9 +1231,20 @@ tr.selected td {
     max-width: none;
   }
 
-  .action-bar {
+  .action-bar,
+  .action-dock {
     bottom: calc(var(--tabbar) + var(--sp-4));
     z-index: 5;
+  }
+
+  /* With the plan's two actions, the bar's buttons keep their icon only. */
+  .action-bar.with-plan .action-label,
+  .action-bar.with-plan .action-count {
+    display: none;
+  }
+
+  .action-bar.with-plan {
+    gap: var(--sp-2);
   }
 
   /* While rows are selected the action bar replaces the add button. */

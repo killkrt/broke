@@ -2894,6 +2894,15 @@
             "type": "boolean",
             "description": "Created by the server (a redemption at maturity)"
           },
+          "planIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "description": "Savings plans the movement is linked to (closed ones included)"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -2930,6 +2939,7 @@
           "broker",
           "note",
           "generated",
+          "planIds",
           "createdAt",
           "updatedAt"
         ]
@@ -3407,6 +3417,1064 @@
           "date",
           "baseline",
           "points"
+        ]
+      },
+      "PlanBodyInput": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "T, EUR",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "targetDate": {
+            "description": "D; not before today when set or changed",
+            "$ref": "#/components/schemas/CalendarDateInput"
+          },
+          "budget": {
+            "default": null,
+            "description": "B, EUR per month; null without a budget",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "classes": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "description": "An existing class keeps its id; none for a new one",
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "weight": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DecimalInput"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Percent of the plan; null: retired, or removed when none of its securities stays"
+                },
+                "securities": {
+                  "maxItems": 100,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "description": "An existing security keeps its id (its links follow it)",
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "assetId": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "share": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/DecimalInput"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Percent of the class; null: retired (only for one with links, or retired)"
+                      },
+                      "fractional": {
+                        "default": false,
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "assetId",
+                      "share"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "weight",
+                "securities"
+              ]
+            },
+            "description": "The whole definition in order. An existing security left out is retired when it has linked movements, removed otherwise; a class likewise"
+          }
+        },
+        "required": [
+          "target",
+          "targetDate",
+          "classes"
+        ]
+      },
+      "PlanSummaryInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "portfolioId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "closed"
+            ]
+          },
+          "target": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "targetDate": {
+            "$ref": "#/components/schemas/CalendarDateInput"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdOn": {
+            "$ref": "#/components/schemas/CalendarDateInput"
+          },
+          "closedOn": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalendarDateInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date": {
+            "description": "Today, or the closing date of a closed plan",
+            "$ref": "#/components/schemas/CalendarDateInput"
+          },
+          "deposited": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "value": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "gain": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "progress": {
+            "description": "Dep / T as a fraction, not capped",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "reached": {
+            "type": "boolean"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "proposed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "To buy this month, EUR; null for a closed plan"
+          },
+          "notLinked": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Buys of this month not linked"
+          }
+        },
+        "required": [
+          "id",
+          "portfolioId",
+          "state",
+          "target",
+          "targetDate",
+          "budget",
+          "createdOn",
+          "closedOn",
+          "date",
+          "deposited",
+          "value",
+          "gain",
+          "progress",
+          "reached",
+          "late",
+          "proposed",
+          "notLinked"
+        ]
+      },
+      "PlanSecurityFiguresInput": {
+        "type": "object",
+        "properties": {
+          "securityId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "assetId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "classId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "retired": {
+            "type": "boolean"
+          },
+          "fractional": {
+            "type": "boolean"
+          },
+          "units": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "deposited": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "EUR per unit today; null when there is none (flagged)"
+          },
+          "value": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "target": {
+            "description": "t_i, fraction",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "targetUnits": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "missing": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weight": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "difference": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "held": {
+            "description": "The portfolio's own quantity",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "noPrice": {
+            "type": "boolean"
+          },
+          "moreThanHeld": {
+            "type": "boolean"
+          },
+          "bought": {
+            "description": "Units of the linked buys of this month",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "asked": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "askedAmount": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "toBuy": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "toBuyCost": {
+            "$ref": "#/components/schemas/DecimalInput"
+          }
+        },
+        "required": [
+          "securityId",
+          "assetId",
+          "classId",
+          "retired",
+          "fractional",
+          "units",
+          "deposited",
+          "price",
+          "value",
+          "target",
+          "targetUnits",
+          "missing",
+          "progress",
+          "weight",
+          "difference",
+          "held",
+          "noPrice",
+          "moreThanHeld",
+          "bought",
+          "asked",
+          "askedAmount",
+          "toBuy",
+          "toBuyCost"
+        ]
+      },
+      "PlanClassFiguresInput": {
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string"
+          },
+          "retired": {
+            "type": "boolean"
+          },
+          "target": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "deposited": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "value": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "gain": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "weight": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "difference": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "proposed": {
+            "$ref": "#/components/schemas/DecimalInput"
+          }
+        },
+        "required": [
+          "classId",
+          "name",
+          "retired",
+          "target",
+          "deposited",
+          "value",
+          "gain",
+          "weight",
+          "difference",
+          "proposed"
+        ]
+      },
+      "PlanFiguresInput": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/CalendarDateInput"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "deposited": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "value": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "gain": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "gainPercent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "reached": {
+            "type": "boolean"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "left": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "monthsLeft": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "requiredPerMonth": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "capital": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "securities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanSecurityFiguresInput"
+            }
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanClassFiguresInput"
+            }
+          },
+          "thisMonth": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "invested": {
+                    "$ref": "#/components/schemas/DecimalInput"
+                  },
+                  "proposed": {
+                    "$ref": "#/components/schemas/DecimalInput"
+                  },
+                  "margin": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/DecimalInput"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "budgetAlone": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/DecimalInput"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "notLinked": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "invested",
+                  "proposed",
+                  "margin",
+                  "budgetAlone",
+                  "notLinked"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "date",
+          "closed",
+          "deposited",
+          "value",
+          "gain",
+          "gainPercent",
+          "progress",
+          "reached",
+          "late",
+          "left",
+          "monthsLeft",
+          "requiredPerMonth",
+          "capital",
+          "securities",
+          "classes",
+          "thisMonth"
+        ]
+      },
+      "PlanInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "portfolioId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "portfolioName": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "closed"
+            ]
+          },
+          "target": {
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "targetDate": {
+            "$ref": "#/components/schemas/CalendarDateInput"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdOn": {
+            "$ref": "#/components/schemas/CalendarDateInput"
+          },
+          "closedOn": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalendarDateInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "weight": {
+                  "description": "Percent, 0 when retired",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "retired": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "weight",
+                "retired"
+              ]
+            }
+          },
+          "securities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "classId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "assetId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "ticker": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "isin": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "assetType": {
+                  "type": "string",
+                  "enum": [
+                    "stock",
+                    "etf",
+                    "etc_etn",
+                    "bond",
+                    "crypto"
+                  ]
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "share": {
+                  "description": "Percent of the class, 0 when retired",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "fractional": {
+                  "type": "boolean"
+                },
+                "retired": {
+                  "type": "boolean"
+                },
+                "linked": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Linked movements"
+                }
+              },
+              "required": [
+                "id",
+                "classId",
+                "assetId",
+                "name",
+                "ticker",
+                "isin",
+                "assetType",
+                "currency",
+                "share",
+                "fractional",
+                "retired",
+                "linked"
+              ]
+            }
+          },
+          "figures": {
+            "$ref": "#/components/schemas/PlanFiguresInput"
+          }
+        },
+        "required": [
+          "id",
+          "portfolioId",
+          "portfolioName",
+          "state",
+          "target",
+          "targetDate",
+          "budget",
+          "createdOn",
+          "closedOn",
+          "classes",
+          "securities",
+          "figures"
+        ]
+      },
+      "PlanUpdateInput": {
+        "type": "object",
+        "properties": {
+          "retired": {
+            "type": "object",
+            "properties": {
+              "securities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "assetId": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "assetId"
+                  ]
+                }
+              },
+              "classes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "securities",
+              "classes"
+            ]
+          },
+          "removed": {
+            "type": "object",
+            "properties": {
+              "securities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "assetId": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "assetId"
+                  ]
+                }
+              },
+              "classes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "securities",
+              "classes"
+            ]
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The saved plan; null for a dry run"
+          }
+        },
+        "required": [
+          "retired",
+          "removed",
+          "plan"
+        ]
+      },
+      "PlanMonthInput": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "before",
+              "recorded",
+              "live"
+            ]
+          },
+          "fullyBought": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "assetId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "classId": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "className": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "asked": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DecimalInput"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "price": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DecimalInput"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "askedAmount": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DecimalInput"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "bought": {
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "boughtCost": {
+                  "$ref": "#/components/schemas/DecimalInput"
+                }
+              },
+              "required": [
+                "assetId",
+                "classId",
+                "className",
+                "asked",
+                "price",
+                "askedAmount",
+                "bought",
+                "boughtCost"
+              ]
+            }
+          }
+        },
+        "required": [
+          "month",
+          "kind",
+          "fullyBought",
+          "rows"
+        ]
+      },
+      "PlanSeriesInput": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDateInput"
+                },
+                "deposited": {
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "value": {
+                  "$ref": "#/components/schemas/DecimalInput"
+                }
+              },
+              "required": [
+                "date",
+                "deposited",
+                "value"
+              ]
+            }
+          },
+          "gainPerMonth": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "month": {
+                  "type": "string"
+                },
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDateInput"
+                },
+                "gain": {
+                  "$ref": "#/components/schemas/DecimalInput"
+                }
+              },
+              "required": [
+                "month",
+                "date",
+                "gain"
+              ]
+            }
+          },
+          "projections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "target",
+                    "budget"
+                  ]
+                },
+                "from": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "$ref": "#/components/schemas/CalendarDateInput"
+                    },
+                    "amount": {
+                      "$ref": "#/components/schemas/DecimalInput"
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "amount"
+                  ]
+                },
+                "to": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "$ref": "#/components/schemas/CalendarDateInput"
+                    },
+                    "amount": {
+                      "$ref": "#/components/schemas/DecimalInput"
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "amount"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "from",
+                "to"
+              ]
+            }
+          }
+        },
+        "required": [
+          "days",
+          "gainPerMonth",
+          "projections"
         ]
       },
       "PortfolioInput": {
@@ -4322,6 +5390,53 @@
           "quantity",
           "totalCost",
           "averagePrice"
+        ]
+      },
+      "LinkResultInput": {
+        "type": "object",
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "unchanged": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Already in the state asked"
+          },
+          "refused": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "movementId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "not_a_trade",
+                    "not_in_plan",
+                    "other_portfolio"
+                  ],
+                  "description": "not_a_trade: not a buy or a sell; not_in_plan: not a security of the plan; other_portfolio: another portfolio"
+                }
+              },
+              "required": [
+                "movementId",
+                "code"
+              ]
+            }
+          }
+        },
+        "required": [
+          "changed",
+          "unchanged",
+          "refused"
         ]
       },
       "FxRateInput": {
@@ -7312,6 +8427,15 @@
             "type": "boolean",
             "description": "Created by the server (a redemption at maturity)"
           },
+          "planIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "description": "Savings plans the movement is linked to (closed ones included)"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -7348,6 +8472,7 @@
           "broker",
           "note",
           "generated",
+          "planIds",
           "createdAt",
           "updatedAt"
         ],
@@ -7834,6 +8959,1092 @@
           "date",
           "baseline",
           "points"
+        ],
+        "additionalProperties": false
+      },
+      "PlanBody": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "T, EUR",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "targetDate": {
+            "description": "D; not before today when set or changed",
+            "$ref": "#/components/schemas/CalendarDate"
+          },
+          "budget": {
+            "default": null,
+            "description": "B, EUR per month; null without a budget",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "classes": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "description": "An existing class keeps its id; none for a new one",
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "weight": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Decimal"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Percent of the plan; null: retired, or removed when none of its securities stays"
+                },
+                "securities": {
+                  "maxItems": 100,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "description": "An existing security keeps its id (its links follow it)",
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "assetId": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "share": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/Decimal"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Percent of the class; null: retired (only for one with links, or retired)"
+                      },
+                      "fractional": {
+                        "default": false,
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "assetId",
+                      "share",
+                      "fractional"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "weight",
+                "securities"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The whole definition in order. An existing security left out is retired when it has linked movements, removed otherwise; a class likewise"
+          }
+        },
+        "required": [
+          "target",
+          "targetDate",
+          "budget",
+          "classes"
+        ],
+        "additionalProperties": false
+      },
+      "PlanSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "portfolioId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "closed"
+            ]
+          },
+          "target": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "targetDate": {
+            "$ref": "#/components/schemas/CalendarDate"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdOn": {
+            "$ref": "#/components/schemas/CalendarDate"
+          },
+          "closedOn": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalendarDate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date": {
+            "description": "Today, or the closing date of a closed plan",
+            "$ref": "#/components/schemas/CalendarDate"
+          },
+          "deposited": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "gain": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "progress": {
+            "description": "Dep / T as a fraction, not capped",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "reached": {
+            "type": "boolean"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "proposed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "To buy this month, EUR; null for a closed plan"
+          },
+          "notLinked": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Buys of this month not linked"
+          }
+        },
+        "required": [
+          "id",
+          "portfolioId",
+          "state",
+          "target",
+          "targetDate",
+          "budget",
+          "createdOn",
+          "closedOn",
+          "date",
+          "deposited",
+          "value",
+          "gain",
+          "progress",
+          "reached",
+          "late",
+          "proposed",
+          "notLinked"
+        ],
+        "additionalProperties": false
+      },
+      "PlanSecurityFigures": {
+        "type": "object",
+        "properties": {
+          "securityId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "assetId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "classId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "retired": {
+            "type": "boolean"
+          },
+          "fractional": {
+            "type": "boolean"
+          },
+          "units": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "deposited": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "EUR per unit today; null when there is none (flagged)"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "target": {
+            "description": "t_i, fraction",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "targetUnits": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "missing": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weight": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "difference": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "held": {
+            "description": "The portfolio's own quantity",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "noPrice": {
+            "type": "boolean"
+          },
+          "moreThanHeld": {
+            "type": "boolean"
+          },
+          "bought": {
+            "description": "Units of the linked buys of this month",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "asked": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "askedAmount": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "toBuy": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "toBuyCost": {
+            "$ref": "#/components/schemas/Decimal"
+          }
+        },
+        "required": [
+          "securityId",
+          "assetId",
+          "classId",
+          "retired",
+          "fractional",
+          "units",
+          "deposited",
+          "price",
+          "value",
+          "target",
+          "targetUnits",
+          "missing",
+          "progress",
+          "weight",
+          "difference",
+          "held",
+          "noPrice",
+          "moreThanHeld",
+          "bought",
+          "asked",
+          "askedAmount",
+          "toBuy",
+          "toBuyCost"
+        ],
+        "additionalProperties": false
+      },
+      "PlanClassFigures": {
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string"
+          },
+          "retired": {
+            "type": "boolean"
+          },
+          "target": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "deposited": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "gain": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "weight": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "difference": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "proposed": {
+            "$ref": "#/components/schemas/Decimal"
+          }
+        },
+        "required": [
+          "classId",
+          "name",
+          "retired",
+          "target",
+          "deposited",
+          "value",
+          "gain",
+          "weight",
+          "difference",
+          "proposed"
+        ],
+        "additionalProperties": false
+      },
+      "PlanFigures": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/CalendarDate"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "deposited": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "gain": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "gainPercent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "reached": {
+            "type": "boolean"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "left": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "monthsLeft": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "requiredPerMonth": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "capital": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "securities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanSecurityFigures"
+            }
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanClassFigures"
+            }
+          },
+          "thisMonth": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "invested": {
+                    "$ref": "#/components/schemas/Decimal"
+                  },
+                  "proposed": {
+                    "$ref": "#/components/schemas/Decimal"
+                  },
+                  "margin": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Decimal"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "budgetAlone": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Decimal"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "notLinked": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "invested",
+                  "proposed",
+                  "margin",
+                  "budgetAlone",
+                  "notLinked"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "date",
+          "closed",
+          "deposited",
+          "value",
+          "gain",
+          "gainPercent",
+          "progress",
+          "reached",
+          "late",
+          "left",
+          "monthsLeft",
+          "requiredPerMonth",
+          "capital",
+          "securities",
+          "classes",
+          "thisMonth"
+        ],
+        "additionalProperties": false
+      },
+      "Plan": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "portfolioId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "portfolioName": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "closed"
+            ]
+          },
+          "target": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "targetDate": {
+            "$ref": "#/components/schemas/CalendarDate"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdOn": {
+            "$ref": "#/components/schemas/CalendarDate"
+          },
+          "closedOn": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalendarDate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "weight": {
+                  "description": "Percent, 0 when retired",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "retired": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "weight",
+                "retired"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "securities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "classId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "assetId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "ticker": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "isin": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "assetType": {
+                  "type": "string",
+                  "enum": [
+                    "stock",
+                    "etf",
+                    "etc_etn",
+                    "bond",
+                    "crypto"
+                  ]
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "share": {
+                  "description": "Percent of the class, 0 when retired",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "fractional": {
+                  "type": "boolean"
+                },
+                "retired": {
+                  "type": "boolean"
+                },
+                "linked": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Linked movements"
+                }
+              },
+              "required": [
+                "id",
+                "classId",
+                "assetId",
+                "name",
+                "ticker",
+                "isin",
+                "assetType",
+                "currency",
+                "share",
+                "fractional",
+                "retired",
+                "linked"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "figures": {
+            "$ref": "#/components/schemas/PlanFigures"
+          }
+        },
+        "required": [
+          "id",
+          "portfolioId",
+          "portfolioName",
+          "state",
+          "target",
+          "targetDate",
+          "budget",
+          "createdOn",
+          "closedOn",
+          "classes",
+          "securities",
+          "figures"
+        ],
+        "additionalProperties": false
+      },
+      "PlanUpdate": {
+        "type": "object",
+        "properties": {
+          "retired": {
+            "type": "object",
+            "properties": {
+              "securities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "assetId": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "assetId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "classes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "securities",
+              "classes"
+            ],
+            "additionalProperties": false
+          },
+          "removed": {
+            "type": "object",
+            "properties": {
+              "securities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "assetId": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "assetId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "classes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "securities",
+              "classes"
+            ],
+            "additionalProperties": false
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Plan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The saved plan; null for a dry run"
+          }
+        },
+        "required": [
+          "retired",
+          "removed",
+          "plan"
+        ],
+        "additionalProperties": false
+      },
+      "PlanMonth": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "before",
+              "recorded",
+              "live"
+            ]
+          },
+          "fullyBought": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "assetId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "classId": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "className": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "asked": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Decimal"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "price": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Decimal"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "askedAmount": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Decimal"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "bought": {
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "boughtCost": {
+                  "$ref": "#/components/schemas/Decimal"
+                }
+              },
+              "required": [
+                "assetId",
+                "classId",
+                "className",
+                "asked",
+                "price",
+                "askedAmount",
+                "bought",
+                "boughtCost"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "month",
+          "kind",
+          "fullyBought",
+          "rows"
+        ],
+        "additionalProperties": false
+      },
+      "PlanSeries": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDate"
+                },
+                "deposited": {
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "value": {
+                  "$ref": "#/components/schemas/Decimal"
+                }
+              },
+              "required": [
+                "date",
+                "deposited",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "gainPerMonth": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "month": {
+                  "type": "string"
+                },
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDate"
+                },
+                "gain": {
+                  "$ref": "#/components/schemas/Decimal"
+                }
+              },
+              "required": [
+                "month",
+                "date",
+                "gain"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "projections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "target",
+                    "budget"
+                  ]
+                },
+                "from": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "$ref": "#/components/schemas/CalendarDate"
+                    },
+                    "amount": {
+                      "$ref": "#/components/schemas/Decimal"
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                },
+                "to": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "$ref": "#/components/schemas/CalendarDate"
+                    },
+                    "amount": {
+                      "$ref": "#/components/schemas/Decimal"
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "kind",
+                "from",
+                "to"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "days",
+          "gainPerMonth",
+          "projections"
         ],
         "additionalProperties": false
       },
@@ -8779,6 +10990,55 @@
           "quantity",
           "totalCost",
           "averagePrice"
+        ],
+        "additionalProperties": false
+      },
+      "LinkResult": {
+        "type": "object",
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "unchanged": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Already in the state asked"
+          },
+          "refused": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "movementId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "not_a_trade",
+                    "not_in_plan",
+                    "other_portfolio"
+                  ],
+                  "description": "not_a_trade: not a buy or a sell; not_in_plan: not a security of the plan; other_portfolio: another portfolio"
+                }
+              },
+              "required": [
+                "movementId",
+                "code"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "changed",
+          "unchanged",
+          "refused"
         ],
         "additionalProperties": false
       },
@@ -9948,6 +12208,19 @@
             "in": "query",
             "name": "year",
             "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "in": "query",
+            "name": "linked",
+            "required": false,
+            "description": "Linked or not to the active savings plan of the movement's portfolio"
           }
         ],
         "responses": {
@@ -10868,6 +13141,596 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portfolios/{id}/plans": {
+      "get": {
+        "operationId": "listPlans",
+        "summary": "The portfolio's plans, the active one first, with the figures of its card",
+        "tags": [
+          "plans"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlanSummary"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createPlan",
+        "tags": [
+          "plans"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanBodyInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plans/{id}": {
+      "get": {
+        "operationId": "getPlan",
+        "summary": "Definition, numbers, securities with their figures and flags, this month",
+        "tags": [
+          "plans"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updatePlan",
+        "summary": "Replace the definition; with dryRun, only say what would be retired and removed",
+        "tags": [
+          "plans"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanBodyInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "in": "query",
+            "name": "dryRun",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanUpdate"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deletePlan",
+        "summary": "Delete the plan with its record and links; never a movement",
+        "tags": [
+          "plans"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plans/{id}/close": {
+      "post": {
+        "operationId": "closePlan",
+        "summary": "Close the plan today: it stays readable at this date, and a new one can start",
+        "tags": [
+          "plans"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plans/{id}/months": {
+      "get": {
+        "operationId": "getPlanMonths",
+        "summary": "Month by month: asked and bought for each security, oldest first",
+        "tags": [
+          "plans"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlanMonth"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plans/{id}/series": {
+      "get": {
+        "operationId": "getPlanSeries",
+        "summary": "Deposited and value by day, gain per month, projections",
+        "tags": [
+          "plans"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanSeries"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plans/{id}/links": {
+      "post": {
+        "operationId": "linkMovements",
+        "summary": "Link or unlink movements. Those that cannot be linked are left out with a reason; the rest change together, or none when the plan's units would go negative",
+        "tags": [
+          "plans"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "movementIds": {
+                    "minItems": 1,
+                    "maxItems": 1000,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "linked": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "movementIds",
+                  "linked"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkResult"
                 }
               }
             }

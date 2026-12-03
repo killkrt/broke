@@ -96,6 +96,35 @@ export {
 } from "./import.ts";
 export { DIRECTA, guessMapping, mappingFits, TRADE_REPUBLIC } from "./import-presets.ts";
 export {
+  lastDayOf,
+  monthOf,
+  monthsLeft,
+  monthsToRecord,
+  negativeUnits,
+  nextMonth,
+  type PlanAsset,
+  type PlanClass,
+  type PlanClassFigures,
+  type PlanDefinition,
+  type PlanFigures,
+  type PlanId,
+  type PlanInput,
+  type PlanMonth,
+  type PlanMonthRecord,
+  type PlanMonthRow,
+  type PlanProjection,
+  type PlanSecurity,
+  type PlanSecurityFigures,
+  type PlanSeries,
+  type PlanSeriesDay,
+  type PlanThisMonth,
+  planDay,
+  planFigures,
+  planMonths,
+  planSeries,
+  recordMonth,
+} from "./plan.ts";
+export {
   type AssetMovement,
   type AssetType,
   computePosition,
@@ -140,6 +169,7 @@ export {
   type TradeForPrice,
   tradePrices,
   tradeRates,
+  unitPricer,
   valuationSeries,
   withFallback,
 } from "./series.ts";

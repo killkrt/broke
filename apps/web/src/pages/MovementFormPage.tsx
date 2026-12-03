@@ -1,11 +1,12 @@
 import { couponAmount, couponDates, dec, round, toDecimalString } from "@broke/domain";
 import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { ApiFailure } from "../api/client.ts";
 import { AssetPicker } from "../components/AssetPicker.tsx";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { Editing } from "../components/Editing.tsx";
-import { ErrorAlert } from "../components/ErrorText.tsx";
+import { ErrorAlert, useErrorMessage } from "../components/ErrorText.tsx";
 import { useGoBack } from "../components/useGoBack.ts";
 import {
   formatEuro,
@@ -18,6 +19,8 @@ import {
 } from "../format.ts";
 import { Icon } from "../icons.tsx";
 import { useOffline } from "../offline/connection.ts";
+import { canLink, dropsLinks } from "../planLink.ts";
+import { useActivePlan, useLinkMovement } from "../planLinkQueries.ts";
 import {
   type Asset,
   type Movement,
@@ -48,6 +51,29 @@ function today(): string {
 
 function typeFromSearch(value: string | null): MovementType {
   return PICKER.includes(value as MovementType) ? (value as MovementType) : "buy";
+}
+
+/** A quantity from the address ("77", "0.5"), as the field shows it. */
+function quantityFromSearch(value: string | null): string {
+  return value && /^\d{1,12}(\.\d{1,8})?$/.test(value) ? toInputText(value) : "";
+}
+
+/** A positive whole id from the address, or null. */
+function idFromSearch(value: string | null): number | null {
+  const n = Number(value);
+  return value && Number.isInteger(n) && n > 0 ? n : null;
+}
+
+/** A link that failed after a new movement was saved, carried to the movement's own page. */
+interface LinkFailure {
+  status: number;
+  error: string;
+  details: Record<string, string | number>;
+}
+
+function isLinkFailure(v: unknown): v is { linkFailure: LinkFailure } {
+  const f = (v as { linkFailure?: Partial<LinkFailure> } | null)?.linkFailure;
+  return typeof f?.status === "number" && typeof f.error === "string";
 }
 
 interface FormState {
@@ -121,13 +147,20 @@ export function MovementFormPage() {
   const remove = useDeleteMovement();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const linkMovement = useLinkMovement();
+  const errorMessage = useErrorMessage();
+  const location = useLocation();
+  // A purchase of the month (plan page): `titolo`, `quantita` and `piano` fill the form.
+  const prefillAssetId = editId === null ? idFromSearch(search.get("titolo")) : null;
+  const prefillPlanId = editId === null ? idFromSearch(search.get("piano")) : null;
+  const prefillAsset = useAsset(prefillAssetId);
 
   const [f, setF] = useState<FormState>(() => ({
     type: typeFromSearch(search.get("tipo")),
     portfolioId: search.get("portafoglio") ? Number(search.get("portafoglio")) : null,
     asset: null,
     date: today(),
-    quantity: "",
+    quantity: editId === null ? quantityFromSearch(search.get("quantita")) : "",
     price: "",
     fees: "",
     currency: "EUR",
@@ -161,6 +194,55 @@ export function MovementFormPage() {
       setF((s) => ({ ...s, portfolioId: portfolios.data?.[0]?.id ?? null }));
     }
   }, [portfolios.data, f.portfolioId]);
+
+  // The security of a purchase of the month, once, with its latest price; the rate follows from
+  // the ECB as for any foreign security.
+  const [prefilled, setPrefilled] = useState(false);
+  useEffect(() => {
+    const a = prefillAsset.data;
+    if (prefilled || !a) return;
+    setPrefilled(true);
+    setF((s) =>
+      s.asset
+        ? s
+        : {
+            ...s,
+            asset: a,
+            currency: a.currency,
+            fxRate: a.currency === "EUR" ? "1" : "",
+            fxTouched: false,
+            price: s.price || toInputText(a.latestPrice?.price),
+          },
+    );
+  }, [prefilled, prefillAsset.data]);
+
+  // The switch "Collegato al piano di accumulo" (design.md "Linking movements"): for a buy or a
+  // sell of a security of the portfolio's active plan. Untouched, it is on when the movement is
+  // linked to that plan and keeps its portfolio and security, or when the form comes from the
+  // plan's purchases of the month; off otherwise.
+  const plan = useActivePlan(f.portfolioId);
+  const linkable = canLink(f.type, f.asset?.id, plan.assets);
+  const before = existing.data;
+  const keepsLinks = !dropsLinks(before, {
+    type: f.type,
+    portfolioId: f.portfolioId,
+    assetId: f.asset?.id ?? null,
+  });
+  const [linkChoice, setLinkChoice] = useState<{ key: string; on: boolean } | null>(null);
+  const linkKey = `${f.portfolioId}:${f.asset?.id ?? ""}`;
+  const linkedNow =
+    plan.planId !== null &&
+    (before ? keepsLinks && before.planIds.includes(plan.planId) : prefillPlanId === plan.planId);
+  const linkOn = linkChoice?.key === linkKey ? linkChoice.on : linkedNow;
+  // Carried from the new movement's save: its link did not go through.
+  const [linkFailure] = useState(() =>
+    isLinkFailure(location.state)
+      ? new ApiFailure(location.state.linkFailure.status, {
+          error: location.state.linkFailure.error,
+          details: location.state.linkFailure.details,
+        })
+      : null,
+  );
 
   const usesFx = isTrade(f.type) || isIncome(f.type);
   const fx = useFxRate(usesFx ? f.currency : "EUR", f.date);
@@ -340,9 +422,31 @@ export function MovementFormPage() {
         accruedInterest: parsed.accrued,
       };
     }
+    // The link follows the save (the movement API takes no links): only when it must change.
+    const planId = plan.planId;
+    const want = linkable && linkOn;
+    linkMovement.reset();
     save.mutate(
       { id: editId, body },
-      { onSuccess: (m) => navigate(`/portafogli/${m.portfolioId}`, { replace: true }) },
+      {
+        onSuccess: async (m) => {
+          const done = () => navigate(`/portafogli/${m.portfolioId}`, { replace: true });
+          if (planId === null || !linkable || m.planIds.includes(planId) === want) return done();
+          try {
+            await linkMovement.mutateAsync({ planId, movementId: m.id, linked: want });
+            done();
+          } catch (e) {
+            // The movement is saved: a new one goes on as an edit, so saving again changes it.
+            if (editId === null) {
+              const failure: LinkFailure =
+                e instanceof ApiFailure
+                  ? { status: e.status, error: e.code, details: e.details }
+                  : { status: 0, error: "request_failed", details: {} };
+              navigate(`/movimenti/${m.id}`, { replace: true, state: { linkFailure: failure } });
+            }
+          }
+        },
+      },
     );
   };
 
@@ -777,6 +881,21 @@ export function MovementFormPage() {
               </datalist>
               <span className="hint">{t("movement.brokerHint")}</span>
             </div>
+            {linkable && (
+              <div className="field full">
+                <label className="toggle-switch">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    aria-checked={linkOn}
+                    checked={linkOn}
+                    onChange={(e) => setLinkChoice({ key: linkKey, on: e.target.checked })}
+                  />
+                  {t("planLink.switch")}
+                </label>
+                <span className="hint">{t("planLink.switchHint")}</span>
+              </div>
+            )}
             <div className="field full">
               <label htmlFor="note">{t("movement.note")}</label>
               <input
@@ -790,10 +909,16 @@ export function MovementFormPage() {
           </div>
           <div className="summary" aria-live="polite">
             {summary}
+            {!keepsLinks && <div className="hint">{t("planLink.dropped")}</div>}
           </div>
         </Editing>
         {loaded === "stored" && !offline && <ErrorAlert error={existing.error} />}
         <ErrorAlert error={save.error} />
+        {(linkMovement.error || (linkFailure && !save.isSuccess)) && (
+          <div className="alert" role="alert">
+            {t("planLink.linkFailed", { reason: errorMessage(linkMovement.error ?? linkFailure) })}
+          </div>
+        )}
         <div className="form-actions">
           {editId && (
             <button
@@ -810,7 +935,11 @@ export function MovementFormPage() {
           <button type="button" className="btn" onClick={goBack}>
             {t("common.cancel")}
           </button>
-          <button type="submit" className="btn btn-primary" disabled={locked || save.isPending}>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={locked || save.isPending || linkMovement.isPending}
+          >
             {t("common.save")}
           </button>
         </div>

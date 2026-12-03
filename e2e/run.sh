@@ -81,9 +81,11 @@ BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m11-scenario.ts
 BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m13-scenario.ts
 # M14: the theme chosen on this device, applied before the first paint.
 BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m14-scenario.ts
+# M15: a savings plan, domain.md Example S, built through the forms; kept for the backup below.
+BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m15-scenario.ts
 
 # M5: import, export, accounts, backup; then the backup restored on a second, empty server
-# (the cash of M11 included: snapshot.ts compares it too).
+# (the cash of M11 and the plans of M15 included: snapshot.ts compares them too).
 BACKUP=$(mktemp -d)/backup.sqlite
 BASE_URL="http://localhost:$PORT" BACKUP="$BACKUP" node e2e/m5-scenario.ts first
 ANNA=$(BASE_URL="http://localhost:$PORT" node e2e/snapshot.ts)

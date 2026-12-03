@@ -42,9 +42,34 @@ const withCash =
         },
       }
     : {};
+// Savings plans (M15): left out before they existed and while there are none, as the cash.
+const plans: object[] = [];
+for (const p of portfolios as { id: number }[]) {
+  const r = await fetch(`${BASE}/api/portfolios/${p.id}/plans`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  if (!r.ok) continue;
+  for (const s of (await r.json()) as { id: number }[]) {
+    const plan = (await get(`/plans/${s.id}`)) as { figures: object };
+    const months = (await get(`/plans/${s.id}/months`)) as object;
+    plans.push({
+      ...pick(plan, ["id", "portfolioId", "state", "target", "targetDate", "budget"]),
+      ...pick(plan, ["createdOn", "closedOn", "classes", "securities"]),
+      figures: pick(plan.figures, ["deposited", "value", "gain", "progress", "capital"]),
+      months,
+    });
+  }
+}
+// The links, as [movement, plans] (M15).
+const links = movements.flatMap((m) => {
+  const ids = (m as { planIds?: number[] }).planIds ?? [];
+  return ids.length > 0 ? [[(m as { id: number }).id, ids]] : [];
+});
+const withPlans = plans.length > 0 ? { plans, links } : {};
 console.log(
   JSON.stringify({
     ...withCash,
+    ...withPlans,
     portfolios: portfolios.map((p) => pick(p, ["id", "name"])),
     movements: movements.map((m) =>
       pick(m, [

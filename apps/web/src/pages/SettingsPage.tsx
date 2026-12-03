@@ -7,7 +7,8 @@ import { BackupCard } from "../components/settings/BackupCard.tsx";
 import { UsersCard } from "../components/settings/UsersCard.tsx";
 import { saveMovements } from "../export.ts";
 import { Icon } from "../icons.tsx";
-import { useAssets, useMovements, useSystemStatus } from "../queries.ts";
+import { usePlansOf } from "../planLinkQueries.ts";
+import { useAssets, useMovements, usePortfolios, useSystemStatus } from "../queries.ts";
 import { TopBar } from "../Shell.tsx";
 
 /** Own account, this device's theme and data; accounts of the server and backups for administrators. */
@@ -17,6 +18,8 @@ export function SettingsPage() {
   const movements = useMovements();
   const assets = useAssets();
   const system = useSystemStatus();
+  const portfolios = usePortfolios();
+  const plans = usePlansOf((portfolios.data ?? []).map((p) => p.id));
   return (
     <>
       <TopBar title={t("nav.settings")} hideNew />
@@ -33,7 +36,9 @@ export function SettingsPage() {
               type="button"
               className="btn"
               disabled={!movements.data?.length || !assets.data}
-              onClick={() => saveMovements(movements.data ?? [], assets.data ?? [], t)}
+              onClick={() =>
+                saveMovements(movements.data ?? [], assets.data ?? [], t, plans.created)
+              }
             >
               <Icon name="download" />
               {t("export.all")}

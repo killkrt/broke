@@ -3,6 +3,7 @@ import type { Schemas } from "../api/client.ts";
 import { ME_KEY, signedOutHere } from "../auth.ts";
 import { cashMovementsQuery, cashQuery, cashSeriesQuery } from "../cashQueries.ts";
 import { installed } from "../installed.ts";
+import { planMonthsQuery, planQuery, planSeriesQuery, plansQuery } from "../planQueries.ts";
 import {
   allocationQuery,
   assetsQuery,
@@ -39,6 +40,8 @@ const KEPT = [
   "manual-prices",
   "statistics",
   "cash",
+  "plans",
+  "plan",
 ];
 
 /** Those whose age is shown: the figures, not the names around them. */
@@ -51,6 +54,8 @@ const FIGURES = [
   "taxes",
   "statistics",
   "cash",
+  "plans",
+  "plan",
 ];
 
 const FLUSH_AFTER = 500;
@@ -72,6 +77,16 @@ export function isKept(key: readonly unknown[]): boolean {
 export function isOrphan(answer: Answer, all: readonly Answer[]): boolean {
   const list = all.find((a) => a.key[0] === "portfolios")?.data as { id: number }[] | undefined;
   const scope = answer.key[1];
+  // A plan's key holds its own id: it goes with the portfolio its definition names.
+  if (answer.key[0] === "plan") {
+    const plan = all.find((a) => a.key[0] === "plan" && a.key.length === 2 && a.key[1] === scope);
+    const owner = (plan?.data as { portfolioId?: unknown } | undefined)?.portfolioId;
+    if (typeof owner !== "number") return false;
+    if (list && !list.some((p) => p.id === owner)) return true;
+    // Deleted: no longer in its portfolio's list.
+    const plans = all.find((a) => a.key[0] === "plans" && a.key[1] === owner)?.data;
+    return Array.isArray(plans) && !plans.some((p: { id?: unknown }) => p.id === scope);
+  }
   if (!list || typeof scope !== "number" || answer.key[0] === "manual-prices") return false;
   return !list.some((p) => p.id === scope);
 }
@@ -116,6 +131,14 @@ async function warm(client: QueryClient): Promise<void> {
     if (id !== null) await ask(taxesQuery(id));
     for (const kind of HORIZONS) await ask(performanceQuery(id, { kind }));
     await ask(statisticsQuery(id, { kind: "max" }));
+    if (id !== null) {
+      await ask(plansQuery(id));
+      for (const plan of client.getQueryData(plansQuery(id).queryKey) ?? []) {
+        await ask(planQuery(plan.id));
+        await ask(planSeriesQuery(plan.id));
+        await ask(planMonthsQuery(plan.id));
+      }
+    }
   }
 }
 

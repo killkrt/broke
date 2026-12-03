@@ -1,0 +1,312 @@
+/* Savings plan form and menu (design.md "Plan form", "Close and delete a plan"). */
+
+.plan-form-portfolio {
+  margin: 0 0 var(--sp-2);
+}
+
+.plan-form-heading {
+  font-size: var(--fs-heading);
+  margin: var(--sp-5) 0 var(--sp-3);
+}
+
+.plan-form-heading:first-child {
+  margin-top: 0;
+}
+
+.plan-form-hint {
+  margin: calc(-1 * var(--sp-2)) 0 var(--sp-3);
+}
+
+.plan-classes {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.plan-class {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border-radius: var(--r-control);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.plan-classes.reordering {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.plan-classes.reordering .plan-class {
+  transition: transform 150ms ease;
+}
+
+.plan-classes.reordering .plan-class.dragging {
+  position: relative;
+  z-index: 1;
+  transition: none;
+  background: var(--surface-2);
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-classes.reordering .plan-class {
+    transition: none;
+  }
+}
+
+.plan-class-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.plan-class-head .drag-handle {
+  margin-left: calc(-1 * var(--sp-1));
+}
+
+.plan-class-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.plan-class-name .input-field {
+  font-weight: var(--fw-semibold);
+}
+
+.plan-class-weight {
+  flex: none;
+  width: 120px;
+}
+
+.plan-class-weight .input-field,
+.plan-share .input-field {
+  padding-right: 32px;
+  text-align: right;
+}
+
+.plan-securities {
+  display: grid;
+}
+
+.plan-security {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) 0;
+  border-top: 1px solid var(--border);
+}
+
+.plan-security:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.plan-security-name {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.plan-security-name .asset-name,
+.plan-security-name .faint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plan-security-name .faint {
+  font-size: var(--fs-small);
+}
+
+.plan-security-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.plan-share {
+  width: 104px;
+}
+
+.plan-security > .field-error {
+  flex-basis: 100%;
+}
+
+.plan-move {
+  width: 140px;
+  font-size: var(--fs-small);
+  padding-right: 14px;
+  color: var(--text-2);
+}
+
+.plan-retired-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0;
+}
+
+/* The switch itself is `.toggle-switch` (app.css); this is its smaller label in a security row. */
+.plan-switch {
+  display: inline-flex;
+  gap: var(--sp-2);
+  font-size: var(--fs-small);
+  color: var(--text-2);
+  min-height: 44px;
+}
+
+.plan-add-security {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.plan-form-add-class {
+  margin-top: var(--sp-3);
+}
+
+.plan-sum {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-small);
+  padding-top: var(--sp-2);
+}
+
+.plan-sum .num {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: var(--fw-medium);
+}
+
+.plan-sum-ok .num {
+  color: var(--gain);
+}
+
+.plan-sum-ok svg {
+  width: 14px;
+  height: 14px;
+}
+
+.plan-sum-missing .num,
+.plan-sum-over .num {
+  color: var(--loss);
+}
+
+.plan-summary-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plan-removal h3 {
+  margin: 0 0 4px;
+  font-size: var(--fs-body);
+}
+
+.plan-removal p {
+  margin: 0 0 4px;
+  font-size: var(--fs-small);
+}
+
+.plan-removal ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+@media (max-width: 699px) {
+  .plan-class {
+    padding: var(--sp-3);
+  }
+
+  .plan-class-head {
+    gap: var(--sp-1);
+  }
+
+  .plan-class-name .input-field {
+    padding-inline: 10px;
+  }
+
+  .plan-class-weight {
+    width: 76px;
+  }
+
+  .plan-security-controls {
+    width: 100%;
+  }
+
+  /* Share, fractions and remove on one line; "Sposta in…" under them. */
+  .plan-security-controls .icon-btn {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .plan-move {
+    order: 3;
+    flex-basis: 100%;
+    width: 100%;
+  }
+}
+
+/* The "⋯" menu of the plan page. */
+.plan-menu {
+  position: relative;
+}
+
+.plan-menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  display: grid;
+  min-width: 200px;
+  padding: var(--sp-1);
+  border-radius: var(--r-control);
+  background: var(--surface-3);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.plan-menu-list button {
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.plan-menu-list button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.plan-menu-list button:focus-visible {
+  background: var(--surface-2);
+}
+
+.plan-menu-list button:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.plan-menu-list button.danger {
+  color: var(--loss);
+}
+
+/* Retired: dimmed in place, brought back by typing a share (or a weight). */
+.plan-class.retired .plan-class-name,
+.plan-class.retired .plan-class-weight,
+.plan-security.retired .plan-security-name .asset-name,
+.plan-security.retired .plan-security-name .faint,
+.plan-security.retired .plan-switch,
+.plan-security.retired .plan-move {
+  opacity: 0.55;
+}

@@ -2,16 +2,18 @@ import { dec } from "@broke/domain";
 import type { TFunction } from "i18next";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { ApiFailure } from "../api/client.ts";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { EditLink } from "../components/Editing.tsx";
-import { ErrorAlert } from "../components/ErrorText.tsx";
+import { ErrorAlert, useErrorMessage } from "../components/ErrorText.tsx";
 import { useDebounced } from "../components/useDebounced.ts";
 import { useSessionState } from "../components/usePreference.ts";
 import { saveMovements } from "../export.ts";
 import {
   formatBondPrice,
   formatDate,
+  formatMonth,
   formatNumber,
   formatPrice,
   formatQuantity,
@@ -20,6 +22,15 @@ import {
 import { Icon } from "../icons.tsx";
 import { searchMovements } from "../movementSearch.ts";
 import { useOffline } from "../offline/connection.ts";
+import {
+  FILTER_PARAMS,
+  filterFromSearch,
+  isLinked,
+  LINK_STATES,
+  type LinkOutcome,
+  type LinkState,
+} from "../planLink.ts";
+import { useLinkMovements, usePlansOf } from "../planLinkQueries.ts";
 import {
   isFiltered,
   type Movement,
@@ -189,8 +200,52 @@ function isMovementFilter(v: unknown): v is MovementFilter {
     isList(f.portfolioIds, Number.isInteger) &&
     isList(f.types, (x) => TYPES.includes(x as Movement["type"])) &&
     isList(f.brokers, isString) &&
-    isList(f.years, isString)
+    isList(f.years, isString) &&
+    isList(f.links, (x) => LINK_STATES.includes(x as LinkState)) &&
+    isList(f.months, isString) &&
+    isList(f.assetIds, Number.isInteger)
   );
+}
+
+/** A filter that has no pill of its own (from the plan's note): shown with a button to remove it. */
+function RemovableFilter(props: { label: string; value: string; onRemove: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      className="select on"
+      aria-label={t("planLink.removeFilter", { name: `${props.label} ${props.value}` })}
+      onClick={props.onRemove}
+    >
+      {props.label}
+      <b>{props.value}</b>
+      <Icon name="close" />
+    </button>
+  );
+}
+
+/** What a link or unlink did (design.md "Linking movements"): how many, and why the others not. */
+function outcomeText(o: LinkOutcome, t: TFunction): string {
+  const parts = [
+    o.linked
+      ? t("planLink.linkedCount", { count: o.changed })
+      : t("planLink.unlinkedCount", { count: o.changed }),
+  ];
+  if (o.unchanged > 0) {
+    parts.push(
+      o.linked
+        ? t("planLink.alreadyLinked", { count: o.unchanged })
+        : t("planLink.notLinkedBefore", { count: o.unchanged }),
+    );
+  }
+  const reasons = o.refused.map(([code, n]) => t(`planLink.reasons.${code}`, { count: n }));
+  const refused = o.refused.reduce((s, [, n]) => s + n, 0);
+  // One reason reads as a sentence of its own ("2 non sono titoli del piano.").
+  if (reasons.length === 1) parts.push(`${reasons[0]}.`);
+  if (reasons.length > 1) {
+    parts.push(t("planLink.refused", { count: refused, reasons: reasons.join("; ") }));
+  }
+  return parts.join(" ");
 }
 
 /**
@@ -210,7 +265,9 @@ export function MovementsPage() {
   );
   const [query, setQuery] = useSessionState("movements.query", "", isString);
   const search = useDebounced(query, 150);
-  const movements = useMovements(filter);
+  const plans = usePlansOf((portfolios.data ?? []).map((p) => p.id));
+  const hasPlan = plans.active.size > 0;
+  const movements = useMovements(filter, plans.active);
   const everything = useMovements();
   const assets = useAssets();
   const offline = useOffline();
@@ -225,6 +282,26 @@ export function MovementsPage() {
   const [deleting, setDeleting] = useState(false);
   const move = useMoveMovements();
   const remove = useDeleteMovements();
+  const link = useLinkMovements(plans.active);
+  const errorMessage = useErrorMessage();
+
+  // Filters given in the address (the plan's note on purchases not linked) replace the others,
+  // then leave the address: from there on they are the page's own, as the rest.
+  const [params, setParams] = useSearchParams();
+  useLayoutEffect(() => {
+    const seeded = filterFromSearch(params);
+    if (!seeded) return;
+    setFilter(seeded);
+    setQuery("");
+    setSelectedIds([]);
+    setParams(
+      (p) => {
+        for (const k of FILTER_PARAMS) p.delete(k);
+        return p;
+      },
+      { replace: true },
+    );
+  }, [params, setFilter, setQuery, setSelectedIds, setParams]);
 
   const years = [...new Set((everything.data ?? []).map((m) => m.date.slice(0, 4)))];
   const visible = searchMovements(movements.data ?? [], search, assets.data ?? [], (k) =>
@@ -232,8 +309,10 @@ export function MovementsPage() {
   );
   // Selection only counts rows still shown (a filter change hides the others).
   const chosen = visible.filter((m) => selected.has(m.id)).map((m) => m.id);
-  const toggle = (id: number) =>
+  const toggle = (id: number) => {
+    if (link.data || link.error) link.reset();
     setSelectedIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  };
   const clear = () => setSelectedIds([]);
   const update = (patch: MovementFilter) => {
     setFilter((f) => ({ ...f, ...patch }));
@@ -250,6 +329,26 @@ export function MovementsPage() {
     setDeleting(false);
     remove.reset();
   };
+  const changeLinks = (linked: boolean) =>
+    link.mutate(
+      { movements: visible.filter((m) => selected.has(m.id)), linked },
+      { onSuccess: clear },
+    );
+  // The plan refusing (its units would go negative) names the security.
+  const linkError = (error: unknown): string => {
+    if (error instanceof ApiFailure && error.code === "plan_units_negative") {
+      const asset = assets.data?.find((a) => a.id === error.details.assetId);
+      const date = error.details.date;
+      if (asset && typeof date === "string") {
+        return t("planLink.unitsNegative", { name: asset.name, date: formatDate(date) });
+      }
+    }
+    return errorMessage(error);
+  };
+  const assetNames = (filter.assetIds ?? []).map((id) => {
+    const a = assets.data?.find((x) => x.id === id);
+    return a?.ticker ?? a?.name ?? "…";
+  });
 
   return (
     <>
@@ -262,7 +361,7 @@ export function MovementsPage() {
           type="button"
           className="btn hide-phone"
           disabled={visible.length === 0 || !assets.data}
-          onClick={() => saveMovements(visible, assets.data ?? [], t)}
+          onClick={() => saveMovements(visible, assets.data ?? [], t, plans.created)}
         >
           <Icon name="download" />
           {t("export.button")}
@@ -303,6 +402,42 @@ export function MovementsPage() {
           onChange={(v) => update({ years: v })}
           options={years.map((y) => ({ value: y, label: y }))}
         />
+        {(hasPlan || (filter.links?.length ?? 0) > 0) && (
+          <MultiFilter
+            label={t("planLink.filter")}
+            values={filter.links ?? []}
+            onChange={(v) => update({ links: v as LinkState[] })}
+            options={[
+              { value: "linked", label: t("planLink.linked") },
+              { value: "not_linked", label: t("planLink.notLinked") },
+            ]}
+          />
+        )}
+        {filter.months?.[0] && (
+          <RemovableFilter
+            label={t("planLink.month")}
+            value={
+              filter.months.length === 1
+                ? formatMonth(`${filter.months[0]}-01`)
+                : t("movements.andMore", {
+                    first: formatMonth(`${filter.months[0]}-01`),
+                    count: filter.months.length - 1,
+                  })
+            }
+            onRemove={() => update({ months: [] })}
+          />
+        )}
+        {assetNames[0] && (
+          <RemovableFilter
+            label={t("planLink.assets")}
+            value={
+              assetNames.length === 1
+                ? assetNames[0]
+                : t("movements.andMore", { first: assetNames[0], count: assetNames.length - 1 })
+            }
+            onRemove={() => update({ assetIds: [] })}
+          />
+        )}
       </div>
       <section className="card phone-list">
         <ErrorAlert error={movements.error} shown={movements.data !== undefined} />
@@ -378,6 +513,11 @@ export function MovementsPage() {
                             {m.generated && (
                               <span className="chip">{t("movements.generated")}</span>
                             )}
+                            {isLinked(m, plans.active) && (
+                              <span className="chip plan-chip" title={t("planLink.chipTitle")}>
+                                {t("planLink.chip")}
+                              </span>
+                            )}
                             {detail && (
                               <span className="num show-phone show-tablet">· {detail}</span>
                             )}
@@ -408,42 +548,94 @@ export function MovementsPage() {
           </table>
         )}
       </section>
-      {chosen.length > 0 && (
-        <div className="action-bar" role="toolbar" aria-label={t("movements.actions")}>
-          <b className="num">{chosen.length}</b>
-          <span>{t("movements.selected", { count: chosen.length })}</span>
-          <div style={{ flex: 1 }} />
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={offline}
-            onClick={() => {
-              setTarget(portfolios.data?.[0]?.id ?? null);
-              setMoving(true);
-            }}
+      <div className="action-dock">
+        {(link.data || link.error) && (
+          <div
+            className={`action-bar link-result${link.error ? " failed" : ""}`}
+            role={link.error ? "alert" : "status"}
           >
-            <Icon name="move" />
-            {t("movements.moveTo")}
-          </button>
-          <button
-            type="button"
-            className="btn"
-            disabled={offline}
-            onClick={() => setDeleting(true)}
+            <span style={{ flex: 1 }}>
+              {link.error ? linkError(link.error) : link.data && outcomeText(link.data, t)}
+            </span>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={t("planLink.dismiss")}
+              onClick={() => link.reset()}
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+        )}
+        {chosen.length > 0 && (
+          <div
+            className={`action-bar${hasPlan ? " with-plan" : ""}`}
+            role="toolbar"
+            aria-label={t("movements.actions")}
           >
-            <Icon name="trash" />
-            {t("common.delete")}
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label={t("movements.clearSelection")}
-            onClick={clear}
-          >
-            <Icon name="close" />
-          </button>
-        </div>
-      )}
+            <b className="num">{chosen.length}</b>
+            <span className="action-count">
+              {t("movements.selected", { count: chosen.length })}
+            </span>
+            <div style={{ flex: 1 }} />
+            {hasPlan && (
+              <>
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={offline || link.isPending}
+                  aria-label={t("planLink.link")}
+                  onClick={() => changeLinks(true)}
+                >
+                  <Icon name="link" />
+                  <span className="action-label">{t("planLink.link")}</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={offline || link.isPending}
+                  aria-label={t("planLink.unlink")}
+                  onClick={() => changeLinks(false)}
+                >
+                  <Icon name="unlink" />
+                  <span className="action-label">{t("planLink.unlink")}</span>
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={offline}
+              aria-label={hasPlan ? t("movements.moveTo") : undefined}
+              onClick={() => {
+                setTarget(portfolios.data?.[0]?.id ?? null);
+                setMoving(true);
+              }}
+            >
+              <Icon name="move" />
+              <span className="action-label">{t("movements.moveTo")}</span>
+            </button>
+            <button
+              type="button"
+              className="btn"
+              disabled={offline}
+              aria-label={hasPlan ? t("common.delete") : undefined}
+              onClick={() => setDeleting(true)}
+            >
+              <Icon name="trash" />
+              <span className="action-label">{t("common.delete")}</span>
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={t("movements.clearSelection")}
+              onClick={clear}
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+        )}
+      </div>
       <ConfirmDialog
         open={moving}
         title={t("movements.moveTitle", { count: chosen.length })}

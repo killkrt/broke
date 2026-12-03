@@ -1,0 +1,499 @@
+/* ---------- Savings plan (design.md "Plan card", "Plan headline", "Plan allocation") ---------- */
+
+.plan-card-title {
+  font-size: var(--fs-heading);
+  font-weight: var(--fw-semibold);
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.plan-card-body {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.plan-closed-link,
+.plan-note-link {
+  font-size: var(--fs-small);
+}
+
+.plan-chip-gain {
+  color: var(--gain);
+}
+
+.plan-chip-loss {
+  color: var(--loss);
+}
+
+.chip svg,
+.plan-note svg,
+.plan-class summary svg {
+  width: 14px;
+  height: 14px;
+}
+
+.plan-portfolio {
+  margin: calc(-1 * var(--sp-3)) 0 var(--sp-4);
+}
+
+.plan-headline-side {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.plan-progress {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+.plan-progress-big {
+  height: 10px;
+}
+
+/* Purchases of the month */
+
+.plan-note {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+}
+
+.plan-note svg {
+  flex: none;
+  color: var(--loss);
+}
+
+.plan-buy-head,
+.plan-buy-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 120px 110px 20px;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.plan-buy-head {
+  font-size: var(--fs-small);
+  color: var(--text-2);
+  padding-bottom: var(--sp-2);
+}
+
+.plan-buy-head > span,
+.plan-buy-row > div:not(.plan-buy-name) {
+  text-align: right;
+}
+
+.plan-group-name {
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: var(--sp-3) 0 var(--sp-1);
+  border-top: 1px solid var(--border);
+}
+
+.plan-buy-row {
+  padding: var(--sp-2) 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.plan-buy-row > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--text-3);
+}
+
+.plan-buy-row.muted-row {
+  color: var(--text-2);
+}
+
+.plan-buy-row.disabled {
+  cursor: default;
+}
+
+.plan-buy-name {
+  display: grid;
+  min-width: 0;
+}
+
+.plan-buy-units,
+.plan-buy-bought {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.plan-buy-bought {
+  flex-direction: row;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.plan-buy-bought svg {
+  width: 14px;
+  height: 14px;
+  color: var(--gain);
+}
+
+/* This month's figures */
+
+.plan-figures {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.plan-figures-gap {
+  margin-top: var(--sp-2);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+}
+
+.plan-estimate {
+  color: var(--estimate);
+  white-space: nowrap;
+}
+
+.plan-figures .summary-row {
+  gap: var(--sp-3);
+  align-items: baseline;
+}
+
+.plan-figures .summary-row > :first-child {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.plan-figures .summary-row > :last-child {
+  flex: 0 0 auto;
+  max-width: 60%;
+  text-align: right;
+}
+
+/* Allocation of the plan */
+
+.plan-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-caption);
+}
+
+.plan-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 4px;
+  border-radius: var(--r-pill);
+  margin-left: 6px;
+}
+
+.plan-class {
+  border-top: 1px solid var(--border);
+}
+
+.plan-class:first-child {
+  border-top: 0;
+}
+
+.plan-class summary {
+  display: grid;
+  gap: 6px;
+  padding: var(--sp-3) 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.plan-class summary::-webkit-details-marker {
+  display: none;
+}
+
+.plan-class summary .asset-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plan-class summary .asset-name svg {
+  color: var(--loss);
+}
+
+.plan-weights {
+  display: inline-flex;
+  gap: var(--sp-3);
+  font-size: var(--fs-small);
+  white-space: nowrap;
+}
+
+.plan-bars {
+  display: grid;
+  gap: 3px;
+}
+
+.plan-bars span {
+  display: block;
+  height: 4px;
+  border-radius: var(--r-pill);
+  min-width: 2px;
+}
+
+.plan-bar-target {
+  background: var(--surface-3);
+}
+
+.plan-bar-current {
+  background: var(--series-1);
+}
+
+.plan-securities {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+  padding: 0 0 var(--sp-3) var(--sp-4);
+}
+
+.plan-security {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  font-size: var(--fs-small);
+}
+
+.plan-security .cash-row-head,
+.plan-class summary .cash-row-head {
+  align-items: baseline;
+}
+
+/* In a narrow side card the weights go under the class name. */
+.plan-class summary .cash-row-head,
+.plan-wrap-head {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.plan-class summary .plan-weights {
+  margin-left: auto;
+}
+
+.plan-security .cash-row-head > :last-child {
+  flex: none;
+  white-space: nowrap;
+}
+
+.plan-security .asset-name {
+  min-width: 0;
+}
+
+.plan-class.retired,
+.plan-security.retired {
+  opacity: 0.55;
+}
+
+@media (max-width: 1199px) {
+  .plan-buy-head,
+  .plan-buy-row {
+    grid-template-columns: minmax(0, 1fr) 64px 96px 96px 20px;
+  }
+}
+
+/* iPhone: one column, in the order of design.md "Navigation" (headline, purchases, this month,
+   allocation, deposited and value, gain per month, month by month). */
+@media (max-width: 699px) {
+  .plan-grid {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--sp-4);
+  }
+
+  .plan-grid > .col {
+    display: contents;
+  }
+
+  .plan-order-1 {
+    order: 1;
+  }
+
+  .plan-order-2 {
+    order: 2;
+  }
+
+  .plan-order-3 {
+    order: 3;
+  }
+
+  .plan-order-4 {
+    order: 4;
+  }
+
+  .plan-order-5 {
+    order: 5;
+  }
+
+  .plan-order-6 {
+    order: 6;
+  }
+
+  .plan-order-7 {
+    order: 7;
+  }
+
+  .plan-order-8 {
+    order: 8;
+  }
+
+  .plan-buy-row {
+    grid-template-columns: minmax(0, 1fr) auto 16px;
+  }
+}
+
+/* ---------- Plan charts and month by month (design.md "Charts") ---------- */
+
+.plan-legends {
+  margin-top: var(--sp-3);
+}
+
+.legend i.legend-dashed,
+.legend i.legend-dotted {
+  height: 0;
+  border-radius: 0;
+  border-top: 2px dashed var(--estimate);
+}
+
+.legend i.legend-dotted {
+  border-top-style: dotted;
+}
+
+.legend i.legend-swatch,
+.legend i.legend-asked,
+.legend i.legend-bought {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.legend i.legend-asked,
+.legend i.legend-bought {
+  background: var(--text-2);
+}
+
+.legend i.legend-asked {
+  opacity: 0.4;
+  margin-left: 0;
+}
+
+.legend i.legend-bought {
+  margin-left: var(--sp-2);
+}
+
+.legend.retired {
+  opacity: 0.55;
+}
+
+.plan-done {
+  display: inline-flex;
+  color: var(--gain);
+}
+
+.plan-done svg {
+  width: 16px;
+  height: 16px;
+}
+
+.plan-months-matrix {
+  margin-top: var(--sp-4);
+  overflow-x: auto;
+}
+
+.plan-months-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-small);
+}
+
+.plan-months-table th,
+.plan-months-table td {
+  padding: var(--sp-2) var(--sp-2);
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+
+.plan-months-table thead th {
+  color: var(--text-2);
+  font-weight: var(--fw-medium);
+}
+
+.plan-months-table thead tr:first-child th[scope="colgroup"] {
+  text-align: center;
+  border-bottom-color: var(--surface-3);
+}
+
+.plan-months-table th[scope="row"],
+.plan-months-table thead tr:first-child th:first-child {
+  text-align: left;
+  font-weight: var(--fw-medium);
+  color: var(--text);
+}
+
+.plan-months-table .retired {
+  opacity: 0.55;
+}
+
+.plan-months-table tr.muted td {
+  color: var(--text-2);
+}
+
+.plan-months-list {
+  display: none;
+  margin-top: var(--sp-4);
+}
+
+.plan-month {
+  border-top: 1px solid var(--border);
+}
+
+.plan-month:first-child {
+  border-top: 0;
+}
+
+.plan-month summary {
+  display: grid;
+  gap: 4px;
+  padding: var(--sp-3) 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.plan-month summary::-webkit-details-marker {
+  display: none;
+}
+
+.plan-month summary .cash-row-head {
+  align-items: baseline;
+}
+
+.plan-month.muted .asset-name {
+  color: var(--text-2);
+}
+
+.plan-month .plan-securities .retired {
+  opacity: 0.55;
+}
+
+/* iPhone and iPad portrait: rows that open instead of the matrix. */
+@media (max-width: 1000px) {
+  .plan-months-matrix {
+    display: none;
+  }
+
+  .plan-months-list {
+    display: block;
+  }
+}

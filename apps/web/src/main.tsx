@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import "./i18n/index.ts";
 import "./styles/tokens.css";
 import "./styles/app.css";
+import "./styles/plan.css";
 import { App } from "./App.tsx";
 import { ApiFailure } from "./api/client.ts";
 import { ErrorBoundary } from "./components/ErrorBoundary.tsx";

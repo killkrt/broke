@@ -192,6 +192,72 @@ export interface CashLocksTable {
   amount: string;
 }
 
+export type PlanState = "active" | "closed";
+
+/** Savings plans (migration 0013, domain.md "Savings plan (PAC)"). */
+export interface PlansTable {
+  id: Generated<number>;
+  owner_id: number;
+  portfolio_id: number;
+  state: PlanState;
+  /** EUR, > 0. */
+  target: string;
+  target_date: string;
+  /** EUR, > 0; null without a budget. */
+  budget: string | null;
+  created_on: string;
+  closed_on: string | null;
+  /** YYYY-MM: the last month recorded in plan_months. */
+  recorded_through: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlanClassesTable {
+  id: Generated<number>;
+  owner_id: number;
+  plan_id: number;
+  name: string;
+  /** Percent, 0 exactly when retired. */
+  weight: string;
+  retired: number;
+  position: number;
+}
+
+export interface PlanSecuritiesTable {
+  id: Generated<number>;
+  owner_id: number;
+  plan_id: number;
+  class_id: number;
+  asset_id: number;
+  /** Percent of the class, 0 exactly when retired. */
+  share: string;
+  fractional: number;
+  retired: number;
+  position: number;
+}
+
+export interface PlanLinksTable {
+  owner_id: number;
+  plan_id: number;
+  portfolio_id: number;
+  movement_id: number;
+}
+
+export interface PlanMonthsTable {
+  owner_id: number;
+  plan_id: number;
+  /** YYYY-MM */
+  month: string;
+  asset_id: number;
+  class_id: number | null;
+  class_name: string;
+  asked_units: string;
+  /** EUR per unit on the month's last day; null when there was none. */
+  price: string | null;
+  asked_amount: string;
+}
+
 export interface Database {
   meta: MetaTable;
   users: UsersTable;
@@ -212,4 +278,9 @@ export interface Database {
   cash_movements: CashMovementsTable;
   goals: GoalsTable;
   cash_locks: CashLocksTable;
+  plans: PlansTable;
+  plan_classes: PlanClassesTable;
+  plan_securities: PlanSecuritiesTable;
+  plan_links: PlanLinksTable;
+  plan_months: PlanMonthsTable;
 }

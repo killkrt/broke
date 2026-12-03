@@ -1,0 +1,1929 @@
+{
+  "_conventions": {
+    "amounts": "{exact, display}: exact Decimal (divisions at 50 significant digits), display = 2 dp half away from zero",
+    "percentages": "in percent units (60 = 60%); difference_points in percentage points",
+    "quantities": "q_i, Q_i, M_i, A_i, b_i, N_i as exact decimals; Q_i/A_i rounded per spec (whole units, or 8 dp for fractional Z)",
+    "series_full_daily": "date -> [Dep_t, V_t]",
+    "T3": "closed on 2026-11-02, so its numbers are as at d = 2026-11-02 though read on 2026-12-10"
+  },
+  "T1": {
+    "2026-11-02": {
+      "d": "2026-11-02",
+      "Dep": {
+        "exact": "1805",
+        "display": "1805"
+      },
+      "V": {
+        "exact": "1877.6",
+        "display": "1877.6"
+      },
+      "G": {
+        "exact": "72.6",
+        "display": "72.6"
+      },
+      "G_percent": {
+        "exact": "4.0221606648199445983379501385041551246537396121884",
+        "display": "4.02"
+      },
+      "progress": {
+        "exact": "60.166666666666666666666666666666666666666666666667",
+        "display": "60.17"
+      },
+      "progress_uncapped": {
+        "exact": "60.166666666666666666666666666666666666666666666667",
+        "display": "60.17"
+      },
+      "reached": false,
+      "R": {
+        "exact": "1195",
+        "display": "1195"
+      },
+      "m": 1,
+      "late": false,
+      "required_per_month": {
+        "exact": "1195",
+        "display": "1195"
+      },
+      "C": {
+        "exact": "3072.6",
+        "display": "3072.6"
+      },
+      "securities": {
+        "X": {
+          "cls": "Azioni",
+          "retired": false,
+          "fractional": false,
+          "t_i": {
+            "exact": "42",
+            "display": "42"
+          },
+          "q_i": "28",
+          "p_i": "14.2",
+          "dep_i": {
+            "exact": "362",
+            "display": "362"
+          },
+          "V_i": {
+            "exact": "397.6",
+            "display": "397.6"
+          },
+          "portfolio_quantity": "52",
+          "flag_no_price": false,
+          "flag_more_units_than_portfolio": false,
+          "Q_i": "91",
+          "Q_i_raw": "90.879718309859154929577464788732394366197183098592",
+          "M_i": "63",
+          "progress": {
+            "exact": "30.769230769230769230769230769230769230769230769231",
+            "display": "30.77"
+          },
+          "current_weight": {
+            "exact": "21.175969322539412015338730293992330634853003834683",
+            "display": "21.18"
+          },
+          "difference_points": {
+            "exact": "-20.824030677460587984661269706007669365146996165317",
+            "display": "-20.82"
+          },
+          "b_i": "0",
+          "A_i": "63",
+          "A_i_amount": {
+            "exact": "894.6",
+            "display": "894.6"
+          },
+          "N_i": "63",
+          "N_i_cost": {
+            "exact": "894.6",
+            "display": "894.6"
+          }
+        },
+        "W": {
+          "cls": "Azioni",
+          "retired": false,
+          "fractional": false,
+          "t_i": {
+            "exact": "18",
+            "display": "18"
+          },
+          "q_i": "20",
+          "p_i": "31",
+          "dep_i": {
+            "exact": "600",
+            "display": "600"
+          },
+          "V_i": {
+            "exact": "620",
+            "display": "620"
+          },
+          "portfolio_quantity": "20",
+          "flag_no_price": false,
+          "flag_more_units_than_portfolio": false,
+          "Q_i": "18",
+          "Q_i_raw": "17.840903225806451612903225806451612903225806451613",
+          "M_i": "0",
+          "progress": {
+            "exact": "100",
+            "display": "100"
+          },
+          "current_weight": {
+            "exact": "33.020877716233489561141883255219429058372390285471",
+            "display": "33.02"
+          },
+          "difference_points": {
+            "exact": "15.020877716233489561141883255219429058372390285471",
+            "display": "15.02"
+          },
+          "b_i": "0",
+          "A_i": "0",
+          "A_i_amount": {
+            "exact": "0",
+            "display": "0"
+          },
+          "N_i": "0",
+          "N_i_cost": {
+            "exact": "0",
+            "display": "0"
+          }
+        },
+        "Y": {
+          "cls": "Altro",
+          "retired": false,
+          "fractional": false,
+          "t_i": {
+            "exact": "16",
+            "display": "16"
+          },
+          "q_i": "3",
+          "p_i": "80",
+          "dep_i": {
+            "exact": "242",
+            "display": "242"
+          },
+          "V_i": {
+            "exact": "240",
+            "display": "240"
+          },
+          "portfolio_quantity": "3",
+          "flag_no_price": false,
+          "flag_more_units_than_portfolio": false,
+          "Q_i": "6",
+          "Q_i_raw": "6.1452",
+          "M_i": "3",
+          "progress": {
+            "exact": "50",
+            "display": "50"
+          },
+          "current_weight": {
+            "exact": "12.782275244993608862377503195568811248402215594376",
+            "display": "12.78"
+          },
+          "difference_points": {
+            "exact": "-3.217724755006391137622496804431188751597784405624",
+            "display": "-3.22"
+          },
+          "b_i": "0",
+          "A_i": "3",
+          "A_i_amount": {
+            "exact": "240",
+            "display": "240"
+          },
+          "N_i": "3",
+          "N_i_cost": {
+            "exact": "240",
+            "display": "240"
+          }
+        },
+        "Z": {
+          "cls": "Altro",
+          "retired": false,
+          "fractional": true,
+          "t_i": {
+            "exact": "16",
+            "display": "16"
+          },
+          "q_i": "0.01",
+          "p_i": "62000",
+          "dep_i": {
+            "exact": "601",
+            "display": "601"
+          },
+          "V_i": {
+            "exact": "620",
+            "display": "620"
+          },
+          "portfolio_quantity": "0.01",
+          "flag_no_price": false,
+          "flag_more_units_than_portfolio": false,
+          "Q_i": "0.00792929",
+          "Q_i_raw": "0.0079292903225806451612903225806451612903225806451613",
+          "M_i": "0",
+          "progress": {
+            "exact": "100",
+            "display": "100"
+          },
+          "current_weight": {
+            "exact": "33.020877716233489561141883255219429058372390285471",
+            "display": "33.02"
+          },
+          "difference_points": {
+            "exact": "17.020877716233489561141883255219429058372390285471",
+            "display": "17.02"
+          },
+          "b_i": "0",
+          "A_i": "0",
+          "A_i_amount": {
+            "exact": "0",
+            "display": "0"
+          },
+          "N_i": "0",
+          "N_i_cost": {
+            "exact": "0",
+            "display": "0"
+          }
+        },
+        "V": {
+          "cls": "Altro",
+          "retired": false,
+          "fractional": false,
+          "t_i": {
+            "exact": "8",
+            "display": "8"
+          },
+          "q_i": "0",
+          "p_i": "10.5",
+          "dep_i": {
+            "exact": "0",
+            "display": "0"
+          },
+          "V_i": {
+            "exact": "0",
+            "display": "0"
+          },
+          "portfolio_quantity": "0",
+          "flag_no_price": false,
+          "flag_more_units_than_portfolio": false,
+          "Q_i": "23",
+          "Q_i_raw": "23.410285714285714285714285714285714285714285714286",
+          "M_i": "23",
+          "progress": {
+            "exact": "0",
+            "display": "0"
+          },
+          "current_weight": {
+            "exact": "0",
+            "display": "0"
+          },
+          "difference_points": {
+            "exact": "-8",
+            "display": "-8"
+          },
+          "b_i": "0",
+          "A_i": "23",
+          "A_i_amount": {
+            "exact": "241.5",
+            "display": "241.5"
+          },
+          "N_i": "23",
+          "N_i_cost": {
+            "exact": "241.5",
+            "display": "241.5"
+          }
+        }
+      },
+      "classes": {
+        "Azioni": {
+          "w_c": {
+            "exact": "60",
+            "display": "60"
+          },
+          "dep": {
+            "exact": "962",
+            "display": "962"
+          },
+          "V": {
+            "exact": "1017.6",
+            "display": "1017.6"
+          },
+          "G": {
+            "exact": "55.6",
+            "display": "55.6"
+          },
+          "current_weight": {
+            "exact": "54.196847038772901576480613549211759693225394120154",
+            "display": "54.2"
+          },
+          "target": {
+            "exact": "60",
+            "display": "60"
+          },
+          "difference_points": {
+            "exact": "-5.803152961227098423519386450788240306774605879846",
+            "display": "-5.8"
+          },
+          "proposed": {
+            "exact": "894.6",
+            "display": "894.6"
+          }
+        },
+        "Altro": {
+          "w_c": {
+            "exact": "40",
+            "display": "40"
+          },
+          "dep": {
+            "exact": "843",
+            "display": "843"
+          },
+          "V": {
+            "exact": "860",
+            "display": "860"
+          },
+          "G": {
+            "exact": "17",
+            "display": "17"
+          },
+          "current_weight": {
+            "exact": "45.803152961227098423519386450788240306774605879847",
+            "display": "45.8"
+          },
+          "target": {
+            "exact": "40",
+            "display": "40"
+          },
+          "difference_points": {
+            "exact": "5.803152961227098423519386450788240306774605879847",
+            "display": "5.8"
+          },
+          "proposed": {
+            "exact": "481.5",
+            "display": "481.5"
+          }
+        }
+      },
+      "this_month": {
+        "I": {
+          "exact": "0",
+          "display": "0"
+        },
+        "proposed": {
+          "exact": "1376.1",
+          "display": "1376.1"
+        },
+        "margin_on_budget": {
+          "exact": "-876.1",
+          "display": "-876.1"
+        },
+        "deposits_at_target_with_budget_alone": {
+          "exact": "2305",
+          "display": "2305"
+        },
+        "purchases_not_linked": 0
+      },
+      "projections": [
+        {
+          "kind": "target",
+          "from": ["2026-11-02", "1805"],
+          "to": ["2026-11-30", "3000"]
+        },
+        {
+          "kind": "budget",
+          "from": ["2026-11-02", "1805"],
+          "to": ["2026-11-30", "2305"]
+        }
+      ],
+      "state": {
+        "active": true,
+        "reached": false,
+        "late": false
+      },
+      "october_record_written_this_day": {
+        "at": "2026-10-31",
+        "m": 2,
+        "Dep": "1805",
+        "V": "1872",
+        "C": "3067",
+        "reached": false,
+        "rows": [
+          {
+            "asset": "X",
+            "cls": "Azioni",
+            "retired": false,
+            "A_i": "36",
+            "p_i": "14",
+            "asked_amount": {
+              "exact": "504",
+              "display": "504"
+            },
+            "bought_units": "8",
+            "bought_cost": {
+              "exact": "101",
+              "display": "101"
+            },
+            "shown_under_class": "Azioni"
+          },
+          {
+            "asset": "W",
+            "cls": "Azioni",
+            "retired": false,
+            "A_i": "10",
+            "p_i": "31",
+            "asked_amount": {
+              "exact": "310",
+              "display": "310"
+            },
+            "bought_units": "20",
+            "bought_cost": {
+              "exact": "600",
+              "display": "600"
+            },
+            "shown_under_class": "Azioni"
+          },
+          {
+            "asset": "Y",
+            "cls": "Altro",
+            "retired": false,
+            "A_i": "3",
+            "p_i": "80",
+            "asked_amount": {
+              "exact": "240",
+              "display": "240"
+            },
+            "bought_units": "3",
+            "bought_cost": {
+              "exact": "242",
+              "display": "242"
+            },
+            "shown_under_class": "Altro"
+          },
+          {
+            "asset": "Z",
+            "cls": "Altro",
+            "retired": false,
+            "A_i": "0.005",
+            "p_i": "62000",
+            "asked_amount": {
+              "exact": "310",
+              "display": "310"
+            },
+            "bought_units": "0.01",
+            "bought_cost": {
+              "exact": "601",
+              "display": "601"
+            },
+            "shown_under_class": "Altro"
+          },
+          {
+            "asset": "V",
+            "cls": "Altro",
+            "retired": false,
+            "A_i": "12",
+            "p_i": "10.5",
+            "asked_amount": {
+              "exact": "126",
+              "display": "126"
+            },
+            "bought_units": "0",
+            "bought_cost": {
+              "exact": "0",
+              "display": "0"
+            },
+            "shown_under_class": "Altro"
+          }
+        ],
+        "fully_bought": false
+      }
+    },
+    "2026-12-10": {
+      "d": "2026-12-10",
+      "Dep": {
+        "exact": "1836.8",
+        "display": "1836.8"
+      },
+      "V": {
+        "exact": "2070",
+        "display": "2070"
+      },
+      "G": {
+        "exact": "233.2",
+        "display": "233.2"
+      },
+      "G_percent": {
+        "exact": "12.695993031358885017421602787456445993031358885017",
+        "display": "12.7"
+      },
+      "progress": {
+        "exact": "61.226666666666666666666666666666666666666666666667",
+        "display": "61.23"
+      },
+      "progress_uncapped": {
+        "exact": "61.226666666666666666666666666666666666666666666667",
+        "display": "61.23"
+      },
+      "reached": false,
+      "R": {
+        "exact": "1163.2",
+        "display": "1163.2"
+      },
+      "m": 1,
+      "late": true,
+      "required_per_month": {
+        "exact": "1163.2",
+        "display": "1163.2"
+      },
+      "C": {
+        "exact": "3233.2",
+        "display": "3233.2"
+      },
+      "securities": {
+        "X": {
+          "cls": "Azioni",
+          "retired": false,
+          "fractional": false,
+          "t_i": {
+            "exact": "60",
+            "display": "60"
+          },
+          "q_i": "30",
+          "p_i": "16",
+          "dep_i": {
+            "exact": "393.8",
+            "display": "393.8"
+          },
+          "V_i": {
+            "exact": "480",
+            "display": "480"
+          },
+          "portfolio_quantity": "54",
+          "flag_no_price": false,
+          "flag_more_units_than_portfolio": false,
+          "Q_i": "121",
+          "Q_i_raw": "121.245",
+          "M_i": "91",
+          "progress": {
+            "exact": "24.793388429752066115702479338842975206611570247934",
+            "display": "24.79"
+          },
+          "current_weight": {
+            "exact": "23.188405797101449275362318840579710144927536231884",
+            "display": "23.19"
+          },
+          "difference_points": {
+            "exact": "-36.811594202898550724637681159420289855072463768116",
+            "display": "-36.81"
+          },
+          "b_i": "6",
+          "A_i": "97",
+          "A_i_amount": {
+            "exact": "1552",
+            "display": "1552"
+          },
+          "N_i": "91",
+          "N_i_cost": {
+            "exact": "1456",
+            "display": "1456"
+          }
+        },
+        "W": {
+          "cls": "Azioni",
+          "retired": true,
+          "fractional": false,
+          "t_i": {
+            "exact": "0",
+            "display": "0"
+          },
+          "q_i": "20",
+          "p_i": "32",
+          "dep_i": {
+            "exact": "600",
+            "display": "600"
+          },
+          "V_i": {
+            "exact": "640",
+            "display": "640"
+          },
+          "portfolio_quantity": "15",
+          "flag_no_price": false,
+          "flag_more_units_than_portfolio": true,
+          "Q_i": "0",
+          "Q_i_raw": null,
+          "M_i": "0",
+          "progress": null,
+          "current_weight": {
+            "exact": "30.917874396135265700483091787439613526570048309179",
+            "display": "30.92"
+          },
+          "difference_points": {
+            "exact": "30.917874396135265700483091787439613526570048309179",
+            "display": "30.92"
+          },
+          "b_i": "0",
+          "A_i": "0",
+          "A_i_amount": {
+            "exact": "0",
+            "display": "0"
+          },
+          "N_i": "0",
+          "N_i_cost": {
+            "exact": "0",
+            "display": "0"
+          }
+        },
+        "Y": {
+          "cls": "Diversificati",
+          "retired": false,
+          "fractional": false,
+          "t_i": {
+            "exact": "20",
+            "display": "20"
+          },
+          "q_i": "3",
+          "p_i": "100",
+          "dep_i": {
+            "exact": "242",
+            "display": "242"
+          },
+          "V_i": {
+            "exact": "300",
+            "display": "300"
+          },
+          "portfolio_quantity": "3",
+          "flag_no_price": false,
+          "flag_more_units_than_portfolio": false,
+          "Q_i": "6",
+          "Q_i_raw": "6.4664",
+          "M_i": "3",
+          "progress": {
+            "exact": "50",
+            "display": "50"
+          },
+          "current_weight": {
+            "exact": "14.492753623188405797101449275362318840579710144928",
+            "display": "14.49"
+          },
+          "difference_points": {
+            "exact": "-5.507246376811594202898550724637681159420289855072",
+            "display": "-5.51"
+          },
+          "b_i": "0",
+          "A_i": "3",
+          "A_i_amount": {
+            "exact": "300",
+            "display": "300"
+          },
+          "N_i": "3",
+          "N_i_cost": {
+            "exact": "300",
+            "display": "300"
+          }
+        },
+        "Z": {
+          "cls": "Diversificati",
+          "retired": false,
+          "fractional": true,
+          "t_i": {
+            "exact": "20",
+            "display": "20"
+          },
+          "q_i": "0.01",
+          "p_i": "65000",
+          "dep_i": {
+            "exact": "601",
+            "display": "601"
+          },
+          "V_i": {
+            "exact": "650",
+            "display": "650"
+          },
+          "portfolio_quantity": "0.012",
+          "flag_no_price": false,
+          "flag_more_units_than_portfolio": false,
+          "Q_i": "0.00994831",
+          "Q_i_raw": "0.0099483076923076923076923076923076923076923076923077",
+          "M_i": "0",
+          "progress": {
+            "exact": "100",
+            "display": "100"
+          },
+          "current_weight": {
+            "exact": "31.40096618357487922705314009661835748792270531401",
+            "display": "31.4"
+          },
+          "difference_points": {
+            "exact": "11.40096618357487922705314009661835748792270531401",
+            "display": "11.4"
+          },
+          "b_i": "0",
+          "A_i": "0",
+          "A_i_amount": {
+            "exact": "0",
+            "display": "0"
+          },
+          "N_i": "0",
+          "N_i_cost": {
+            "exact": "0",
+            "display": "0"
+          }
+        }
+      },
+      "classes": {
+        "Azioni": {
+          "w_c": {
+            "exact": "60",
+            "display": "60"
+          },
+          "dep": {
+            "exact": "993.8",
+            "display": "993.8"
+          },
+          "V": {
+            "exact": "1120",
+            "display": "1120"
+          },
+          "G": {
+            "exact": "126.2",
+            "display": "126.2"
+          },
+          "current_weight": {
+            "exact": "54.106280193236714975845410628019323671497584541063",
+            "display": "54.11"
+          },
+          "target": {
+            "exact": "60",
+            "display": "60"
+          },
+          "difference_points": {
+            "exact": "-5.893719806763285024154589371980676328502415458937",
+            "display": "-5.89"
+          },
+          "proposed": {
+            "exact": "1456",
+            "display": "1456"
+          }
+        },
+        "Diversificati": {
+          "w_c": {
+            "exact": "40",
+            "display": "40"
+          },
+          "dep": {
+            "exact": "843",
+            "display": "843"
+          },
+          "V": {
+            "exact": "950",
+            "display": "950"
+          },
+          "G": {
+            "exact": "107",
+            "display": "107"
+          },
+          "current_weight": {
+            "exact": "45.893719806763285024154589371980676328502415458938",
+            "display": "45.89"
+          },
+          "target": {
+            "exact": "40",
+            "display": "40"
+          },
+          "difference_points": {
+            "exact": "5.893719806763285024154589371980676328502415458938",
+            "display": "5.89"
+          },
+          "proposed": {
+            "exact": "300",
+            "display": "300"
+          }
+        }
+      },
+      "this_month": {
+        "I": {
+          "exact": "94",
+          "display": "94"
+        },
+        "proposed": {
+          "exact": "1756",
+          "display": "1756"
+        },
+        "margin_on_budget": {
+          "exact": "-1350",
+          "display": "-1350"
+        },
+        "deposits_at_target_with_budget_alone": {
+          "exact": "2242.8",
+          "display": "2242.8"
+        },
+        "purchases_not_linked": 1
+      },
+      "projections": null,
+      "state": {
+        "active": true,
+        "reached": false,
+        "late": true,
+        "closed": false
+      },
+      "month_by_month": {
+        "2026-09": {
+          "record": null,
+          "fully_bought": null,
+          "rows": [
+            {
+              "asset": "X",
+              "bought_units": "10",
+              "bought_cost": {
+                "exact": "261",
+                "display": "261"
+              }
+            }
+          ],
+          "note": "before the plan (created 2026-10-05): bought only, not marked"
+        },
+        "2026-10_as_recorded_2026-11-02": {
+          "at": "2026-10-31",
+          "m": 2,
+          "Dep": "1805",
+          "V": "1872",
+          "C": "3067",
+          "reached": false,
+          "rows": [
+            {
+              "asset": "X",
+              "cls": "Azioni",
+              "retired": false,
+              "A_i": "36",
+              "p_i": "14",
+              "asked_amount": {
+                "exact": "504",
+                "display": "504"
+              },
+              "bought_units": "8",
+              "bought_cost": {
+                "exact": "101",
+                "display": "101"
+              },
+              "shown_under_class": "Azioni"
+            },
+            {
+              "asset": "W",
+              "cls": "Azioni",
+              "retired": false,
+              "A_i": "10",
+              "p_i": "31",
+              "asked_amount": {
+                "exact": "310",
+                "display": "310"
+              },
+              "bought_units": "20",
+              "bought_cost": {
+                "exact": "600",
+                "display": "600"
+              },
+              "shown_under_class": "Azioni"
+            },
+            {
+              "asset": "Y",
+              "cls": "Altro",
+              "retired": false,
+              "A_i": "3",
+              "p_i": "80",
+              "asked_amount": {
+                "exact": "240",
+                "display": "240"
+              },
+              "bought_units": "3",
+              "bought_cost": {
+                "exact": "242",
+                "display": "242"
+              },
+              "shown_under_class": "Altro"
+            },
+            {
+              "asset": "Z",
+              "cls": "Altro",
+              "retired": false,
+              "A_i": "0.005",
+              "p_i": "62000",
+              "asked_amount": {
+                "exact": "310",
+                "display": "310"
+              },
+              "bought_units": "0.01",
+              "bought_cost": {
+                "exact": "601",
+                "display": "601"
+              },
+              "shown_under_class": "Altro"
+            },
+            {
+              "asset": "V",
+              "cls": "Altro",
+              "retired": false,
+              "A_i": "12",
+              "p_i": "10.5",
+              "asked_amount": {
+                "exact": "126",
+                "display": "126"
+              },
+              "bought_units": "0",
+              "bought_cost": {
+                "exact": "0",
+                "display": "0"
+              },
+              "shown_under_class": "Altro"
+            }
+          ],
+          "fully_bought": false
+        },
+        "2026-10_as_shown_2026-12-10": {
+          "at": "2026-10-31",
+          "m": 2,
+          "Dep": "1805",
+          "V": "1872",
+          "C": "3067",
+          "reached": false,
+          "rows": [
+            {
+              "asset": "X",
+              "cls": "Azioni",
+              "retired": false,
+              "A_i": "36",
+              "p_i": "14",
+              "asked_amount": {
+                "exact": "504",
+                "display": "504"
+              },
+              "bought_units": "8",
+              "bought_cost": {
+                "exact": "101",
+                "display": "101"
+              },
+              "shown_under_class": "Azioni"
+            },
+            {
+              "asset": "W",
+              "cls": "Azioni",
+              "retired": false,
+              "A_i": "10",
+              "p_i": "31",
+              "asked_amount": {
+                "exact": "310",
+                "display": "310"
+              },
+              "bought_units": "20",
+              "bought_cost": {
+                "exact": "600",
+                "display": "600"
+              },
+              "shown_under_class": "Azioni"
+            },
+            {
+              "asset": "Y",
+              "cls": "Altro",
+              "retired": false,
+              "A_i": "3",
+              "p_i": "80",
+              "asked_amount": {
+                "exact": "240",
+                "display": "240"
+              },
+              "bought_units": "3",
+              "bought_cost": {
+                "exact": "242",
+                "display": "242"
+              },
+              "shown_under_class": "Diversificati"
+            },
+            {
+              "asset": "Z",
+              "cls": "Altro",
+              "retired": false,
+              "A_i": "0.005",
+              "p_i": "62000",
+              "asked_amount": {
+                "exact": "310",
+                "display": "310"
+              },
+              "bought_units": "0.01",
+              "bought_cost": {
+                "exact": "601",
+                "display": "601"
+              },
+              "shown_under_class": "Diversificati"
+            }
+          ],
+          "fully_bought": false
+        },
+        "2026-11": {
+          "at": "2026-11-30",
+          "m": 1,
+          "Dep": "1805",
+          "V": "1844",
+          "C": "3039",
+          "reached": false,
+          "rows": [
+            {
+              "asset": "X",
+              "cls": "Azioni",
+              "retired": false,
+              "A_i": "94",
+              "p_i": "15",
+              "asked_amount": {
+                "exact": "1410",
+                "display": "1410"
+              },
+              "bought_units": "0",
+              "bought_cost": {
+                "exact": "0",
+                "display": "0"
+              },
+              "shown_under_class": "Azioni"
+            },
+            {
+              "asset": "W",
+              "cls": "Azioni",
+              "retired": true,
+              "A_i": "0",
+              "p_i": "29",
+              "asked_amount": {
+                "exact": "0",
+                "display": "0"
+              },
+              "bought_units": "0",
+              "bought_cost": {
+                "exact": "0",
+                "display": "0"
+              },
+              "shown_under_class": "Azioni"
+            },
+            {
+              "asset": "Y",
+              "cls": "Diversificati",
+              "retired": false,
+              "A_i": "4",
+              "p_i": "88",
+              "asked_amount": {
+                "exact": "352",
+                "display": "352"
+              },
+              "bought_units": "0",
+              "bought_cost": {
+                "exact": "0",
+                "display": "0"
+              },
+              "shown_under_class": "Diversificati"
+            },
+            {
+              "asset": "Z",
+              "cls": "Diversificati",
+              "retired": false,
+              "A_i": "0.00047931",
+              "p_i": "58000",
+              "asked_amount": {
+                "exact": "27.79998",
+                "display": "27.8"
+              },
+              "bought_units": "0",
+              "bought_cost": {
+                "exact": "0",
+                "display": "0"
+              },
+              "shown_under_class": "Diversificati"
+            }
+          ],
+          "fully_bought": false
+        },
+        "2026-12": {
+          "at": "2026-12-10",
+          "m": 1,
+          "Dep": "1836.8",
+          "V": "2070",
+          "C": "3233.2",
+          "reached": false,
+          "rows": [
+            {
+              "asset": "X",
+              "cls": "Azioni",
+              "retired": false,
+              "A_i": "97",
+              "p_i": "16",
+              "asked_amount": {
+                "exact": "1552",
+                "display": "1552"
+              },
+              "bought_units": "6",
+              "bought_cost": {
+                "exact": "94",
+                "display": "94"
+              },
+              "shown_under_class": "Azioni"
+            },
+            {
+              "asset": "W",
+              "cls": "Azioni",
+              "retired": true,
+              "A_i": "0",
+              "p_i": "32",
+              "asked_amount": {
+                "exact": "0",
+                "display": "0"
+              },
+              "bought_units": "0",
+              "bought_cost": {
+                "exact": "0",
+                "display": "0"
+              },
+              "shown_under_class": "Azioni"
+            },
+            {
+              "asset": "Y",
+              "cls": "Diversificati",
+              "retired": false,
+              "A_i": "3",
+              "p_i": "100",
+              "asked_amount": {
+                "exact": "300",
+                "display": "300"
+              },
+              "bought_units": "0",
+              "bought_cost": {
+                "exact": "0",
+                "display": "0"
+              },
+              "shown_under_class": "Diversificati"
+            },
+            {
+              "asset": "Z",
+              "cls": "Diversificati",
+              "retired": false,
+              "A_i": "0",
+              "p_i": "65000",
+              "asked_amount": {
+                "exact": "0",
+                "display": "0"
+              },
+              "bought_units": "0",
+              "bought_cost": {
+                "exact": "0",
+                "display": "0"
+              },
+              "shown_under_class": "Diversificati"
+            }
+          ],
+          "fully_bought": false,
+          "live": true
+        }
+      },
+      "series": {
+        "2026-09-01": {
+          "Dep_t": "261",
+          "V_t": "260"
+        },
+        "2026-09-30": {
+          "Dep_t": "261",
+          "V_t": "260"
+        },
+        "2026-10-06": {
+          "Dep_t": "1204",
+          "V_t": "1190"
+        },
+        "2026-10-07": {
+          "Dep_t": "1805",
+          "V_t": "1790"
+        },
+        "2026-10-28": {
+          "Dep_t": "1805",
+          "V_t": "1832"
+        },
+        "2026-10-29": {
+          "Dep_t": "1805",
+          "V_t": "1832"
+        },
+        "2026-10-31": {
+          "Dep_t": "1805",
+          "V_t": "1872"
+        },
+        "2026-11-02": {
+          "Dep_t": "1805",
+          "V_t": "1877.6"
+        },
+        "2026-11-20": {
+          "Dep_t": "1805",
+          "V_t": "1877.6"
+        },
+        "2026-11-30": {
+          "Dep_t": "1805",
+          "V_t": "1844"
+        },
+        "2026-12-02": {
+          "Dep_t": "1899",
+          "V_t": "1951"
+        },
+        "2026-12-04": {
+          "Dep_t": "1836.8",
+          "V_t": "1889"
+        },
+        "2026-12-09": {
+          "Dep_t": "1836.8",
+          "V_t": "2070"
+        },
+        "2026-12-10": {
+          "Dep_t": "1836.8",
+          "V_t": "2070"
+        }
+      },
+      "series_full_daily": {
+        "2026-09-01": ["261", "260"],
+        "2026-09-02": ["261", "260"],
+        "2026-09-03": ["261", "260"],
+        "2026-09-04": ["261", "260"],
+        "2026-09-05": ["261", "260"],
+        "2026-09-06": ["261", "260"],
+        "2026-09-07": ["261", "260"],
+        "2026-09-08": ["261", "260"],
+        "2026-09-09": ["261", "260"],
+        "2026-09-10": ["261", "260"],
+        "2026-09-11": ["261", "260"],
+        "2026-09-12": ["261", "260"],
+        "2026-09-13": ["261", "260"],
+        "2026-09-14": ["261", "260"],
+        "2026-09-15": ["261", "260"],
+        "2026-09-16": ["261", "260"],
+        "2026-09-17": ["261", "260"],
+        "2026-09-18": ["261", "260"],
+        "2026-09-19": ["261", "260"],
+        "2026-09-20": ["261", "260"],
+        "2026-09-21": ["261", "260"],
+        "2026-09-22": ["261", "260"],
+        "2026-09-23": ["261", "260"],
+        "2026-09-24": ["261", "260"],
+        "2026-09-25": ["261", "260"],
+        "2026-09-26": ["261", "260"],
+        "2026-09-27": ["261", "260"],
+        "2026-09-28": ["261", "260"],
+        "2026-09-29": ["261", "260"],
+        "2026-09-30": ["261", "260"],
+        "2026-10-01": ["261", "260"],
+        "2026-10-02": ["261", "260"],
+        "2026-10-03": ["261", "260"],
+        "2026-10-04": ["261", "260"],
+        "2026-10-05": ["261", "260"],
+        "2026-10-06": ["1204", "1190"],
+        "2026-10-07": ["1805", "1790"],
+        "2026-10-08": ["1805", "1790"],
+        "2026-10-09": ["1805", "1790"],
+        "2026-10-10": ["1805", "1790"],
+        "2026-10-11": ["1805", "1790"],
+        "2026-10-12": ["1805", "1790"],
+        "2026-10-13": ["1805", "1790"],
+        "2026-10-14": ["1805", "1790"],
+        "2026-10-15": ["1805", "1790"],
+        "2026-10-16": ["1805", "1790"],
+        "2026-10-17": ["1805", "1790"],
+        "2026-10-18": ["1805", "1790"],
+        "2026-10-19": ["1805", "1790"],
+        "2026-10-20": ["1805", "1790"],
+        "2026-10-21": ["1805", "1790"],
+        "2026-10-22": ["1805", "1790"],
+        "2026-10-23": ["1805", "1790"],
+        "2026-10-24": ["1805", "1790"],
+        "2026-10-25": ["1805", "1790"],
+        "2026-10-26": ["1805", "1790"],
+        "2026-10-27": ["1805", "1832"],
+        "2026-10-28": ["1805", "1832"],
+        "2026-10-29": ["1805", "1832"],
+        "2026-10-30": ["1805", "1872"],
+        "2026-10-31": ["1805", "1872"],
+        "2026-11-01": ["1805", "1872"],
+        "2026-11-02": ["1805", "1877.6"],
+        "2026-11-03": ["1805", "1877.6"],
+        "2026-11-04": ["1805", "1877.6"],
+        "2026-11-05": ["1805", "1877.6"],
+        "2026-11-06": ["1805", "1877.6"],
+        "2026-11-07": ["1805", "1877.6"],
+        "2026-11-08": ["1805", "1877.6"],
+        "2026-11-09": ["1805", "1877.6"],
+        "2026-11-10": ["1805", "1877.6"],
+        "2026-11-11": ["1805", "1877.6"],
+        "2026-11-12": ["1805", "1877.6"],
+        "2026-11-13": ["1805", "1877.6"],
+        "2026-11-14": ["1805", "1877.6"],
+        "2026-11-15": ["1805", "1877.6"],
+        "2026-11-16": ["1805", "1877.6"],
+        "2026-11-17": ["1805", "1877.6"],
+        "2026-11-18": ["1805", "1877.6"],
+        "2026-11-19": ["1805", "1877.6"],
+        "2026-11-20": ["1805", "1877.6"],
+        "2026-11-21": ["1805", "1877.6"],
+        "2026-11-22": ["1805", "1877.6"],
+        "2026-11-23": ["1805", "1877.6"],
+        "2026-11-24": ["1805", "1877.6"],
+        "2026-11-25": ["1805", "1877.6"],
+        "2026-11-26": ["1805", "1877.6"],
+        "2026-11-27": ["1805", "1877.6"],
+        "2026-11-28": ["1805", "1877.6"],
+        "2026-11-29": ["1805", "1877.6"],
+        "2026-11-30": ["1805", "1844"],
+        "2026-12-01": ["1805", "1844"],
+        "2026-12-02": ["1899", "1951"],
+        "2026-12-03": ["1899", "1951"],
+        "2026-12-04": ["1836.8", "1889"],
+        "2026-12-05": ["1836.8", "1889"],
+        "2026-12-06": ["1836.8", "1889"],
+        "2026-12-07": ["1836.8", "1889"],
+        "2026-12-08": ["1836.8", "1889"],
+        "2026-12-09": ["1836.8", "2070"],
+        "2026-12-10": ["1836.8", "2070"]
+      },
+      "gain_per_month": {
+        "2026-09": {
+          "on": "2026-09-30",
+          "gain": {
+            "exact": "-1",
+            "display": "-1"
+          }
+        },
+        "2026-10": {
+          "on": "2026-10-31",
+          "gain": {
+            "exact": "67",
+            "display": "67"
+          }
+        },
+        "2026-11": {
+          "on": "2026-11-30",
+          "gain": {
+            "exact": "39",
+            "display": "39"
+          }
+        },
+        "2026-12": {
+          "on": "2026-12-10",
+          "gain": {
+            "exact": "233.2",
+            "display": "233.2"
+          }
+        }
+      },
+      "unlink_checks": {
+        "X 2026-09-01 alone": {
+          "accepted": true,
+          "negative_units_on": null
+        },
+        "X 2026-09-01 + 2026-10-06": {
+          "accepted": true,
+          "negative_units_on": null
+        },
+        "X 2026-09-01 + 2026-10-06 + 2026-12-02": {
+          "accepted": false,
+          "negative_units_on": "2026-12-04"
+        }
+      }
+    }
+  },
+  "T3": {
+    "2026-12-10": {
+      "d": "2026-11-02",
+      "Dep": {
+        "exact": "500",
+        "display": "500"
+      },
+      "V": {
+        "exact": "515",
+        "display": "515"
+      },
+      "G": {
+        "exact": "15",
+        "display": "15"
+      },
+      "G_percent": {
+        "exact": "3",
+        "display": "3"
+      },
+      "progress": {
+        "exact": "25",
+        "display": "25"
+      },
+      "progress_uncapped": {
+        "exact": "25",
+        "display": "25"
+      },
+      "reached": false,
+      "R": {
+        "exact": "1500",
+        "display": "1500"
+      },
+      "m": 1,
+      "late": false,
+      "late_if_not_closed": true,
+      "required_per_month": {
+        "exact": "1500",
+        "display": "1500"
+      },
+      "C": {
+        "exact": "2015",
+        "display": "2015"
+      },
+      "securities": {
+        "R": {
+          "cls": "Azioni",
+          "retired": false,
+          "fractional": false,
+          "t_i": {
+            "exact": "100",
+            "display": "100"
+          },
+          "q_i": "5",
+          "p_i": "103",
+          "dep_i": {
+            "exact": "500",
+            "display": "500"
+          },
+          "V_i": {
+            "exact": "515",
+            "display": "515"
+          },
+          "portfolio_quantity": "5",
+          "flag_no_price": false,
+          "flag_more_units_than_portfolio": false,
+          "Q_i": "20",
+          "Q_i_raw": "19.56310679611650485436893203883495145631067961165",
+          "M_i": "15",
+          "progress": {
+            "exact": "25",
+            "display": "25"
+          },
+          "current_weight": {
+            "exact": "100",
+            "display": "100"
+          },
+          "difference_points": {
+            "exact": "0",
+            "display": "0"
+          }
+        }
+      },
+      "classes": {
+        "Azioni": {
+          "w_c": {
+            "exact": "100",
+            "display": "100"
+          },
+          "dep": {
+            "exact": "500",
+            "display": "500"
+          },
+          "V": {
+            "exact": "515",
+            "display": "515"
+          },
+          "G": {
+            "exact": "15",
+            "display": "15"
+          },
+          "current_weight": {
+            "exact": "100",
+            "display": "100"
+          },
+          "target": {
+            "exact": "100",
+            "display": "100"
+          },
+          "difference_points": {
+            "exact": "0",
+            "display": "0"
+          }
+        }
+      },
+      "read_on": "2026-12-10",
+      "projections": null,
+      "state": {
+        "active": false,
+        "closed": true,
+        "closing_date": "2026-11-02",
+        "reached": false,
+        "late": false
+      },
+      "month_by_month": {
+        "2026-10": {
+          "at": "2026-10-31",
+          "m": 1,
+          "Dep": "500",
+          "V": "520",
+          "C": "2020",
+          "reached": false,
+          "rows": [
+            {
+              "asset": "R",
+              "cls": "Azioni",
+              "retired": false,
+              "A_i": "19",
+              "p_i": "104",
+              "asked_amount": {
+                "exact": "1976",
+                "display": "1976"
+              },
+              "bought_units": "5",
+              "bought_cost": {
+                "exact": "500",
+                "display": "500"
+              }
+            }
+          ],
+          "fully_bought": false
+        },
+        "2026-11": {
+          "at": "2026-11-02",
+          "m": 1,
+          "Dep": "500",
+          "V": "515",
+          "C": "2015",
+          "reached": false,
+          "rows": [
+            {
+              "asset": "R",
+              "cls": "Azioni",
+              "retired": false,
+              "A_i": "15",
+              "p_i": "103",
+              "asked_amount": {
+                "exact": "1545",
+                "display": "1545"
+              },
+              "bought_units": "0",
+              "bought_cost": {
+                "exact": "0",
+                "display": "0"
+              }
+            }
+          ],
+          "fully_bought": false
+        }
+      },
+      "series_full_daily": {
+        "2026-10-02": ["500", "500"],
+        "2026-10-03": ["500", "500"],
+        "2026-10-04": ["500", "500"],
+        "2026-10-05": ["500", "500"],
+        "2026-10-06": ["500", "500"],
+        "2026-10-07": ["500", "500"],
+        "2026-10-08": ["500", "500"],
+        "2026-10-09": ["500", "500"],
+        "2026-10-10": ["500", "500"],
+        "2026-10-11": ["500", "500"],
+        "2026-10-12": ["500", "500"],
+        "2026-10-13": ["500", "500"],
+        "2026-10-14": ["500", "500"],
+        "2026-10-15": ["500", "500"],
+        "2026-10-16": ["500", "500"],
+        "2026-10-17": ["500", "500"],
+        "2026-10-18": ["500", "500"],
+        "2026-10-19": ["500", "500"],
+        "2026-10-20": ["500", "500"],
+        "2026-10-21": ["500", "500"],
+        "2026-10-22": ["500", "500"],
+        "2026-10-23": ["500", "500"],
+        "2026-10-24": ["500", "500"],
+        "2026-10-25": ["500", "500"],
+        "2026-10-26": ["500", "500"],
+        "2026-10-27": ["500", "500"],
+        "2026-10-28": ["500", "500"],
+        "2026-10-29": ["500", "500"],
+        "2026-10-30": ["500", "520"],
+        "2026-10-31": ["500", "520"],
+        "2026-11-01": ["500", "520"],
+        "2026-11-02": ["500", "515"]
+      },
+      "gain_per_month": {
+        "2026-10": {
+          "on": "2026-10-31",
+          "gain": {
+            "exact": "20",
+            "display": "20"
+          }
+        },
+        "2026-11": {
+          "on": "2026-11-02",
+          "gain": {
+            "exact": "15",
+            "display": "15"
+          }
+        }
+      }
+    }
+  },
+  "T2": {
+    "2026-12-10": {
+      "d": "2026-12-10",
+      "Dep": {
+        "exact": "1113",
+        "display": "1113"
+      },
+      "V": {
+        "exact": "1210",
+        "display": "1210"
+      },
+      "G": {
+        "exact": "97",
+        "display": "97"
+      },
+      "G_percent": {
+        "exact": "8.7151841868823000898472596585804132973944294699012",
+        "display": "8.72"
+      },
+      "progress": {
+        "exact": "100",
+        "display": "100"
+      },
+      "progress_uncapped": {
+        "exact": "111.3",
+        "display": "111.3"
+      },
+      "reached": true,
+      "R": {
+        "exact": "0",
+        "display": "0"
+      },
+      "m": 7,
+      "late": false,
+      "required_per_month": {
+        "exact": "0",
+        "display": "0"
+      },
+      "C": {
+        "exact": "1210",
+        "display": "1210"
+      },
+      "securities": {
+        "R": {
+          "cls": "Azioni",
+          "retired": false,
+          "fractional": false,
+          "t_i": {
+            "exact": "100",
+            "display": "100"
+          },
+          "q_i": "11",
+          "p_i": "110",
+          "dep_i": {
+            "exact": "1113",
+            "display": "1113"
+          },
+          "V_i": {
+            "exact": "1210",
+            "display": "1210"
+          },
+          "portfolio_quantity": "11",
+          "flag_no_price": false,
+          "flag_more_units_than_portfolio": false,
+          "Q_i": "11",
+          "Q_i_raw": "11",
+          "M_i": "0",
+          "progress": {
+            "exact": "100",
+            "display": "100"
+          },
+          "current_weight": {
+            "exact": "100",
+            "display": "100"
+          },
+          "difference_points": {
+            "exact": "0",
+            "display": "0"
+          },
+          "b_i": "0",
+          "A_i": "0",
+          "A_i_amount": {
+            "exact": "0",
+            "display": "0"
+          },
+          "N_i": "0",
+          "N_i_cost": {
+            "exact": "0",
+            "display": "0"
+          }
+        }
+      },
+      "classes": {
+        "Azioni": {
+          "w_c": {
+            "exact": "100",
+            "display": "100"
+          },
+          "dep": {
+            "exact": "1113",
+            "display": "1113"
+          },
+          "V": {
+            "exact": "1210",
+            "display": "1210"
+          },
+          "G": {
+            "exact": "97",
+            "display": "97"
+          },
+          "current_weight": {
+            "exact": "100",
+            "display": "100"
+          },
+          "target": {
+            "exact": "100",
+            "display": "100"
+          },
+          "difference_points": {
+            "exact": "0",
+            "display": "0"
+          },
+          "proposed": {
+            "exact": "0",
+            "display": "0"
+          }
+        }
+      },
+      "this_month": {
+        "I": {
+          "exact": "0",
+          "display": "0"
+        },
+        "proposed": {
+          "exact": "0",
+          "display": "0"
+        },
+        "margin_on_budget": null,
+        "deposits_at_target_with_budget_alone": null,
+        "purchases_not_linked": 0
+      },
+      "projections": null,
+      "state": {
+        "active": true,
+        "closed": false,
+        "reached": true,
+        "late": false
+      },
+      "month_by_month": {
+        "2026-10": {
+          "record": null,
+          "fully_bought": null,
+          "rows": [
+            {
+              "asset": "R",
+              "bought_units": "5",
+              "bought_cost": {
+                "exact": "500",
+                "display": "500"
+              }
+            }
+          ]
+        },
+        "2026-11": {
+          "at": "2026-11-30",
+          "m": 8,
+          "Dep": "1113",
+          "V": "1166",
+          "C": "1166",
+          "reached": true,
+          "rows": [
+            {
+              "asset": "R",
+              "cls": "Azioni",
+              "retired": false,
+              "A_i": "0",
+              "p_i": "106",
+              "asked_amount": {
+                "exact": "0",
+                "display": "0"
+              },
+              "bought_units": "6",
+              "bought_cost": {
+                "exact": "613",
+                "display": "613"
+              }
+            }
+          ],
+          "fully_bought": true
+        },
+        "2026-12": {
+          "at": "2026-12-10",
+          "m": 7,
+          "Dep": "1113",
+          "V": "1210",
+          "C": "1210",
+          "reached": true,
+          "rows": [
+            {
+              "asset": "R",
+              "cls": "Azioni",
+              "retired": false,
+              "A_i": "0",
+              "p_i": "110",
+              "asked_amount": {
+                "exact": "0",
+                "display": "0"
+              },
+              "bought_units": "0",
+              "bought_cost": {
+                "exact": "0",
+                "display": "0"
+              }
+            }
+          ],
+          "fully_bought": true,
+          "live": true
+        }
+      },
+      "series_full_daily": {
+        "2026-10-02": ["500", "500"],
+        "2026-10-03": ["500", "500"],
+        "2026-10-04": ["500", "500"],
+        "2026-10-05": ["500", "500"],
+        "2026-10-06": ["500", "500"],
+        "2026-10-07": ["500", "500"],
+        "2026-10-08": ["500", "500"],
+        "2026-10-09": ["500", "500"],
+        "2026-10-10": ["500", "500"],
+        "2026-10-11": ["500", "500"],
+        "2026-10-12": ["500", "500"],
+        "2026-10-13": ["500", "500"],
+        "2026-10-14": ["500", "500"],
+        "2026-10-15": ["500", "500"],
+        "2026-10-16": ["500", "500"],
+        "2026-10-17": ["500", "500"],
+        "2026-10-18": ["500", "500"],
+        "2026-10-19": ["500", "500"],
+        "2026-10-20": ["500", "500"],
+        "2026-10-21": ["500", "500"],
+        "2026-10-22": ["500", "500"],
+        "2026-10-23": ["500", "500"],
+        "2026-10-24": ["500", "500"],
+        "2026-10-25": ["500", "500"],
+        "2026-10-26": ["500", "500"],
+        "2026-10-27": ["500", "500"],
+        "2026-10-28": ["500", "500"],
+        "2026-10-29": ["500", "500"],
+        "2026-10-30": ["500", "520"],
+        "2026-10-31": ["500", "520"],
+        "2026-11-01": ["500", "520"],
+        "2026-11-02": ["500", "515"],
+        "2026-11-03": ["1113", "1122"],
+        "2026-11-04": ["1113", "1122"],
+        "2026-11-05": ["1113", "1122"],
+        "2026-11-06": ["1113", "1122"],
+        "2026-11-07": ["1113", "1122"],
+        "2026-11-08": ["1113", "1122"],
+        "2026-11-09": ["1113", "1122"],
+        "2026-11-10": ["1113", "1122"],
+        "2026-11-11": ["1113", "1122"],
+        "2026-11-12": ["1113", "1122"],
+        "2026-11-13": ["1113", "1122"],
+        "2026-11-14": ["1113", "1122"],
+        "2026-11-15": ["1113", "1122"],
+        "2026-11-16": ["1113", "1122"],
+        "2026-11-17": ["1113", "1122"],
+        "2026-11-18": ["1113", "1122"],
+        "2026-11-19": ["1113", "1122"],
+        "2026-11-20": ["1113", "1122"],
+        "2026-11-21": ["1113", "1122"],
+        "2026-11-22": ["1113", "1122"],
+        "2026-11-23": ["1113", "1122"],
+        "2026-11-24": ["1113", "1122"],
+        "2026-11-25": ["1113", "1122"],
+        "2026-11-26": ["1113", "1122"],
+        "2026-11-27": ["1113", "1122"],
+        "2026-11-28": ["1113", "1122"],
+        "2026-11-29": ["1113", "1122"],
+        "2026-11-30": ["1113", "1166"],
+        "2026-12-01": ["1113", "1166"],
+        "2026-12-02": ["1113", "1166"],
+        "2026-12-03": ["1113", "1166"],
+        "2026-12-04": ["1113", "1188"],
+        "2026-12-05": ["1113", "1188"],
+        "2026-12-06": ["1113", "1188"],
+        "2026-12-07": ["1113", "1188"],
+        "2026-12-08": ["1113", "1188"],
+        "2026-12-09": ["1113", "1210"],
+        "2026-12-10": ["1113", "1210"]
+      },
+      "gain_per_month": {
+        "2026-10": {
+          "on": "2026-10-31",
+          "gain": {
+            "exact": "20",
+            "display": "20"
+          }
+        },
+        "2026-11": {
+          "on": "2026-11-30",
+          "gain": {
+            "exact": "53",
+            "display": "53"
+          }
+        },
+        "2026-12": {
+          "on": "2026-12-10",
+          "gain": {
+            "exact": "97",
+            "display": "97"
+          }
+        }
+      }
+    }
+  }
+}

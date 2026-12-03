@@ -36,6 +36,32 @@ describe("what the installed app keeps", () => {
     expect(isOrphan(answer(["cash", "movements", 7]), all)).toBe(false);
   });
 
+  it("plans: a portfolio's list and each plan, gone with their portfolio or when deleted", () => {
+    for (const key of [
+      ["plans", 1],
+      ["plan", 4],
+      ["plan", 4, "months"],
+      ["plan", 4, "series"],
+    ]) {
+      expect(isKept(key)).toBe(true);
+    }
+    const all = [
+      answer(["portfolios"], [{ id: 1 }]),
+      answer(["plans", 1], [{ id: 4 }]),
+      answer(["plan", 4], { portfolioId: 1 }),
+      answer(["plan", 9], { portfolioId: 2 }),
+      answer(["plan", 5], { portfolioId: 1 }),
+    ];
+    // A plan's id is not a portfolio's: plan 4 stays though no portfolio 4 exists.
+    expect(isOrphan(answer(["plan", 4], { portfolioId: 1 }), all)).toBe(false);
+    expect(isOrphan(answer(["plan", 4, "months"]), all)).toBe(false);
+    expect(isOrphan(answer(["plan", 9], { portfolioId: 2 }), all)).toBe(true);
+    expect(isOrphan(answer(["plan", 9, "series"]), all)).toBe(true);
+    // Deleted: no longer in its portfolio's list.
+    expect(isOrphan(answer(["plan", 5], { portfolioId: 1 }), all)).toBe(true);
+    expect(isOrphan(answer(["plans", 2]), all)).toBe(true);
+  });
+
   it("drops the answers of a portfolio that was deleted", () => {
     const all = [answer(["portfolios"], [{ id: 1 }]), answer(["overview", 1])];
     expect(isOrphan(answer(["overview", 1]), all)).toBe(false);

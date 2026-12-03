@@ -427,3 +427,154 @@ Apart from everything above (concept, 2026-12-03): no movement of a portfolio ch
 9. A deleted: the transfer becomes a correction of +1 500.00 on B on 2026-01-20, B stays **13 750.00**; "Auto" locked 10 000.00 (**66.67%**), "Vacanze" has nothing locked; `C` = 13 750.00 and the series starts on 2026-01-10 (12 000.00; 01-15 12 250.00; 01-20 13 750.00).
 
 Expected values in `packages/domain/test/fixtures/cash.json`, taken from this example.
+
+## Savings plan (PAC)
+
+Concept, "Savings plan (PAC)" (2026-12-03). The formulas are those of the user's Google Sheet "PAC - Piano di accumulo", read on 2026-12-03; where this section departs from the sheet it says so. A plan changes no number above: it is a second reading of some movements of its portfolio.
+
+### Entities
+
+| Entity | Fields | Notes |
+| --- | --- | --- |
+| Plan | portfolio, state (`active`, `closed`), target amount `T > 0` (EUR), target date `D`, monthly budget `B` (optional, `> 0`), creation date, closing date (when closed) | Scoped by the portfolio's owner. At most one `active` plan per portfolio. Dates are Rome dates. `D` is not before today when it is set or changed; a late plan can be saved with its date unchanged. |
+| Class | plan, name, weight `w_c` (`0 < w_c ≤ 100%`; `0` when retired), retired (yes/no), position | `Σ w_c = 100%` over the active classes. A class is retired exactly when all its securities are retired. A plan has at least one active class. A new plan proposes Azioni, Commodities, Bond. |
+| Plan security | class, asset (any type but `bond`), share of the class `s_i` (`0 < s_i ≤ 100%`; `0` when retired), fractional (yes/no), retired (yes/no), position | `Σ s_i = 100%` over the active securities of each class; an active class has at least one active security; an asset appears once in a plan, retired or not. Target weight `t_i = w_c · s_i` (0 when retired). Moving a security to another class keeps its links. |
+| Link | plan, movement | Only a `buy` or a `sell` of a plan security in the plan's portfolio, and only to an `active` plan. Set and removed by the user only. A movement has at most one link per plan; links to closed plans stay as they were and do not stop a link to the active one. |
+| Month record | plan, month, security (with its class, and the class's name then), asked units `A_i`, unit price `p_i`, asked amount `A_i · p_i` | See "Month by month". |
+
+A plan is saved only when the sums are exactly 100%. Weights and shares are entered with up to 2 decimals.
+
+**Changes that touch the links.** A link is dropped with its movement (deleted), and when the movement moves to another portfolio, changes asset, or becomes a type other than `buy` or `sell`. A change of the movements or of the links (link, unlink, edit, delete, move) that would make the units of the plan negative at some date (`q_i` below) is refused with an explanation, as the portfolio refuses a negative quantity; linking or unlinking several movements is checked on the result of all of them. The asset of a plan security cannot become a `bond`.
+
+**Removing a security or a class.** Removing a security that has linked movements **retires** it (concept, chosen by the user on 2026-12-03): `s_i = 0`, `t_i = 0`, its links and its month record are kept, and its movements can still be linked and unlinked (to record its sale, say). The other securities of its class must then add up to 100% again. A retired security counts in units, deposited, value, gain, the series and month by month like any other; it has no target quantity and is never proposed (`Q_i = M_i = A_i = N_i = 0`, progress not shown). A security without linked movements is removed outright, with its rows of the month record (nothing was ever bought, so past months would only show it as not bought). Removing a class does the same to each of its securities; the class is retired (`w_c = 0`) when some of them are retired, removed otherwise; the other classes must add up to 100% again. A retired security comes back by giving it a share again (and its class a weight, when retired), at which point the sums are checked as for any change; a retired security whose links are all removed by the user stays retired until removed again, which then removes it outright. The confirmation says which securities are retired and which removed.
+
+### Prices and units
+
+- **Units** `q_i(t)` on day `t`: the linked buys minus the linked sells of the security dated up to `t`, in the processing order, with every split of that asset in the plan's portfolio dated up to `t` applied (`q ← q · new/old`, truncated to 8 decimals as in "Position"). A split on a day when the plan holds none of the security changes nothing (the portfolio's own check already applies to the split; there is no error here).
+- **Unit price** of a security on day `t`, in EUR: the price per unit the valuation series of the portfolio uses for that asset on `t` (last known price, latest quote for today, trade prices before the first known price, split handling of "Prices and splits", rate of that day), divided by that day's rate. On a day without a close it is the last close before it; a trade price is used only before the first known price, never between two closes. Only the units come from the plan: the price is the portfolio's, so the same security never has two prices on one day. For a security the portfolio has never traded, its own prices and rates by the same rules, without trade prices.
+- `p_i` is the unit price today (the last point of the series, so the headline's price). A security with no price at all is flagged, counts 0 in `V`, and its quantities below are 0.
+- When `q_i` today is more than the quantity the portfolio holds (a sale not linked), the security is flagged: the plan counts units that are no longer there.
+
+### Numbers
+
+Today is `d` (Rome date); for a closed plan, `d` is its closing date (see "End"). Everything is computed on the linked movements dated up to `d` only, in EUR.
+
+| Number | Formula |
+| --- | --- |
+| Units held `q_i` | `q_i(d)`, above. |
+| Deposited `dep_i`, `Dep` | `dep_i` = Σ cost of the linked buys (`n·p·f / x + c`) − Σ proceeds of the linked sells (`n·p·f / x − c`): the net deposits of the linked movements. `Dep = Σ dep_i`. |
+| Value `V_i`, `V` | `V_i = q_i · p_i`; `V = Σ V_i`. |
+| Gain | `G = V − Dep`; percent `G / Dep` (none when `Dep ≤ 0`). It is on net deposits, as in the sheet, not on the cost of the open positions as the portfolio's gain is. |
+| Progress | `Dep / T`, shown up to 100%. The plan is **reached** when `Dep ≥ T`. |
+| Left to deposit `R` | `max(0, T − Dep)`. |
+| Months left `m` | `max(1, (year(D) − year(d))·12 + month(D) − month(d) + 1)`: the calendar months from the current one to the target's, both included. The plan is **late** when `D < d` and it is not reached; then `m = 1`. A closed plan is never flagged late, but `m`, required per month, `C`, `Q_i` and `M_i` are still computed at its closing date. |
+| Required per month | `R / m`. |
+| Estimated capital at the target date `C` | `V + R`: today's value plus what is still to deposit. |
+| Target quantity `Q_i` | `C · t_i / p_i`, rounded to a whole unit (half away from zero); rounded to 8 decimals (half away from zero) for a fractional security. 0 for a retired security. |
+| Missing `M_i` | `max(0, Q_i − q_i)`. |
+| Progress of a security | `min(1, q_i / Q_i)`; 1 when `Q_i = 0`; none for a retired security. |
+| Current weight, difference | `V_i / V` (0 when `V = 0`); difference `V_i / V − t_i`, in points (a retired security or class has target 0%, so its difference is its whole weight). For a class, the sums over its securities. |
+
+Sizing the target quantities on `C`, not on `T`, is what sends the new purchases to the securities below their weight.
+
+### This month
+
+`b_i` = units of the linked buys of the security dated in the current month, each in today's units (multiplied by the `new/old` of the splits after it up to `d`); `I` = their total cost, fees included, over all securities. The sheet nets the month's sells from both; here only buys count, so a sale does not come back as a purchase proposed in the same month.
+
+| Number | Formula |
+| --- | --- |
+| Asked this month `A_i` | `round((M_i + b_i) / m)` in whole units (half away from zero); for a fractional security rounded to 8 decimals. Amount `A_i · p_i`. `b_i` is in the formula even when `M_i = 0`: a security already at its target that was bought this month is asked part of what was bought (so a month's record can ask units of it). |
+| To buy now `N_i` | `max(0, A_i − b_i)`; cost `N_i · p_i`. A fractional security shows the cost only. |
+| Proposed | `Σ N_i · p_i`. |
+| Margin on the budget | `B − I − proposed` (only with a budget; negative when the plan asks more than the budget). |
+| Deposits at the target date with the budget alone | `Dep + max(0, B·m − I)`. |
+| Purchases not linked | Count of the `buy` movements of the plan's securities in its portfolio dated in the current month up to `d` and not linked to the plan. |
+
+When the plan is reached, `A_i = N_i = 0` for every security (the sheet would go on proposing purchases to rebalance). A whole-unit security with less than half a unit a month missing gets 0 until the months left are few enough: that is the sheet's behaviour, kept. A flagged security without a price gets 0.
+
+### Month by month
+
+- For each month from the plan's creation to the current one (to the closing month for a closed plan) and each security: asked (`A_i` and `A_i · p_i`) and bought (units and cost of the linked buys dated in that month). Bought units are in the units of the month's last day (of `d` for the current month and for a closed plan's closing month): each buy multiplied by the `new/old` of the splits after it up to that day, as `b_i` is.
+- The record of a month has one row per security of the plan as it is then, retired ones included (asked 0, with their price). A security removed later loses its rows (above), so a past month never shows it.
+- The current month is live. A month that has ended is **recorded** once: its asked figures are computed as at its last day (that day's prices and rates, the linked movements dated up to that day, the plan as it is then, `m` counted from that month) and stored; they never change after. The record is written the first time the plan is read or changed after the month ends, before anything else, and every change of the plan or of its links writes it first, so the plan used is the one in force when the month ended. Months with no access in between are recorded one by one in the same way. Bought is always read from the movements, so a movement linked later still counts in its month.
+- Closing a plan records its closing month at once, as at the closing date.
+- Months before the plan's creation that have linked buys show bought only.
+- A month is **fully bought** when `b_i ≥ A_i` for every security of its record (bought units in that month's units). The current month of an active plan is judged on its live `A_i`. The test is literal: a month that asked 0 of every security (a reached plan) is fully bought. A month with no record (before the plan) is not marked.
+- A past month shows each security under the class it had then, by the class's current name, or by its name then when the class has since been removed.
+
+### Series
+
+- For each day `t` from the first linked movement to `d`: `Dep_t` (linked movements up to `t`) and `V_t = Σ q_i(t) · unit price of the security on t` (a security with no price yet on `t` counts 0).
+- Gain per month: `V_t − Dep_t` on the last day of each month, and on `d` for the current one, from the month of the first linked movement to that of `d`.
+- Projection, when the plan is active and not reached: a straight line from (`d`, `Dep`) to (`D`, `T`); with a budget, a second one to (`D`, `Dep + max(0, B·m − I)`). When late, none.
+
+### End
+
+- **Reached**: proposes nothing (above); the rest is shown as usual. A sale that brings `Dep` under `T` again ends the reached state.
+- **Late**: flagged until the user moves the date or closes the plan.
+- **Closed**: read-only. Its classes, securities, links and record stay; nothing can be linked or unlinked. It shows its state on the closing date: the numbers with that day's prices, the allocation, the series up to that day, month by month up to the closing month; no purchases of the month, no projection, no late flag. A movement edited later still changes it, because bought always follows the movements. It can be deleted, not reopened.
+- **Deleted**: the plan, its classes, securities, links and record go; never a movement. Deleting a portfolio (allowed only without movements) deletes its plans.
+
+**Example S — a plan shaped like the user's sheet, with invented data.** The user's sheet (2026-12-03) checked the formulas on their real purchases; those stay out of the repository (D30), so this example keeps the sheet's shape (three classes, two securities in one, buys over several months, two securities above their weight) with invented securities, prices and quantities. Today 2026-12-03. `T` = 40 000.00, `D` = 2027-12-31, `B` = 1 400.00. All assets in EUR, type `etf` or `etc_etn`, whole units, no fees. Every movement below is linked.
+
+| Class | `w_c` | Security | `s_i` | `t_i` | Price |
+| --- | --- | --- | --- | --- | --- |
+| Azioni | 70% | World equity (Equity) | 100% | 70.00% | 24.50 |
+| Commodities | 10% | Physical gold (Gold) | 100% | 10.00% | 61.80 |
+| Bond | 20% | Global aggregate bond (Agg) | 75% | 15.00% | 5.12 |
+| Bond | | Inflation-linked bond (Infl) | 25% | 5.00% | 98.40 |
+
+Buys: Gold 10 @ 52.30 (2025-07-14), 12 @ 55.10 (2025-10-01), 18 @ 58.75 (2026-08-03), 20 @ 60.20 (2026-11-16); Equity 400 @ 22.84 (2026-08-03), 60 @ 23.61 (2026-10-01), 55 @ 24.05 (2026-11-02); Infl 15 @ 96.25 (2026-08-03); Agg 900 @ 5.064 (2026-08-04).
+
+| Security | q | dep | V | Weight | Diff. | Q | M | Progress | A | Cost |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Equity | 515 | 11 875.35 | 12 617.50 | 56.30% | −13.70 | 1 174 (1 173.91…) | 659 | 43.87% | 51 | 1 249.50 |
+| Gold | 60 | 3 445.70 | 3 708.00 | 16.55% | +6.55 | 66 (66.48…) | 6 | 90.91% | 0 | 0.00 |
+| Agg | 900 | 4 557.60 | 4 608.00 | 20.56% | +5.56 | 1 204 (1 203.72…) | 304 | 74.75% | 23 | 117.76 |
+| Infl | 15 | 1 443.75 | 1 476.00 | 6.59% | +1.59 | 21 (20.87…) | 6 | 71.43% | 0 | 0.00 |
+
+`Dep` = **21 322.40**, `V` = **22 409.50**, `G` = **1 087.10**, **5.10%** (5.0983…%); progress **53.31%** (53.306%); `m` = 13 (December 2026 to December 2027), `R` = **18 677.60**, required per month **1 436.74** (1 436.7384…); `C` = **41 087.10**; the Bond class weighs **27.15%** (27.1492…%), difference **+7.15** (7.1492…); proposed **1 367.26** (Equity 51 × 24.50 = 1 249.50, Agg 23 × 5.12 = 117.76; Gold and Infl miss 6 units each, round(6 / 13) = 0), `I` = 0, margin **32.74**; with the budget alone **39 522.40** (21 322.40 + 1 400.00 × 13).
+
+Then a buy of the Equity units proposed, at 24.50 on 2026-12-04, is recorded and linked (today 2026-12-04, same prices). Equity `q` = 566, `Dep` = **22 571.90**, `V` = **23 659.00**; `C` = **41 087.10** and every `Q` unchanged (`V` and `R` move by the same 1 249.50); Equity `M` = 608, `b` = 51, `A` = round((608 + 51) / 13) = round(50.69…) = **51**, `N` = 0; `I` = **1 249.50**, proposed **117.76** (Agg only), margin **32.74**, required per month **1 340.62** (1 340.6230…), with the budget alone **39 522.40** (22 571.90 + 1 400.00 × 13 − 1 249.50). The same buy recorded but not linked leaves every figure of the first step as it was.
+
+The expected values are in `packages/domain/test/fixtures/plan.json`, computed independently from this section.
+
+**Example T — what Example S does not cover.** Inputs only; the expected values are in `packages/domain/test/fixtures/plan-t.json`, computed independently from this section (Example S's are in `plan.json`). Every price is a close as published (no restatement: X's closes jump at its splits); no latest quotes. Fees in EUR.
+
+*T1 — late plan, splits, linked sell, USD, fractional, retired and removed securities.* Portfolio P1 (EUR). Today 2026-12-10.
+
+| Asset | Type, currency | Closes | Notes |
+| --- | --- | --- | --- |
+| X | `etf`, EUR | 2026-08-03 50.00; 08-21 25.50; 09-01 26.00; 10-06 25.00; 10-27 28.00; 11-02 14.20; 11-30 15.00; 12-02 15.50; 12-09 16.00 | Splits 2:1 on 2026-08-20 and 2026-10-29. |
+| Y | `stock`, USD | 2026-10-06 100.00; 10-30 104.00; 11-30 110.00; 12-09 120.00 (USD) | ECB EUR/USD: 2026-10-06 1.25; 10-30 1.30; 11-30 1.25; 12-09 1.20. |
+| Z | `crypto`, EUR | 2026-10-07 60 000.00; 10-30 62 000.00; 11-30 58 000.00; 12-09 65 000.00 | |
+| W | `etf`, EUR | 2026-10-06 30.00; 10-30 31.00; 11-30 29.00; 12-09 32.00 | |
+| V | `etf`, EUR | 2026-10-01 10.00; 10-30 10.50; 11-30 11.00 | Never traded in P1. |
+
+Movements of P1 (L = linked to the plan):
+
+| Date | Movement | L |
+| --- | --- | --- |
+| 2026-08-03 | buy 6 X @ 50.00, fees 0 | no |
+| 2026-08-20 | split X 2:1 | |
+| 2026-09-01 | buy 10 X @ 26.00, fees 1.00 | yes |
+| 2026-10-06 | buy 4 X @ 25.00, fees 1.00 | yes |
+| 2026-10-06 | buy 3 Y @ 100.00 USD, rate 1.25, fees 2.00 | yes |
+| 2026-10-06 | buy 20 W @ 30.00, fees 0 | yes |
+| 2026-10-07 | buy 0.01 Z @ 60 000.00, fees 1.00 | yes |
+| 2026-10-29 | split X 2:1 | |
+| 2026-11-20 | sell 5 W @ 29.50, fees 0 | no |
+| 2026-12-02 | buy 6 X @ 15.50, fees 1.00 | yes |
+| 2026-12-04 | sell 4 X @ 15.80, fees 1.00 | yes |
+| 2026-12-09 | buy 0.002 Z @ 65 000.00, fees 1.00 | no |
+
+Plan, created 2026-10-05: `T` = 3 000.00, `D` = 2026-11-30, `B` = 500.00. Until 2026-11-10: class "Azioni" 60% with X 70% and W 30%; class "Altro" 40% with Y 40%, Z 40% (in fractions) and V 20%; all other securities whole units. On 2026-11-10 the plan is changed (October already recorded): W is removed (it has links, so it is retired) and X gets 100%; V is removed (no links, so removed outright with its record rows); "Altro" is renamed "Diversificati", with Y 50% and Z 50%. Weights, `T`, `D` and `B` unchanged. October is recorded on 2026-11-02 (first read after it ended), November on 2026-12-01.
+
+To compute: on 2026-12-10 every number of "Numbers" and "This month" for each security and class (flags included) and for the plan, with the purchases not linked; month by month for September (before the plan), October (as recorded, with V, and as shown after V's removal), November and December (live), with the class each security is shown under; the series `Dep_t` and `V_t` on 09-01, 09-30, 10-06, 10-07, 10-28, 10-29, 10-31, 11-02, 11-20, 11-30, 12-02, 12-04, 12-09 and 12-10, the gain per month and the projections; the end state. Also on 2026-11-02 (before the change, plan active and not yet late): every number of "Numbers" and "This month" and the two projections. Links: whether each of these unlinkings, all at once, is accepted, and if refused the date at which the units go negative: the buy of X of 2026-09-01 alone; with the one of 2026-10-06; with those of 2026-10-06 and 2026-12-02.
+
+*T2 and T3 — a closed plan and a reached one on the same movement.* Portfolio P2 (EUR). Asset R, `etf`, EUR, whole units; closes 2026-10-02 100.00; 10-30 104.00; 11-02 103.00; 11-03 102.00; 11-30 106.00; 12-04 108.00; 12-09 110.00. Movements: buy 5 R @ 100.00, fees 0, on 2026-10-02; buy 6 R @ 102.00, fees 1.00, on 2026-11-03.
+
+- T3: created 2026-10-01, `T` = 2 000.00, `D` = 2026-10-31, no budget; class "Azioni" 100% with R 100%. The buy of 2026-10-02 is linked to it. Closed on 2026-11-02 (October recorded first, then November at the closing).
+- T2: created 2026-11-02 after T3 was closed, `T` = 1 000.00, `D` = 2027-06-30, no budget; class "Azioni" 100% with R 100%. Both buys are linked to it (the first stays linked to T3 as well). November is recorded on 2026-12-01.
+
+To compute, both read on 2026-12-10: every number of "Numbers" (and, for T2, "This month"); month by month (T3: October and November; T2: October before the plan, November, December); the series and the gain per month; projections; the end state of each (reached, late, closed).

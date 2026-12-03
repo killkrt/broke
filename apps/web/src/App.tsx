@@ -13,12 +13,15 @@ import { CalendarPage } from "./pages/CalendarPage.tsx";
 import { CashAccountPage } from "./pages/CashAccountPage.tsx";
 import { CashFormPage } from "./pages/CashFormPage.tsx";
 import { CashPage } from "./pages/CashPage.tsx";
+import { ClosedPlansPage } from "./pages/ClosedPlansPage.tsx";
 import { GoalFormPage } from "./pages/GoalFormPage.tsx";
 import { ImportPage } from "./pages/import/ImportPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { MovementFormPage } from "./pages/MovementFormPage.tsx";
 import { MovementsPage } from "./pages/MovementsPage.tsx";
 import { OverviewPage } from "./pages/OverviewPage.tsx";
+import { PlanFormPage } from "./pages/PlanFormPage.tsx";
+import { PlanPage } from "./pages/PlanPage.tsx";
 import { PortfoliosPage } from "./pages/PortfoliosPage.tsx";
 import { PositionPage } from "./pages/PositionPage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
@@ -84,6 +87,8 @@ function Screens() {
         <Route element={<Shell />}>
           <Route index element={<OverviewPage key="total" />} />
           <Route path="portafogli/:id" element={<OverviewPage />} />
+          <Route path="portafogli/:id/piani" element={<ClosedPlansPage />} />
+          <Route path="piani/:planId" element={<PlanPage />} />
           <Route path="portafogli" element={<PortfoliosPage />} />
           <Route path="liquidita" element={<CashPage />} />
           <Route path="liquidita/conti/nuovo" element={<CashFormPage kind="account" />} />
@@ -91,6 +96,8 @@ function Screens() {
           <Route path="liquidita/correzione" element={<CashFormPage kind="correction" />} />
           <Route path="liquidita/trasferimento" element={<CashFormPage kind="transfer" />} />
           <Route path="liquidita/obiettivi/:id" element={<GoalFormPage />} />
+          <Route path="portafogli/:id/piano/nuovo" element={<PlanFormPage key="new" />} />
+          <Route path="piani/:planId/modifica" element={<PlanFormPage />} />
           <Route path="movimenti" element={<MovementsPage />} />
           <Route path="movimenti/nuovo" element={<MovementFormPage key="new" />} />
           <Route path="movimenti/:id" element={<MovementFormPage />} />

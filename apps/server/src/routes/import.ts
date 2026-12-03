@@ -23,7 +23,7 @@ import {
   importer,
   MAX_ROWS,
 } from "../import.ts";
-import { AssetTypeEnum, conflict, MovementTypeEnum, TaxKindEnum } from "../movement-store.ts";
+import { AssetTypeEnum, MovementTypeEnum, TaxKindEnum } from "../movement-store.ts";
 import type { Prices } from "../prices/index.ts";
 import { ApiError, CalendarDate, Decimal, Id } from "./common.ts";
 
@@ -191,7 +191,11 @@ const Preview = z
   })
   .meta({ id: "ImportPreview" });
 
-export function importRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsyncZod {
+export function importRoutes(deps: {
+  db: Db;
+  prices: Prices;
+  now?: () => Date;
+}): FastifyPluginAsyncZod {
   const { db } = deps;
   const imports = importer(deps);
   const builtIn = [
@@ -470,7 +474,7 @@ export function importRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsy
         const p = await read(request.auth.id, r);
         if ("error" in p) return reply.code(400).send(p);
         const out = await imports.commit(request.auth.id, r, p);
-        if ("problem" in out) return reply.code(409).send(conflict(out.problem));
+        if ("conflict" in out) return reply.code(409).send(out.conflict);
         return { created: out.result };
       },
     );

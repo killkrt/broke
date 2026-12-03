@@ -13,6 +13,7 @@ import {
   movementStore,
   TaxKindEnum,
 } from "../movement-store.ts";
+import { planIdsOf } from "../plans.ts";
 import { movementsOf, quantityProblem } from "../positions.ts";
 import { ApiError, CalendarDate, Decimal, Id } from "./common.ts";
 
@@ -46,6 +47,9 @@ export const Movement = z
     broker: z.string().nullable(),
     note: z.string().nullable(),
     generated: z.boolean().describe("Created by the server (a redemption at maturity)"),
+    planIds: z
+      .array(z.number().int())
+      .describe("Savings plans the movement is linked to (closed ones included)"),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   })
@@ -53,9 +57,10 @@ export const Movement = z
 
 const Params = z.object({ id: Id });
 
-export function movementRoutes(deps: { db: Db }): FastifyPluginAsyncZod {
+export function movementRoutes(deps: { db: Db; now?: () => Date }): FastifyPluginAsyncZod {
   const { db } = deps;
-  const { validate, values, groupsOf, dismissGenerated, guarded } = movementStore(db);
+  const { validate, values, groupsOf, portfoliosOf, dismissGenerated, guarded, dropLinks } =
+    movementStore(db, deps.now);
 
   function select(ownerId: number) {
     return owned(db, ownerId)
@@ -125,7 +130,7 @@ export function movementRoutes(deps: { db: Db }): FastifyPluginAsyncZod {
     }
   }
 
-  const toApi = (r: Row) => ({
+  const toApi = (r: Row, plans: ReadonlyMap<number, number[]>) => ({
     id: r.id,
     portfolioId: r.portfolio_id,
     portfolioName: r.portfolio_name,
@@ -150,6 +155,7 @@ export function movementRoutes(deps: { db: Db }): FastifyPluginAsyncZod {
     broker: r.broker,
     note: r.note,
     generated: r.generated === 1,
+    planIds: plans.get(r.id) ?? [],
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   });
@@ -167,6 +173,10 @@ export function movementRoutes(deps: { db: Db }): FastifyPluginAsyncZod {
             type: MovementTypeEnum.optional(),
             broker: z.string().optional(),
             year: z.coerce.number().int().min(1900).max(9999).optional(),
+            linked: z
+              .enum(["true", "false"])
+              .optional()
+              .describe("Linked or not to the active savings plan of the movement's portfolio"),
           }),
           response: { 200: z.array(Movement), 401: ApiError },
         },
@@ -183,11 +193,25 @@ export function movementRoutes(deps: { db: Db }): FastifyPluginAsyncZod {
             .where("movements.date", ">=", `${f.year}-01-01`)
             .where("movements.date", "<=", `${f.year}-12-31`);
         }
+        if (f.linked) {
+          q = q.where((eb) => {
+            const linked = eb.exists(
+              eb
+                .selectFrom("plan_links")
+                .innerJoin("plans", "plans.id", "plan_links.plan_id")
+                .select("plan_links.movement_id")
+                .whereRef("plan_links.movement_id", "=", "movements.id")
+                .where("plans.state", "=", "active"),
+            );
+            return f.linked === "true" ? linked : eb.not(linked);
+          });
+        }
         const rows = await q
           .orderBy("movements.date", "desc")
           .orderBy("movements.id", "desc")
           .execute();
-        return rows.map(toApi);
+        const plans = await planIdsOf(db, request.auth.id);
+        return rows.map((r) => toApi(r, plans));
       },
     );
 
@@ -279,7 +303,7 @@ export function movementRoutes(deps: { db: Db }): FastifyPluginAsyncZod {
           .where("movements.id", "=", request.params.id)
           .executeTakeFirst();
         if (!row) return reply.code(404).send({ error: "movement_not_found" });
-        return toApi(row);
+        return toApi(row, await planIdsOf(db, request.auth.id, [row.id]));
       },
     );
 
@@ -300,19 +324,22 @@ export function movementRoutes(deps: { db: Db }): FastifyPluginAsyncZod {
         if (!v.ok) return reply.code(v.status).send(v.body);
         const now = new Date().toISOString();
         const row = { ...(await values(b)), created_at: now, updated_at: now };
-        const out = await guarded(async (trx) => {
-          const r = await trx
-            .insertInto("movements")
-            .values(row)
-            .returning("id")
-            .executeTakeFirstOrThrow();
-          return { result: r.id, groups: groupOfBody(b) };
-        });
-        if ("problem" in out) return reply.code(409).send(conflict(out.problem));
+        const out = await guarded(
+          async () => [b.portfolioId],
+          async (trx) => {
+            const r = await trx
+              .insertInto("movements")
+              .values(row)
+              .returning("id")
+              .executeTakeFirstOrThrow();
+            return { result: r.id, groups: groupOfBody(b) };
+          },
+        );
+        if ("conflict" in out) return reply.code(409).send(out.conflict);
         const created = await select(ownerId)
           .where("movements.id", "=", out.result)
           .executeTakeFirstOrThrow();
-        return reply.code(201).send(toApi(created));
+        return reply.code(201).send(toApi(created, new Map()));
       },
     );
 
@@ -338,22 +365,30 @@ export function movementRoutes(deps: { db: Db }): FastifyPluginAsyncZod {
         const v = await validate(ownerId, b);
         if (!v.ok) return reply.code(v.status).send(v.body);
         const row = await values(b);
-        const out = await guarded(async (trx) => {
-          const old = await groupsOf(trx, [id]);
-          // An edited generated redemption becomes the user's and is not generated again.
-          await dismissGenerated(trx, [id]);
-          await trx
-            .updateTable("movements")
-            .set({ ...row, generated: 0, updated_at: new Date().toISOString() })
-            .where("id", "=", id)
-            .execute();
-          return { result: id, groups: [...old, ...groupOfBody(b)] };
-        });
-        if ("problem" in out) return reply.code(409).send(conflict(out.problem));
+        const out = await guarded(
+          async (trx) => [...(await portfoliosOf(trx, [id])), b.portfolioId],
+          async (trx) => {
+            const old = await groupsOf(trx, [id]);
+            // An edited generated redemption becomes the user's and is not generated again.
+            await dismissGenerated(trx, [id]);
+            await dropLinks(trx, id, {
+              portfolioId: b.portfolioId,
+              assetId: b.assetId,
+              type: b.type,
+            });
+            await trx
+              .updateTable("movements")
+              .set({ ...row, generated: 0, updated_at: new Date().toISOString() })
+              .where("id", "=", id)
+              .execute();
+            return { result: id, groups: [...old, ...groupOfBody(b)] };
+          },
+        );
+        if ("conflict" in out) return reply.code(409).send(out.conflict);
         const updated = await select(ownerId)
           .where("movements.id", "=", id)
           .executeTakeFirstOrThrow();
-        return toApi(updated);
+        return toApi(updated, await planIdsOf(db, ownerId, [id]));
       },
     );
 
@@ -394,19 +429,32 @@ export function movementRoutes(deps: { db: Db }): FastifyPluginAsyncZod {
         if (!(await allOwned(ownerId, ids))) {
           return reply.code(404).send({ error: "movement_not_found" });
         }
-        const out = await guarded(async (trx) => {
-          const old = await groupsOf(trx, ids);
-          // A moved generated redemption becomes the user's, as an edited one does.
-          await dismissGenerated(trx, ids);
-          await trx
-            .updateTable("movements")
-            .set({ portfolio_id: portfolioId, generated: 0, updated_at: new Date().toISOString() })
-            .where("id", "in", ids)
-            .execute();
-          const moved = old.map((g) => ({ portfolioId, assetId: g.assetId }));
-          return { result: ids.length, groups: [...old, ...moved] };
-        });
-        if ("problem" in out) return reply.code(409).send(conflict(out.problem));
+        const out = await guarded(
+          async (trx) => [...(await portfoliosOf(trx, ids)), portfolioId],
+          async (trx) => {
+            const old = await groupsOf(trx, ids);
+            // A moved generated redemption becomes the user's, as an edited one does.
+            await dismissGenerated(trx, ids);
+            // A movement that changes portfolio leaves its plans (domain.md).
+            await trx
+              .deleteFrom("plan_links")
+              .where("movement_id", "in", ids)
+              .where("portfolio_id", "<>", portfolioId)
+              .execute();
+            await trx
+              .updateTable("movements")
+              .set({
+                portfolio_id: portfolioId,
+                generated: 0,
+                updated_at: new Date().toISOString(),
+              })
+              .where("id", "in", ids)
+              .execute();
+            const moved = old.map((g) => ({ portfolioId, assetId: g.assetId }));
+            return { result: ids.length, groups: [...old, ...moved] };
+          },
+        );
+        if ("conflict" in out) return reply.code(409).send(out.conflict);
         return { moved: out.result };
       },
     );
@@ -432,13 +480,16 @@ export function movementRoutes(deps: { db: Db }): FastifyPluginAsyncZod {
         if (!(await allOwned(request.auth.id, ids))) {
           return reply.code(404).send({ error: "movement_not_found" });
         }
-        const out = await guarded(async (trx) => {
-          const old = await groupsOf(trx, ids);
-          await dismissGenerated(trx, ids);
-          await trx.deleteFrom("movements").where("id", "in", ids).execute();
-          return { result: ids.length, groups: old };
-        });
-        if ("problem" in out) return reply.code(409).send(conflict(out.problem));
+        const out = await guarded(
+          (trx) => portfoliosOf(trx, ids),
+          async (trx) => {
+            const old = await groupsOf(trx, ids);
+            await dismissGenerated(trx, ids);
+            await trx.deleteFrom("movements").where("id", "in", ids).execute();
+            return { result: ids.length, groups: old };
+          },
+        );
+        if ("conflict" in out) return reply.code(409).send(out.conflict);
         return { deleted: out.result };
       },
     );
@@ -459,13 +510,16 @@ export function movementRoutes(deps: { db: Db }): FastifyPluginAsyncZod {
         if (!(await owned(db, ownerId).ownsMovement(id))) {
           return reply.code(404).send({ error: "movement_not_found" });
         }
-        const out = await guarded(async (trx) => {
-          const old = await groupsOf(trx, [id]);
-          await dismissGenerated(trx, [id]);
-          await trx.deleteFrom("movements").where("id", "=", id).execute();
-          return { result: id, groups: old };
-        });
-        if ("problem" in out) return reply.code(409).send(conflict(out.problem));
+        const out = await guarded(
+          (trx) => portfoliosOf(trx, [id]),
+          async (trx) => {
+            const old = await groupsOf(trx, [id]);
+            await dismissGenerated(trx, [id]);
+            await trx.deleteFrom("movements").where("id", "=", id).execute();
+            return { result: id, groups: old };
+          },
+        );
+        if ("conflict" in out) return reply.code(409).send(out.conflict);
         return reply.code(204).send(null);
       },
     );
