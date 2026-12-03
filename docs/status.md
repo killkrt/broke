@@ -4,7 +4,7 @@ Updated: 2026-12-04
 
 ## Now
 
-- **Release:** `2026.12.03-3b96123` (M15, for the review), also `latest` on Docker Hub; main (with M15-T10) and tags up to `m14` on the private repository (gitea). Published to the public GitHub copy on 2026-12-04 (M15, for the review).
+- **Release:** `2026.12.04-45ff20d` (M15 with T10 and the allocation card fixes from the review: one bar per class with the target as a tick, long names wrap), also `latest` on Docker Hub; main (with these fixes) and tags up to `m14` on the private repository (gitea). Public GitHub copy last published on 2026-12-04 (M15 before these fixes).
 - **Milestone:** M15 — Savings plan (PAC), open on branch `m15-pac` (user's request of 2026-12-03). All tasks T1–T10 done (T10: Example S with invented data, so the public copy holds none of the user's purchases): review scenario (`e2e/m15-scenario.ts`, Example S in the app), upgrade from the M14 image with data unchanged, plans in backup and restore, code review of the diff (one low finding, fixed).
 - **Next action:** wait for the user's review of M15 ([reviews/M15.md](reviews/M15.md)).
 - **Public repository (D30):** the public copy is one commit of this tree per publication; last published on 2026-12-04 (M15, savings plan, for the review), as the user asked.

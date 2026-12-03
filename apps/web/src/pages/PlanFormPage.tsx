@@ -454,7 +454,7 @@ function ClassCard(props: {
   const nameError = show(props.errors?.name);
   const weightError = show(props.errors?.weight);
   const emptyError = show(props.errors?.empty);
-  const classes = ["plan-class"];
+  const classes = ["plan-edit-class"];
   if (retired) classes.push("retired");
   if (props.dragging) classes.push("dragging");
 
@@ -526,7 +526,7 @@ function ClassCard(props: {
       {weightError && <span className="field-error">{weightError}</span>}
       {props.serverClass && <span className="field-error">{props.serverClass}</span>}
 
-      <div className="plan-securities">
+      <div className="plan-edit-securities">
         {c.securities.map((x) => (
           <SecurityRow
             key={x.key}
@@ -585,7 +585,7 @@ function SecurityRow(props: {
   const retired = isRetired(x);
   const removable = canRemoveSecurity(x);
   return (
-    <div className={retired ? "plan-security retired" : "plan-security"}>
+    <div className={retired ? "plan-edit-security retired" : "plan-edit-security"}>
       <div className="plan-security-name">
         <span className="asset-name">{x.name}</span>
         <span className="faint">

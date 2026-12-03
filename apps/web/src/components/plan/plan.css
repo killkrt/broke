@@ -22,7 +22,7 @@
   gap: var(--sp-3);
 }
 
-.plan-class {
+.plan-edit-class {
   display: grid;
   gap: var(--sp-3);
   padding: var(--sp-4);
@@ -36,11 +36,11 @@
   user-select: none;
 }
 
-.plan-classes.reordering .plan-class {
+.plan-classes.reordering .plan-edit-class {
   transition: transform 150ms ease;
 }
 
-.plan-classes.reordering .plan-class.dragging {
+.plan-classes.reordering .plan-edit-class.dragging {
   position: relative;
   z-index: 1;
   transition: none;
@@ -49,7 +49,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .plan-classes.reordering .plan-class {
+  .plan-classes.reordering .plan-edit-class {
     transition: none;
   }
 }
@@ -84,11 +84,11 @@
   text-align: right;
 }
 
-.plan-securities {
+.plan-edit-securities {
   display: grid;
 }
 
-.plan-security {
+.plan-edit-security {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -97,7 +97,7 @@
   border-top: 1px solid var(--border);
 }
 
-.plan-security:first-child {
+.plan-edit-security:first-child {
   border-top: 0;
   padding-top: 0;
 }
@@ -131,7 +131,7 @@
   width: 104px;
 }
 
-.plan-security > .field-error {
+.plan-edit-security > .field-error {
   flex-basis: 100%;
 }
 
@@ -221,7 +221,7 @@
 }
 
 @media (max-width: 699px) {
-  .plan-class {
+  .plan-edit-class {
     padding: var(--sp-3);
   }
 
@@ -302,11 +302,11 @@
 }
 
 /* Retired: dimmed in place, brought back by typing a share (or a weight). */
-.plan-class.retired .plan-class-name,
-.plan-class.retired .plan-class-weight,
-.plan-security.retired .plan-security-name .asset-name,
-.plan-security.retired .plan-security-name .faint,
-.plan-security.retired .plan-switch,
-.plan-security.retired .plan-move {
+.plan-edit-class.retired .plan-class-name,
+.plan-edit-class.retired .plan-class-weight,
+.plan-edit-security.retired .plan-security-name .asset-name,
+.plan-edit-security.retired .plan-security-name .faint,
+.plan-edit-security.retired .plan-switch,
+.plan-edit-security.retired .plan-move {
   opacity: 0.55;
 }

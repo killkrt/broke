@@ -84,13 +84,12 @@ function SecurityRow({ s, f }: { s: Security; f: PlanSecurityFigures }) {
 function ClassRow(props: {
   c: PlanClassFigures;
   securities: { s: Security; f: PlanSecurityFigures }[];
-  scale: number;
 }) {
   const { t } = useTranslation();
-  const { c, securities, scale } = props;
+  const { c, securities } = props;
   const flagged = securities.some(({ f }) => f.noPrice || f.moreThanHeld);
-  const width = (fraction: string) =>
-    `${Math.max(0, Math.min(100, (Number(fraction) / scale) * 100))}%`;
+  // The track is the whole portfolio; lengths only, so a float is enough.
+  const at = (fraction: string) => `${Math.max(0, Math.min(100, Number(fraction) * 100))}%`;
   return (
     <details className={`plan-class${c.retired ? " retired" : ""}`}>
       <summary aria-label={t("plan.allocation.open", { name: c.name })}>
@@ -105,9 +104,9 @@ function ClassRow(props: {
             difference={c.difference}
           />
         </div>
-        <div className="plan-bars" aria-hidden="true">
-          <span className="plan-bar-target" style={{ width: width(c.target) }} />
-          <span className="plan-bar-current" style={{ width: width(c.weight) }} />
+        <div className="plan-bullet" aria-hidden="true">
+          <span className="plan-bullet-current" style={{ width: at(c.weight) }} />
+          {!c.retired && <span className="plan-bullet-target" style={{ left: at(c.target) }} />}
         </div>
       </summary>
       <div className="plan-securities">
@@ -124,16 +123,14 @@ export function PlanAllocationCard({ plan }: { plan: Plan }) {
   const { t } = useTranslation();
   const figures = new Map(plan.figures.securities.map((f) => [f.securityId, f]));
   const classes = activeFirst(plan.figures.classes);
-  // The longest bar fills the row; lengths only, so a float is enough.
-  const scale = Math.max(0.01, ...classes.flatMap((c) => [Number(c.target), Number(c.weight)]));
   return (
     <section className="card plan-order-4" aria-label={t("plan.allocation.title")}>
       <div className="card-head plan-wrap-head">
         <h2>{t("plan.allocation.title")}</h2>
         <div className="spacer" />
         <span className="plan-legend faint">
-          <i className="plan-bar-target" /> {t("plan.allocation.target")}
-          <i className="plan-bar-current" /> {t("plan.allocation.current")}
+          <i className="plan-bullet-target" /> {t("plan.allocation.target")}
+          <i className="plan-bullet-current" /> {t("plan.allocation.current")}
         </span>
       </div>
       <div className="list">
@@ -141,7 +138,6 @@ export function PlanAllocationCard({ plan }: { plan: Plan }) {
           <ClassRow
             key={c.classId}
             c={c}
-            scale={scale}
             securities={activeFirst(plan.securities.filter((s) => s.classId === c.classId)).flatMap(
               (s) => {
                 const f = figures.get(s.id);
