@@ -1,6 +1,9 @@
 import {
   type BenchmarkLine,
   benchmarkYears,
+  type CorrelationInput,
+  type Correlations,
+  correlations,
   dateOf,
   dayNumber,
   dec,
@@ -11,6 +14,7 @@ import {
   type Statistics,
   statistics,
   toDecimalString,
+  unitPricerIn,
 } from "@broke/domain";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
@@ -86,6 +90,33 @@ const StatisticsBody = z
         }),
       )
       .describe("One per day of the horizon with a year of history behind it"),
+    correlation: z
+      .object({
+        from: CalendarDate.describe(
+          "Start of the sample: the horizon's, or the latest first price of the securities",
+        ),
+        days: z.number().int().describe("Weekdays in the sample"),
+        average: Decimal.nullable().describe("Mean correlation of the pairs"),
+        covered: Return.describe("Share of the value held that these securities make up"),
+        leftOut: z.number().int().describe("Held securities left out: priced by hand, or small"),
+        items: z
+          .array(
+            z.object({
+              assetId: z.number().int(),
+              name: z.string(),
+              ticker: z.string().nullable(),
+              weight: Return,
+              volatility: Return.describe("Annualised, of its price in EUR"),
+              riskShare: Return.nullable().describe("Share of the risk at today's weights"),
+            }),
+          )
+          .describe("Largest value first, 15 at most"),
+        matrix: z
+          .array(z.array(Decimal.nullable()))
+          .describe("Correlation of items[i] with items[j]; null on the diagonal and without one"),
+      })
+      .nullable()
+      .describe("Null with fewer than two provider-priced securities or under 20 weekdays"),
     gain: z.object({
       prices: Money,
       fees: Money,
@@ -178,6 +209,58 @@ function yearTable(series: OwnerSeries, benchmark: (string | null)[] | null) {
   }));
 }
 
+/** The securities held at the end of the horizon, as the correlation wants them. */
+function heldSecurities(st: Statistics, series: OwnerSeries): CorrelationInput[] {
+  const out: CorrelationInput[] = [];
+  for (const s of st.securities) {
+    if (!dec(s.value).greaterThan(0)) continue;
+    const i = series.groups.findIndex((g) => String(g.asset.id) === s.security);
+    const position = series.positions[i];
+    if (!position) continue;
+    // Known provider prices alone: a price entered by hand, or a trade's, says nothing day by day.
+    const first = position.restatable ? position.prices[0]?.date : undefined;
+    const priceOf = unitPricerIn({ ...position, tradePrices: [] }, series.today);
+    out.push({
+      security: s.security,
+      value: s.value,
+      firstPrice: first ?? null,
+      priceOn: (date) => priceOf(date)?.price ?? null,
+    });
+  }
+  return out;
+}
+
+function presentCorrelation(c: Correlations | null, series: OwnerSeries) {
+  if (!c) return null;
+  const assets = new Map(series.groups.map((g) => [String(g.asset.id), g.asset]));
+  const index = new Map(c.items.map((item, i) => [item.security, i]));
+  const matrix: (string | null)[][] = c.items.map(() => c.items.map(() => null));
+  for (const p of c.pairs) {
+    const i = index.get(p.a);
+    const j = index.get(p.b);
+    if (i === undefined || j === undefined) continue;
+    const value = p.correlation && round(p.correlation, 4);
+    (matrix[i] as (string | null)[])[j] = value;
+    (matrix[j] as (string | null)[])[i] = value;
+  }
+  return {
+    from: c.from,
+    days: c.days,
+    average: c.averageCorrelation && round(c.averageCorrelation, 4),
+    covered: r6(c.covered),
+    leftOut: c.leftOut,
+    items: c.items.map((item) => ({
+      assetId: Number(item.security),
+      name: assets.get(item.security)?.name ?? "",
+      ticker: assets.get(item.security)?.ticker ?? null,
+      weight: r6(item.weight),
+      volatility: r6(item.volatility),
+      riskShare: item.riskShare && r6(item.riskShare),
+    })),
+    matrix,
+  };
+}
+
 function present(st: Statistics, series: OwnerSeries) {
   const names = new Map(series.groups.map((g) => [String(g.asset.id), g.asset]));
   const fees = st.gain.fees.startsWith("-") ? st.gain.fees.slice(1) : st.gain.fees;
@@ -210,6 +293,10 @@ function present(st: Statistics, series: OwnerSeries) {
       return: r6(p.return),
       benchmark: p.benchmark && r6(p.benchmark),
     })),
+    correlation: presentCorrelation(
+      correlations(heldSecurities(st, series), st.start, st.end),
+      series,
+    ),
     gain: {
       prices: r2(st.gain.prices),
       fees: r2(st.gain.fees),

@@ -53,6 +53,7 @@ export {
   positionsMap,
   priceChart,
 } from "./charts.ts";
+export { type CorrelationInput, type Correlations, correlations } from "./correlation.ts";
 export {
   type Area,
   areaOf,
