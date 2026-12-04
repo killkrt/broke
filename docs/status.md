@@ -4,8 +4,8 @@ Updated: 2026-12-04
 
 ## Now
 
-- **Release:** `2026.12.04-45ff20d` (M15), also `latest` on Docker Hub; tags `m0`–`m15` point into the old history (gitea only).
-- **Milestone:** none open. M16 approved by the user on 2026-12-04, merged into `main` and tagged `m16` (not pushed, not released yet).
+- **Release:** `2026.12.04-fc19468` (M16), also `latest` on Docker Hub; tags `m0`–`m15` point into the old history (gitea only), `m16` onwards into the public one.
+- **Milestone:** none open. M16 approved by the user on 2026-12-04, merged into `main`, tagged `m16`, released and pushed to `gitea` and `github`.
 - **Next action:** wait for the user's next request; it becomes M17 (refine its tasks first, workflow "Starting a milestone").
 - **Full e2e owed:** on 2026-12-04 `npm run e2e` stopped twice at M4's benchmark because onvista answered 429 (rate limit); the theme scenario (M14/M16) passed on its own. Rerun the full scenario when onvista answers again.
 - **Repositories (D37):** one history on `gitea` and `github`, every push checked by the pre-push hook (`.githooks/pre-push`). `main` restarted on 2026-12-04 on top of the public GitHub history; the old history is only on gitea, branch `archive/pre-public`.
