@@ -2248,3 +2248,16 @@ label.btn:has(input:disabled),
 .cash-movement .icon-btn {
   flex: none;
 }
+
+/* ---------- M17: more charts ---------- */
+
+.legend i.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.legend i.legend-ring {
+  background: transparent;
+  border: 2px solid var(--text);
+}

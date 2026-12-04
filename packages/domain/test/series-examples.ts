@@ -169,3 +169,32 @@ export const exampleQ = {
     { id: "bollo", date: "2026-01-31", kind: "stamp_duty" as const, amount: "3" },
   ],
 };
+
+/** domain.md Example U: the USD stock of Example G with no known price (trades give price and rate). */
+export const exampleU = position({
+  type: "stock",
+  movements: [
+    trade("buy", "2025-02-03", "20", "50", { fxRate: "1.04", fees: "2" }),
+    {
+      id: "dividend-1",
+      type: "dividend",
+      date: "2025-05-15",
+      grossAmount: "10",
+      taxWithheld: "2.6",
+      fxRate: "1.12",
+    },
+    { id: "split", type: "split", date: "2025-06-10", splitNew: "2", splitOld: "1" },
+    trade("sell", "2025-06-10", "10", "30", { fxRate: "1.14", fees: "2" }),
+    trade("buy", "2025-09-01", "5", "28", { fxRate: "1.17", fees: "1" }),
+    {
+      id: "dividend-2",
+      type: "dividend",
+      date: "2025-11-14",
+      grossAmount: "7",
+      taxWithheld: "1.82",
+      fxRate: "1.16",
+    },
+  ],
+  prices: [],
+  rates: [],
+});

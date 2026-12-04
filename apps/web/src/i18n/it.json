@@ -513,7 +513,18 @@
     "manualPrices": "Prezzi manuali",
     "manualPricesHint": "Nessuna fonte di prezzi copre questo titolo: inserisci il prezzo quando lo conosci. Il più recente valuta la posizione.",
     "addPrice": "Aggiungi prezzo",
-    "deletePrice": "Elimina il prezzo del {{date}}"
+    "deletePrice": "Elimina il prezzo del {{date}}",
+    "chart": "Prezzo e acquisti",
+    "chartLabel": "Prezzo del titolo nel tempo, con acquisti, vendite e prezzo medio di carico",
+    "chartUnit": "in euro, per quota di oggi",
+    "chartUnitPercent": "in % del nominale",
+    "chartPrice": "Prezzo",
+    "chartAverageLegend": "Prezzo medio di carico",
+    "chartAverage": "Prezzo medio {{price}}",
+    "chartBuys": "Acquisti",
+    "chartSells": "Vendite e rimborsi",
+    "chartTrade": "{{type}} {{quantity}} a {{price}}",
+    "chartStale": "prezzo non aggiornato"
   },
   "charts": {
     "title": "Grafici",

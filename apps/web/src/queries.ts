@@ -22,6 +22,7 @@ export type Calendar = Schemas["Calendar"];
 export type CalendarEvent = Schemas["CalendarEvent"];
 export type TaxRow = Schemas["TaxRow"];
 export type Statistics = NonNullable<Schemas["Statistics"]>;
+export type PriceChart = Schemas["PriceChart"];
 
 export const keys = {
   portfolios: ["portfolios"] as const,
@@ -96,6 +97,24 @@ export const statisticsQuery = (portfolioId: number | null, horizon: StatsHorizo
   return queryOptions({
     queryKey: ["statistics", portfolioId ?? "total", horizon] as const,
     queryFn: () => unwrap(api.GET("/api/statistics", { params: { query } })),
+  });
+};
+
+/** Price, average cost and trades of a security, in a portfolio or in all (the position page). */
+export const positionChartQuery = (
+  assetId: number,
+  portfolioId: number | null,
+  horizon: StatsHorizon,
+) => {
+  const query = {
+    assetId,
+    ...(portfolioId === null ? {} : { portfolioId }),
+    horizon: horizon.kind,
+    ...(horizon.kind === "custom" ? { from: horizon.from, to: horizon.to } : {}),
+  };
+  return queryOptions({
+    queryKey: ["position-chart", portfolioId ?? "total", horizon, assetId] as const,
+    queryFn: () => unwrap(api.GET("/api/positions/chart", { params: { query } })),
   });
 };
 
@@ -438,6 +457,19 @@ export function useStatistics(portfolioId: number | null, horizon: StatsHorizon)
     ...statisticsQuery(portfolioId, horizon),
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[1] === (portfolioId ?? "total") ? previous : undefined,
+  });
+}
+
+export function usePositionChart(
+  assetId: number,
+  portfolioId: number | null,
+  horizon: StatsHorizon,
+) {
+  return useQuery({
+    ...positionChartQuery(assetId, portfolioId, horizon),
+    enabled: Number.isInteger(assetId) && assetId > 0,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[3] === assetId ? previous : undefined,
   });
 }
 

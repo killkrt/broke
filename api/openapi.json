@@ -4576,6 +4576,101 @@
           "ids"
         ]
       },
+      "PriceChartInput": {
+        "type": "object",
+        "properties": {
+          "unit": {
+            "type": "string",
+            "enum": [
+              "eur",
+              "percent"
+            ],
+            "description": "eur: per unit as units are today; percent: of nominal, for a bond"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDateInput"
+                },
+                "price": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DecimalInput"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Null before any price is known"
+                },
+                "average": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DecimalInput"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Average cost; null while nothing is held"
+                },
+                "stale": {
+                  "type": "boolean",
+                  "description": "The price is more than five weekdays older than the day"
+                }
+              },
+              "required": [
+                "date",
+                "price",
+                "average",
+                "stale"
+              ]
+            },
+            "description": "One per calendar day"
+          },
+          "trades": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDateInput"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "buy",
+                    "sell",
+                    "redemption"
+                  ]
+                },
+                "quantity": {
+                  "description": "In units of today",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "price": {
+                  "description": "Its own price and rate, per unit of today; fees left out",
+                  "$ref": "#/components/schemas/DecimalInput"
+                }
+              },
+              "required": [
+                "date",
+                "type",
+                "quantity",
+                "price"
+              ]
+            }
+          }
+        },
+        "required": [
+          "unit",
+          "points",
+          "trades"
+        ]
+      },
       "StatisticsInput": {
         "type": "object",
         "properties": {
@@ -10192,6 +10287,104 @@
         ],
         "additionalProperties": false
       },
+      "PriceChart": {
+        "type": "object",
+        "properties": {
+          "unit": {
+            "type": "string",
+            "enum": [
+              "eur",
+              "percent"
+            ],
+            "description": "eur: per unit as units are today; percent: of nominal, for a bond"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDate"
+                },
+                "price": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Decimal"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Null before any price is known"
+                },
+                "average": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Decimal"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Average cost; null while nothing is held"
+                },
+                "stale": {
+                  "type": "boolean",
+                  "description": "The price is more than five weekdays older than the day"
+                }
+              },
+              "required": [
+                "date",
+                "price",
+                "average",
+                "stale"
+              ],
+              "additionalProperties": false
+            },
+            "description": "One per calendar day"
+          },
+          "trades": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDate"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "buy",
+                    "sell",
+                    "redemption"
+                  ]
+                },
+                "quantity": {
+                  "description": "In units of today",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "price": {
+                  "description": "Its own price and rate, per unit of today; fees left out",
+                  "$ref": "#/components/schemas/Decimal"
+                }
+              },
+              "required": [
+                "date",
+                "type",
+                "quantity",
+                "price"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "unit",
+          "points",
+          "trades"
+        ],
+        "additionalProperties": false
+      },
       "Statistics": {
         "type": "object",
         "properties": {
@@ -14560,6 +14753,128 @@
                   },
                   "required": [
                     "statistics"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/positions/chart": {
+      "get": {
+        "operationId": "getPositionChart",
+        "summary": "Price, average cost and trades of a security, in one portfolio or in all",
+        "tags": [
+          "analysis"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "assetId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "portfolioId",
+            "required": false,
+            "description": "One portfolio; every portfolio together when missing"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1m",
+                "ytd",
+                "1y",
+                "max",
+                "custom"
+              ]
+            },
+            "in": "query",
+            "name": "horizon",
+            "required": true
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/CalendarDateInput"
+            },
+            "in": "query",
+            "name": "from",
+            "required": false
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/CalendarDateInput"
+            },
+            "in": "query",
+            "name": "to",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "chart": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PriceChart"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null when the security has no movement there, or none by the end of the horizon"
+                    }
+                  },
+                  "required": [
+                    "chart"
                   ],
                   "additionalProperties": false
                 }
