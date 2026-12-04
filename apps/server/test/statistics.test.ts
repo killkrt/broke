@@ -206,6 +206,42 @@ describe("statistics", () => {
     expect(month.risk).toMatchObject({ riskFreeMean: "0.02", sharpe: null, beta: null });
   });
 
+  it("correlation between the securities held: provider prices, today's weights", async () => {
+    // Two closes each say nothing: give both a price on every weekday of November 2026.
+    const rows: { asset_id: number; date: string; close: string }[] = [];
+    for (let day = 2; day <= 26; day++) {
+      const date = `2026-11-${String(day).padStart(2, "0")}`;
+      if ([0, 6].includes(new Date(`${date}T12:00:00Z`).getUTCDay())) continue;
+      // Alfa climbs and wobbles; Beta wobbles the other way.
+      rows.push({ asset_id: a, date, close: String(118 + (day % 3)) });
+      rows.push({ asset_id: b, date, close: String(41 - (day % 3) * 0.5) });
+    }
+    await ctx.db.insertInto("daily_prices").values(rows).execute();
+    const st = await get("horizon=custom&from=2026-10-30&to=2026-11-29");
+    const c = st.correlation;
+    expect(c.from).toBe("2026-10-30");
+    expect(c.days).toBe(20);
+    expect(c.items.map((i: { name: string }) => i.name)).toEqual(["Alfa", "Beta"]);
+    expect(c.leftOut).toBe(0);
+    expect(c.covered).toBe("1");
+    expect(Number(c.items[0].weight) + Number(c.items[1].weight)).toBeCloseTo(1, 5);
+    expect(Number(c.items[0].riskShare) + Number(c.items[1].riskShare)).toBeCloseTo(1, 5);
+    expect(c.matrix[0][0]).toBeNull();
+    expect(c.matrix[0][1]).toBe(c.matrix[1][0]);
+    expect(Number(c.matrix[0][1])).toBeLessThan(0);
+    expect(c.average).toBe(c.matrix[0][1]);
+    // One security alone, or a horizon that is too short: nothing.
+    expect((await get(`portfolioId=${one}&horizon=max`)).correlation).toBeNull();
+    expect((await get("horizon=custom&from=2026-11-20&to=2026-11-29")).correlation).toBeNull();
+    // A security priced by hand is left out, and said so.
+    await ctx.db
+      .updateTable("assets")
+      .set({ price_provider: "manual" })
+      .where("id", "=", b)
+      .execute();
+    expect((await get("horizon=custom&from=2026-10-30&to=2026-11-29")).correlation).toBeNull();
+  });
+
   it("a range past today or before the first movement is the same horizon", async () => {
     const a = await get("horizon=custom&from=2020-01-01&to=2030-01-01");
     const b = await get("horizon=max");

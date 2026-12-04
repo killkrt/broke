@@ -5223,6 +5223,131 @@
             },
             "description": "One per day of the horizon with a year of history behind it"
           },
+          "correlation": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "description": "Start of the sample: the horizon's, or the latest first price of the securities",
+                    "$ref": "#/components/schemas/CalendarDateInput"
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Weekdays in the sample"
+                  },
+                  "average": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/DecimalInput"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Mean correlation of the pairs"
+                  },
+                  "covered": {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$",
+                    "description": "Share of the value held that these securities make up",
+                    "$ref": "#/components/schemas/DecimalInput"
+                  },
+                  "leftOut": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Held securities left out: priced by hand, or small"
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "assetId": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "ticker": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "weight": {
+                          "description": "Fraction: 0.05 is 5%",
+                          "$ref": "#/components/schemas/DecimalInput"
+                        },
+                        "volatility": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$",
+                          "description": "Annualised, of its price in EUR",
+                          "$ref": "#/components/schemas/DecimalInput"
+                        },
+                        "riskShare": {
+                          "anyOf": [
+                            {
+                              "description": "Fraction: 0.05 is 5%",
+                              "$ref": "#/components/schemas/DecimalInput"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Share of the risk at today's weights"
+                        }
+                      },
+                      "required": [
+                        "assetId",
+                        "name",
+                        "ticker",
+                        "weight",
+                        "volatility",
+                        "riskShare"
+                      ]
+                    },
+                    "description": "Largest value first, 15 at most"
+                  },
+                  "matrix": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/DecimalInput"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "description": "Correlation of items[i] with items[j]; null on the diagonal and without one"
+                  }
+                },
+                "required": [
+                  "from",
+                  "days",
+                  "average",
+                  "covered",
+                  "leftOut",
+                  "items",
+                  "matrix"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null with fewer than two provider-priced securities or under 20 weekdays"
+          },
           "gain": {
             "type": "object",
             "properties": {
@@ -5513,6 +5638,7 @@
           "distribution",
           "risk",
           "rolling",
+          "correlation",
           "gain",
           "fees",
           "feeShare",
@@ -11228,6 +11354,133 @@
             },
             "description": "One per day of the horizon with a year of history behind it"
           },
+          "correlation": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "description": "Start of the sample: the horizon's, or the latest first price of the securities",
+                    "$ref": "#/components/schemas/CalendarDate"
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Weekdays in the sample"
+                  },
+                  "average": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Decimal"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Mean correlation of the pairs"
+                  },
+                  "covered": {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$",
+                    "description": "Share of the value held that these securities make up",
+                    "$ref": "#/components/schemas/Decimal"
+                  },
+                  "leftOut": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Held securities left out: priced by hand, or small"
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "assetId": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "ticker": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "weight": {
+                          "description": "Fraction: 0.05 is 5%",
+                          "$ref": "#/components/schemas/Decimal"
+                        },
+                        "volatility": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$",
+                          "description": "Annualised, of its price in EUR",
+                          "$ref": "#/components/schemas/Decimal"
+                        },
+                        "riskShare": {
+                          "anyOf": [
+                            {
+                              "description": "Fraction: 0.05 is 5%",
+                              "$ref": "#/components/schemas/Decimal"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Share of the risk at today's weights"
+                        }
+                      },
+                      "required": [
+                        "assetId",
+                        "name",
+                        "ticker",
+                        "weight",
+                        "volatility",
+                        "riskShare"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "Largest value first, 15 at most"
+                  },
+                  "matrix": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/Decimal"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "description": "Correlation of items[i] with items[j]; null on the diagonal and without one"
+                  }
+                },
+                "required": [
+                  "from",
+                  "days",
+                  "average",
+                  "covered",
+                  "leftOut",
+                  "items",
+                  "matrix"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null with fewer than two provider-priced securities or under 20 weekdays"
+          },
           "gain": {
             "type": "object",
             "properties": {
@@ -11525,6 +11778,7 @@
           "distribution",
           "risk",
           "rolling",
+          "correlation",
           "gain",
           "fees",
           "feeShare",
