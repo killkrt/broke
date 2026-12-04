@@ -287,6 +287,18 @@ describe("price service", () => {
     });
   });
 
+  it("downloads the ECB's short-term rate once, then only what is missing", async () => {
+    await service.refreshNow();
+    const rows = await db.selectFrom("risk_free_rates").selectAll().orderBy("date").execute();
+    expect(rows[0]).toEqual({ date: "2019-10-01", rate: "-0.549" });
+    expect(rows.length).toBeGreaterThan(1500);
+    const asked = () => http.requests.filter((r) => r.url.includes("/EST/")).length;
+    expect(asked()).toBe(1);
+    // Asked again at once: not before half an hour, and then only from the day after the last.
+    await service.refreshNow();
+    expect(asked()).toBe(1);
+  });
+
   it("refreshes only while a client has polled in the last few minutes", async () => {
     await service.tick();
     expect(await db.selectFrom("latest_prices").selectAll().execute()).toEqual([]);

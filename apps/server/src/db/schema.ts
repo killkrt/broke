@@ -120,6 +120,13 @@ export interface FxRatesTable {
   rate: string;
 }
 
+/** The ECB's euro short-term rate (migration 0014): the risk-free rate of the statistics. */
+export interface RiskFreeRatesTable {
+  date: string;
+  /** Percent per year; it has been negative. */
+  rate: string;
+}
+
 export interface RedemptionDismissalsTable {
   portfolio_id: number;
   asset_id: number;
@@ -269,6 +276,7 @@ export interface Database {
   daily_prices: DailyPricesTable;
   latest_prices: LatestPricesTable;
   fx_rates: FxRatesTable;
+  risk_free_rates: RiskFreeRatesTable;
   redemption_dismissals: RedemptionDismissalsTable;
   asset_profiles: AssetProfilesTable;
   asset_countries: AssetCountriesTable;

@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { benchmarkSeries } from "../src/analysis.ts";
+import { dateOf, dayNumber } from "../src/days.ts";
 import { type DecimalString, dec, round, toDecimalString } from "../src/decimal.ts";
 import { dailyReturns, performance } from "../src/returns.ts";
 import { valuationSeries } from "../src/series.ts";
 import { benchmarkYears, combineSeries, periodReturns, statistics } from "../src/statistics.ts";
-import { exampleQ } from "./series-examples.ts";
+import { exampleQ, exampleRolling, exampleV } from "./series-examples.ts";
 
 /** Golden Example Q, computed independently from domain.md "Statistics". */
 const golden = JSON.parse(
@@ -149,5 +151,119 @@ describe("statistics: rules", () => {
     expect(
       statistics({ days, positions, taxes: [], start: "2025-01-01", end: "2025-06-01" }),
     ).toBeNull();
+  });
+});
+
+describe("statistics: golden Example V (risk, rolling return)", () => {
+  const risk = JSON.parse(readFileSync(new URL("./fixtures/risk.json", import.meta.url), "utf8"));
+  /** The benchmark's line over the whole series, as the server builds it. */
+  const lineOver = (series: typeof days, closes: typeof exampleV.benchmark) => {
+    const start = dateOf(dayNumber(series[0]?.date ?? "") - 1);
+    const line = benchmarkSeries(
+      { prices: closes, rates: null },
+      start,
+      series.map((d) => d.date),
+    );
+    return line && { before: line.since === start ? "0" : null, values: line.values };
+  };
+  const benchmark = lineOver(days, exampleV.benchmark);
+
+  for (const [name, start] of Object.entries(HORIZONS)) {
+    it(`horizon ${name}: Sharpe, Sortino, beta and correlation with the benchmark`, () => {
+      const st = statistics({
+        days,
+        positions,
+        taxes: exampleQ.taxes,
+        start,
+        end: TODAY,
+        riskFree: exampleV.riskFree,
+        benchmark,
+      });
+      const g = risk.horizons[name];
+      expect(st?.marketDays).toBe(g.marketDays);
+      expect({
+        riskFreeMean: at10(st?.risk.riskFreeMean),
+        sharpe: at10(st?.risk.sharpe),
+        sortino: at10(st?.risk.sortino),
+        benchmarkDays: st?.risk.benchmarkDays,
+        beta: at10(st?.risk.beta),
+        correlation: at10(st?.risk.correlation),
+        rolling: st?.rolling,
+      }).toEqual({
+        riskFreeMean: g.riskFreeMean,
+        sharpe: g.sharpe,
+        sortino: g.sortino,
+        benchmarkDays: g.benchmarkDays,
+        beta: g.beta,
+        correlation: g.correlation,
+        rolling: g.rolling,
+      });
+    });
+  }
+
+  it("without rates or benchmark the figures have no value; the rest is unchanged", () => {
+    const bare = statistics({ days, positions, taxes: exampleQ.taxes, start: null, end: TODAY });
+    expect(bare?.risk).toEqual({
+      riskFreeMean: null,
+      sharpe: null,
+      sortino: null,
+      benchmarkDays: 0,
+      beta: null,
+      correlation: null,
+    });
+    // Under 20 market days: the mean rate alone.
+    const short = statistics({
+      days,
+      positions,
+      taxes: exampleQ.taxes,
+      start: "2026-01-23",
+      end: TODAY,
+      riskFree: exampleV.riskFree,
+      benchmark,
+    });
+    expect(short?.risk).toMatchObject({
+      riskFreeMean: "1.9",
+      sharpe: null,
+      sortino: null,
+      beta: null,
+    });
+    expect(short?.risk.benchmarkDays).toBe(10);
+  });
+
+  it("rolling twelve-month return: from the first day with a year behind it", () => {
+    const today = "2026-03-10";
+    const series = valuationSeries([exampleRolling], today);
+    const st = statistics({
+      days: series,
+      positions: [
+        { security: "E", type: "etf", movements: exampleRolling.movements, days: series },
+      ],
+      taxes: [],
+      start: null,
+      end: today,
+    });
+    expect(
+      st?.rolling.map((p) => ({ date: p.date, return: at10(p.return), benchmark: p.benchmark })),
+    ).toEqual(risk.rolling);
+    // A shorter horizon shows its own days; with a benchmark, its twelve months beside.
+    const withBench = statistics({
+      days: series,
+      positions: [],
+      taxes: [],
+      start: "2026-03-08",
+      end: today,
+      benchmark: lineOver(series, [
+        { date: "2025-01-30", price: "50" },
+        { date: "2026-03-10", price: "55" },
+      ]),
+    });
+    expect(withBench?.rolling.map((p) => ({ ...p, return: at10(p.return) }))).toEqual([
+      {
+        date: "2026-03-09",
+        return: "0.1523809524",
+        benchmark: "0",
+      },
+      { date: "2026-03-10", return: "0.2", benchmark: "0.1" },
+    ]);
   });
 });

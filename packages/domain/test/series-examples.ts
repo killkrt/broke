@@ -198,3 +198,40 @@ export const exampleU = position({
   prices: [],
   rates: [],
 });
+
+/** domain.md Example V: what Example Q is compared with. */
+export const exampleV = {
+  riskFree: [
+    { date: "2025-12-19", rate: "2" },
+    { date: "2026-01-16", rate: "1.9" },
+  ],
+  benchmark: prices(
+    ["2025-12-22", "200"],
+    ["2025-12-23", "201"],
+    ["2025-12-29", "198"],
+    ["2025-12-31", "199"],
+    ["2026-01-05", "196"],
+    ["2026-01-07", "197"],
+    ["2026-01-12", "199"],
+    ["2026-01-14", "200"],
+    ["2026-01-19", "202"],
+    ["2026-01-21", "201"],
+    ["2026-01-26", "204"],
+    ["2026-01-28", "205"],
+    ["2026-02-02", "203"],
+    ["2026-02-05", "206"],
+  ),
+};
+
+/** domain.md "Rolling return": one ETF held for a little more than a year. */
+export const exampleRolling = position({
+  type: "etf",
+  movements: [trade("buy", "2025-01-31", "10", "100")],
+  prices: prices(
+    ["2025-01-31", "100"],
+    ["2025-02-28", "105"],
+    ["2026-01-30", "110"],
+    ["2026-02-27", "121"],
+    ["2026-03-10", "126"],
+  ),
+});

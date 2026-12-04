@@ -7,6 +7,14 @@ import { type HttpClient, ok } from "./http.ts";
  */
 const API = "https://data-api.ecb.europa.eu/service/data/EXR";
 
+const ESTR = "https://data-api.ecb.europa.eu/service/data/EST/B.EU000A2X2A25.WT";
+
+export interface RiskFreeRate {
+  readonly date: string;
+  /** Percent per year. */
+  readonly rate: string;
+}
+
 export interface FxRate {
   readonly currency: string;
   readonly date: string;
@@ -42,6 +50,31 @@ export function ecb(http: HttpClient) {
           date: f[iDate] as string,
           rate: parseDecimal(value),
         });
+      }
+      return out;
+    },
+
+    /**
+     * The euro short-term rate (€STR), volume-weighted trimmed mean, percent per year: one value
+     * per TARGET day from `from` on, published the morning after. Since 2019-10-01.
+     */
+    async shortTermRate(from: string): Promise<RiskFreeRate[]> {
+      const url = `${ESTR}?startPeriod=${from}&format=csvdata&detail=dataonly`;
+      const res = await http({ method: "GET", url });
+      if (res.status === 404) return [];
+      const text = await ok(async () => res, { method: "GET", url: ESTR });
+      if (text.trim() === "") return [];
+      const [header, ...lines] = text.trim().split(/\r?\n/);
+      const cols = (header ?? "").split(",");
+      const iDate = cols.indexOf("TIME_PERIOD");
+      const iValue = cols.indexOf("OBS_VALUE");
+      if (iDate < 0 || iValue < 0) throw new Error("Unexpected ECB CSV header");
+      const out: RiskFreeRate[] = [];
+      for (const line of lines) {
+        const f = line.split(",");
+        const value = f[iValue];
+        if (!value) continue;
+        out.push({ date: f[iDate] as string, rate: parseDecimal(value) });
       }
       return out;
     },

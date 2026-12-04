@@ -208,7 +208,7 @@ describe("benchmark", () => {
     const service = priceService({
       db: ctx.db,
       providers: { borsa_italiana: provider, onvista: { ...provider, id: "onvista" } },
-      ecb: { rates: async () => [] },
+      ecb: { rates: async () => [], shortTermRate: async () => [] },
       now: () => RECORDED_AT,
     });
     await ctx.db.deleteFrom("daily_prices").where("date", "=", "2026-11-27").execute();

@@ -56,6 +56,7 @@ export function priceService(deps: PriceServiceDeps) {
   const intradayAttempts = new Map<number, number>();
   const intradayInFlight = new Map<number, Promise<unknown>>();
   const fxAttempts = new Map<string, number>();
+  let riskFreeAttempt: number | null = null;
   let running: Promise<void> | null = null;
   let historyRunning: Promise<void> | null = null;
   let referenceRunning: Promise<void> | null = null;
@@ -359,6 +360,27 @@ export function priceService(deps: PriceServiceDeps) {
     }
   }
 
+  /** Missing values of the ECB's short-term rate, the risk-free rate of the statistics. */
+  async function refreshRiskFree(): Promise<void> {
+    const recent = riskFreeAttempt !== null && now().getTime() - riskFreeAttempt < FX_INTERVAL_MS;
+    if (recent) return;
+    const last = await db
+      .selectFrom("risk_free_rates")
+      .select((eb) => eb.fn.max("date").as("date"))
+      .executeTakeFirst();
+    const from = last?.date ? addDays(last.date, 1) : addYears(today(), -HISTORY_YEARS);
+    if (from > today()) return;
+    riskFreeAttempt = now().getTime();
+    const rates = await deps.ecb.shortTermRate(from);
+    for (let i = 0; i < rates.length; i += 1000) {
+      await db
+        .insertInto("risk_free_rates")
+        .values(rates.slice(i, i + 1000))
+        .onConflict((oc) => oc.column("date").doUpdateSet({ rate: sql`excluded.rate` }))
+        .execute();
+    }
+  }
+
   async function each(ids: readonly number[], what: string, fn: (id: number) => Promise<unknown>) {
     for (const id of ids) {
       if (stopped) return;
@@ -377,6 +399,11 @@ export function priceService(deps: PriceServiceDeps) {
       await refreshFx();
     } catch (error) {
       log.warn({ err: String(error) }, "fx refresh failed");
+    }
+    try {
+      await refreshRiskFree();
+    } catch (error) {
+      log.warn({ err: String(error) }, "risk-free rate refresh failed");
     }
     lastLatest = now().getTime();
   }
