@@ -362,3 +362,12 @@ Detailed in T2 (domain.md "Savings plan (PAC)" completed, design.md, D36). T3 fi
 **Exit criteria:** every row of the concept's "Savings plan (PAC)" rules works in the running app; with the sheet's inputs the app shows the sheet's figures (checked by the user; Example S, with invented data, by the tests); the numbers of the portfolios are unchanged; desktop and iPhone; the user approves.
 
 **Not in this milestone:** the sheet's "Glide" (suggested path of the percentages year by year): a later milestone, as the user chose.
+
+## M16 — Theme switch in the top bar
+
+User's request of 2026-12-04: on desktop and iPad, switching between light and dark always one click away, top right.
+
+- [x] **M16-T1 Theme switch.** A sun/moon icon button in `TopBar`, before "Movimento", hidden on phone; a click sets the opposite of the theme on screen (light or dark, D35's device choice). The choice becomes one shared store (`useSyncExternalStore`), so the switch and the Impostazioni card stay in step. e2e: `m14-scenario.ts` extended.
+- [x] **M16-T2 Review** (`docs/reviews/M16.md`).
+
+Exit criteria: on every page of desktop and iPad the switch flips the theme at once and the choice lasts across reloads; Impostazioni shows it; the iPhone layout is unchanged.
