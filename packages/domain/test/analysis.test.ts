@@ -4,9 +4,12 @@ import {
   allocation,
   benchmarkSeries,
   calendarEvents,
+  expectedIncome,
   type Holding,
+  incomeByMonth,
   incomeByYear,
   latentTax,
+  maturitiesByYear,
 } from "../src/analysis.ts";
 import { areaOf, countryOfIsin } from "../src/countries.ts";
 import { dateOf, dayNumber } from "../src/days.ts";
@@ -17,6 +20,9 @@ import type { AssetMovement, Income, Trade } from "../src/position.ts";
 const golden = JSON.parse(
   readFileSync(new URL("./fixtures/analysis.json", import.meta.url), "utf8"),
 );
+
+/** Example N continued (months, yield, maturities), computed independently from domain.md. */
+const charts = JSON.parse(readFileSync(new URL("./fixtures/charts.json", import.meta.url), "utf8"));
 
 /** Every decimal of a result at the fixtures' precision. */
 function at10(v: unknown): unknown {
@@ -206,6 +212,64 @@ describe("calendar", () => {
       ]),
     ).toEqual(golden.N.events);
     expect(years(incomeByYear([...stock, ...btp], 2026))).toEqual(golden.N.years);
+  });
+
+  it("N continued: income by month, expected yield, maturities per year", () => {
+    const today = "2026-11-30";
+    const list = [
+      ...calendarEvents({ ...base, type: "stock", taxClass: "standard", movements: stock }, today),
+      ...calendarEvents(
+        {
+          ...base,
+          type: "bond",
+          taxClass: "government",
+          movements: btp,
+          bond: { maturity: "2030-03-01", rate: "3", frequency: 2 },
+        },
+        today,
+      ),
+    ];
+    const want = charts.N;
+    expect(at10(incomeByMonth([...stock, ...btp], list, today))).toEqual(want.months);
+    // K = 1 300 + 9 855, V = 1 625 + 9 920.
+    const expected = expectedIncome(list, "11155", "11545");
+    expect([round(expected.total, 10), expected.onCost, expected.onValue].map(at10)).toEqual([
+      want.expectedTotal,
+      want.yieldOnCost,
+      want.yieldOnValue,
+    ]);
+    expect(expectedIncome(list, "0", "0")).toMatchObject({ onCost: null, onValue: null });
+    expect(at10(maturitiesByYear(list))).toEqual(want.maturities);
+  });
+
+  it("maturities per year: empty years in between count 0; months outside the window are left out", () => {
+    const redemption = (date: string, gross: string) => ({
+      date,
+      kind: "redemption" as const,
+      gross,
+    });
+    expect(
+      maturitiesByYear([
+        redemption("2027-03-01", "1000"),
+        redemption("2030-06-01", "500"),
+        redemption("2027-09-01", "2500"),
+      ]),
+    ).toEqual([
+      { year: 2027, amount: "3500", count: 2 },
+      { year: 2028, amount: "0", count: 0 },
+      { year: 2029, amount: "0", count: 0 },
+      { year: 2030, amount: "500", count: 1 },
+    ]);
+    expect(maturitiesByYear([])).toEqual([]);
+    const months = incomeByMonth(
+      [income("dividend", "2024-01-10", "10", "0"), income("dividend", "2026-01-10", "10", "2")],
+      [{ date: "2028-01-01", kind: "dividend", net: "5" }],
+      "2026-01-31",
+    );
+    expect(months).toHaveLength(24);
+    expect([months[0]?.month, months.at(-1)?.month]).toEqual(["2025-02", "2027-01"]);
+    expect(months.find((m) => m.month === "2026-01")).toMatchObject({ dividends: "8" });
+    expect(months.every((m) => m.expected === "0")).toBe(true);
   });
 
   it("N2: leap day, reverse split, foreign currency, recorded coupon", () => {

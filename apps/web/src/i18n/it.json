@@ -647,7 +647,22 @@
     "receivedHint": "Importi netti. I ratei sono quelli incassati nelle vendite meno quelli pagati negli acquisti di obbligazioni.",
     "none": "Nessun incasso registrato.",
     "receivedYear": "Incassato nel {{year}}",
-    "hint": "Le cedole sono calcolate sul nominale che possiedi oggi, al netto del 12,5% o del 26%. I dividendi attesi ripetono quelli degli ultimi 12 mesi e sono una stima."
+    "hint": "Le cedole sono calcolate sul nominale che possiedi oggi, al netto del 12,5% o del 26%. I dividendi attesi ripetono quelli degli ultimi 12 mesi e sono una stima.",
+    "months": "Entrate per mese",
+    "monthsLabel": "Cedole e dividendi per mese: dodici mesi incassati e dodici attesi",
+    "received12": "Incassato negli ultimi 12 mesi",
+    "expected12": "Atteso nei prossimi 12 mesi",
+    "yield": "Rendimento atteso sul costo",
+    "yieldOnValue": "{{pct}} sul valore",
+    "yieldInfo": "Quanto ti aspetti di incassare nei prossimi 12 mesi, al netto delle ritenute, diviso per il capitale investito (e, sotto, per il valore di oggi). È una stima: suppone che tu tenga per un anno ciò che hai oggi e che i dividendi dell'anno scorso si ripetano.",
+    "expected": "Attesi",
+    "tipDividends": "Dividendi {{amount}}",
+    "tipCoupons": "Cedole {{amount}}",
+    "tipExpected": "Attesi ≈ {{amount}}",
+    "monthsHint": "Importi netti. Il mese in corso può avere sia incassi sia attese; i ratei delle obbligazioni non sono inclusi.",
+    "maturitiesLabel": "Nominale delle obbligazioni che scade ogni anno",
+    "maturitiesTip_one": "{{count}} obbligazione",
+    "maturitiesTip_other": "{{count}} obbligazioni"
   },
   "latentTax": {
     "title": "Tasse latenti",

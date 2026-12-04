@@ -8,6 +8,17 @@ export interface Bar {
   readonly tip: Tip;
   /** Instead of gain or loss by sign. */
   readonly color?: string;
+  /** Parts drawn one on top of the other from zero, instead of one bar; they add up to `y`. */
+  readonly stack?: readonly BarPart[];
+}
+
+export interface BarPart {
+  readonly key: string;
+  /** Not negative. */
+  readonly value: number;
+  readonly color: string;
+  /** An estimate: lighter, with a dashed outline. */
+  readonly estimate?: boolean;
 }
 
 /** Bars around zero, in gain and loss colours (the sign is also above or below the line). */
@@ -15,6 +26,8 @@ export function BarChart(props: {
   label: string;
   bars: readonly Bar[];
   formatTick: (value: number, step: number) => string;
+  /** The bar a thin vertical line is drawn behind (today's month). */
+  marked?: number;
 }) {
   const { bars } = props;
   const n = bars.length;
@@ -57,8 +70,42 @@ export function BarChart(props: {
                 fill="var(--surface-2)"
               />
             )}
+            {props.marked !== undefined && props.marked >= 0 && props.marked < n && (
+              <line
+                x1={xOf(props.marked, box)}
+                x2={xOf(props.marked, box)}
+                y1={box.top}
+                y2={bottom}
+                stroke="var(--text-3)"
+                strokeDasharray="2 4"
+              />
+            )}
             {bars.map((b, i) => {
               const height = Math.abs(y(b.y) - y(0));
+              if (b.stack) {
+                let from = 0;
+                return b.stack.map((part) => {
+                  const top = y(from + part.value);
+                  const base = y(from);
+                  from += part.value;
+                  if (part.value <= 0) return null;
+                  return (
+                    <rect
+                      key={`${b.key}-${part.key}`}
+                      className="bar"
+                      x={xOf(i, box) - width / 2}
+                      width={width}
+                      y={top}
+                      height={Math.max(1, base - top)}
+                      rx={Math.min(2, width / 2)}
+                      fill={part.color}
+                      fillOpacity={part.estimate ? 0.55 : 1}
+                      stroke={part.estimate ? part.color : undefined}
+                      strokeDasharray={part.estimate ? "3 2" : undefined}
+                    />
+                  );
+                });
+              }
               return (
                 <rect
                   key={b.key}

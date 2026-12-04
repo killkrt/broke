@@ -36,6 +36,31 @@ const Calendar = z
         }),
       )
       .describe("Income received, newest year first"),
+    months: z
+      .array(
+        z.object({
+          month: z.string().describe("YYYY-MM"),
+          dividends: Decimal.describe("Received, net; 0 after today's month"),
+          coupons: Decimal,
+          expected: Decimal.describe("Net receipts of the calendar; 0 before today's month"),
+        }),
+      )
+      .describe("24 months, from 11 before today's to 12 after it; empty without movements"),
+    received: Decimal.describe("Dividends and coupons of the twelve months up to today's, net"),
+    expected: Decimal.describe("Net receipts expected in the next 12 months: an estimate"),
+    yieldOnCost: Decimal.nullable().describe(
+      "Expected over the invested capital; 0.03 is 3%; null when nothing is invested",
+    ),
+    yieldOnValue: Decimal.nullable().describe("Expected over the value"),
+    maturities: z
+      .array(
+        z.object({
+          year: z.number().int(),
+          amount: Decimal.describe("Redemptions of the year, EUR at today's rate"),
+          count: z.number().int(),
+        }),
+      )
+      .describe("Every year from the first maturity to the last"),
   })
   .meta({ id: "Calendar" });
 

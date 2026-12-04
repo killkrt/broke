@@ -1053,13 +1053,107 @@
               ]
             },
             "description": "Income received, newest year first"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "month": {
+                  "type": "string",
+                  "description": "YYYY-MM"
+                },
+                "dividends": {
+                  "description": "Received, net; 0 after today's month",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "coupons": {
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "expected": {
+                  "description": "Net receipts of the calendar; 0 before today's month",
+                  "$ref": "#/components/schemas/DecimalInput"
+                }
+              },
+              "required": [
+                "month",
+                "dividends",
+                "coupons",
+                "expected"
+              ]
+            },
+            "description": "24 months, from 11 before today's to 12 after it; empty without movements"
+          },
+          "received": {
+            "description": "Dividends and coupons of the twelve months up to today's, net",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "expected": {
+            "description": "Net receipts expected in the next 12 months: an estimate",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "yieldOnCost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Expected over the invested capital; 0.03 is 3%; null when nothing is invested"
+          },
+          "yieldOnValue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Expected over the value"
+          },
+          "maturities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "year": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "amount": {
+                  "description": "Redemptions of the year, EUR at today's rate",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "year",
+                "amount",
+                "count"
+              ]
+            },
+            "description": "Every year from the first maturity to the last"
           }
         },
         "required": [
           "today",
           "receipts",
           "redemptions",
-          "years"
+          "years",
+          "months",
+          "received",
+          "expected",
+          "yieldOnCost",
+          "yieldOnValue",
+          "maturities"
         ]
       },
       "MoneyInputInput": {
@@ -6745,13 +6839,109 @@
               "additionalProperties": false
             },
             "description": "Income received, newest year first"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "month": {
+                  "type": "string",
+                  "description": "YYYY-MM"
+                },
+                "dividends": {
+                  "description": "Received, net; 0 after today's month",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "coupons": {
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "expected": {
+                  "description": "Net receipts of the calendar; 0 before today's month",
+                  "$ref": "#/components/schemas/Decimal"
+                }
+              },
+              "required": [
+                "month",
+                "dividends",
+                "coupons",
+                "expected"
+              ],
+              "additionalProperties": false
+            },
+            "description": "24 months, from 11 before today's to 12 after it; empty without movements"
+          },
+          "received": {
+            "description": "Dividends and coupons of the twelve months up to today's, net",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "expected": {
+            "description": "Net receipts expected in the next 12 months: an estimate",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "yieldOnCost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Expected over the invested capital; 0.03 is 3%; null when nothing is invested"
+          },
+          "yieldOnValue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Expected over the value"
+          },
+          "maturities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "year": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "amount": {
+                  "description": "Redemptions of the year, EUR at today's rate",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "year",
+                "amount",
+                "count"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Every year from the first maturity to the last"
           }
         },
         "required": [
           "today",
           "receipts",
           "redemptions",
-          "years"
+          "years",
+          "months",
+          "received",
+          "expected",
+          "yieldOnCost",
+          "yieldOnValue",
+          "maturities"
         ],
         "additionalProperties": false
       },

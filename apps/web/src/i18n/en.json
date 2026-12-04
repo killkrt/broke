@@ -647,7 +647,22 @@
     "receivedHint": "Net amounts. Accrued interest is what you received on bond sales minus what you paid on bond buys.",
     "none": "No income recorded.",
     "receivedYear": "Received in {{year}}",
-    "hint": "Coupons are calculated on the nominal you hold today, net of 12.5% or 26%. Expected dividends repeat those of the last 12 months and are an estimate."
+    "hint": "Coupons are calculated on the nominal you hold today, net of 12.5% or 26%. Expected dividends repeat those of the last 12 months and are an estimate.",
+    "months": "Receipts by month",
+    "monthsLabel": "Coupons and dividends by month: twelve months received and twelve expected",
+    "received12": "Received in the last 12 months",
+    "expected12": "Expected in the next 12 months",
+    "yield": "Expected yield on cost",
+    "yieldOnValue": "{{pct}} on value",
+    "yieldInfo": "What you expect to receive in the next 12 months, net of withholding, divided by the invested capital (and, below, by today's value). It is an estimate: it assumes you keep for a year what you hold today and that last year's dividends repeat.",
+    "expected": "Expected",
+    "tipDividends": "Dividends {{amount}}",
+    "tipCoupons": "Coupons {{amount}}",
+    "tipExpected": "Expected ≈ {{amount}}",
+    "monthsHint": "Net amounts. The current month can have both receipts and expected amounts; accrued interest on bonds is not included.",
+    "maturitiesLabel": "Nominal of the bonds maturing each year",
+    "maturitiesTip_one": "{{count}} bond",
+    "maturitiesTip_other": "{{count}} bonds"
   },
   "latentTax": {
     "title": "Latent taxes",
