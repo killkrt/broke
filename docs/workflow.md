@@ -104,7 +104,8 @@ Leave out lists of changed files, test counts, and descriptions of how things we
 - A feature branch merges into the milestone branch only when its task meets the definition of done, with a merge commit so the feature stays visible in history.
 - The milestone branch `m<n>-<slug>` is the integration branch. `main` only moves when the user approves the milestone.
 - Tasks run in parallel by sub-agents each use their own feature branch in their own worktree.
-- Do not push to a remote or rewrite history without being asked.
+- Do not push to a remote or rewrite history without being asked. When pushing, push the same refs to both `gitea` and `github` (D37); never bypass the pre-push hook (`--no-verify`): if it stops a push, tell the user what it found.
+- Commits use `noreply@noreply.com` (the repo's `user.email`); the hook refuses any other email.
 
 ## Documents
 

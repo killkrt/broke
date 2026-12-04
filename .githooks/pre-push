@@ -1,0 +1,47 @@
+#!/bin/bash
+# Before every push: checks the commits it sends for data of the user (deploy/check-data.sh, D37).
+# Enabled once per clone with:  git config core.hooksPath .githooks
+# The old private history (branch archive/pre-public) stays on gitea: it never goes to GitHub.
+set -euo pipefail
+
+remote=$1
+url=$2
+zero=$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')
+
+roots=$(git rev-list --max-parents=0 refs/heads/archive/pre-public "refs/remotes/$remote/archive/pre-public" \
+  refs/remotes/gitea/archive/pre-public 2>/dev/null | sort -u || true)
+
+push=()
+have=()
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [[ $local_sha == "$zero" ]] && continue
+  commit=$(git rev-parse "$local_sha^{commit}" 2>/dev/null) || continue
+  if [[ $(git cat-file -t "$local_sha") == tag ]]; then
+    tagger=$(git cat-file tag "$local_sha" | sed -n 's/^tagger .*<\(.*\)>.*/\1/p')
+    if [[ -n $tagger && $tagger != *noreply* ]]; then
+      echo "== Tag $local_ref signed by $tagger, not a noreply" >&2
+      echo "Push stopped." >&2
+      exit 1
+    fi
+  fi
+  if [[ $url == *github.com* ]]; then
+    for r in $roots; do
+      if git merge-base --is-ancestor "$r" "$commit"; then
+        echo "== $local_ref holds the old private history (archive/pre-public): it never goes to GitHub" >&2
+        echo "Push stopped." >&2
+        exit 1
+      fi
+    done
+  fi
+  push+=("$commit")
+  if [[ $remote_sha != "$zero" ]] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+    have+=("$remote_sha")
+  fi
+done
+
+[[ ${#push[@]} == 0 ]] && exit 0
+echo "== Checking what goes to $remote ($url)"
+"$(git rev-parse --show-toplevel)/deploy/check-data.sh" "${push[@]}" --not "--remotes=$remote" "${have[@]}" || {
+  echo "Push stopped. Remove the data (rewrite the commits), then push again." >&2
+  exit 1
+}
