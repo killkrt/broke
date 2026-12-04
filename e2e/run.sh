@@ -39,6 +39,17 @@ start() {
 
 docker build -q -t "$IMAGE" -f docker/Dockerfile . >/dev/null
 
+# onvista is the only source of the benchmark indices and at times refuses an address for hours
+# (429, no Retry-After). Asked once, before anything else, so that every run of the review scenario agrees (the old image's too): when it
+# refuses, only the benchmark step is skipped, and the run says so again at the end.
+export SKIP_BENCHMARK=""
+ONVISTA=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
+  "https://api.onvista.de/api/v1/instruments/INDEX/193737/snapshot" || true)
+if [[ "$ONVISTA" == "429" ]]; then
+  SKIP_BENCHMARK=1
+  echo "WARNING: onvista answers 429: the benchmark step of M4 is SKIPPED"
+fi
+
 if [[ -n "$FROM_REF" ]]; then
   # Upgrade: the previous image records its own review scenario, then the current image must open
   # the same volume and still show that data (guardrail 7).
@@ -68,17 +79,6 @@ fi
 start "$IMAGE"
 echo "new image: $(curl -s "http://localhost:$PORT/api/system/status")"
 echo "password-di-prova" | docker exec -i "$NAME" node apps/server/src/cli.ts create-user --admin anna "Anna"
-
-# onvista is the only source of the benchmark indices and at times refuses an address for hours
-# (429, no Retry-After). Asked once, so that both runs of the review scenario agree: when it
-# refuses, only the benchmark step is skipped, and the run says so again at the end.
-export SKIP_BENCHMARK=""
-ONVISTA=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
-  "https://api.onvista.de/api/v1/instruments/INDEX/193737/snapshot" || true)
-if [[ "$ONVISTA" == "429" ]]; then
-  SKIP_BENCHMARK=1
-  echo "WARNING: onvista answers 429: the benchmark step of M4 is SKIPPED"
-fi
 
 BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/review-scenario.ts
 docker restart "$NAME" >/dev/null
