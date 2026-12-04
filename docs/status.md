@@ -4,10 +4,10 @@ Updated: 2026-12-04
 
 ## Now
 
-- **Release:** `2026.12.04-45ff20d` (M15), also `latest` on Docker Hub; main and tags up to `m15` on the private repository (gitea). Published to the public GitHub copy on 2026-12-04 (M15 with the review fixes).
+- **Release:** `2026.12.04-45ff20d` (M15), also `latest` on Docker Hub; main and tags up to `m15` on the private repository (gitea). Published to the public GitHub copy on 2026-12-04 (M15 closed).
 - **Milestone:** none open. M15 approved by the user on 2026-12-04.
 - **Next action:** wait for the user's next request; it becomes M16 (refine its tasks first, workflow "Starting a milestone").
-- **Public repository (D30):** the public copy is one commit of this tree per publication; last published on 2026-12-04 (M15 with the allocation card fixes), as the user asked.
+- **Public repository (D30):** the public copy is one commit of this tree per publication; last published on 2026-12-04 (M15 closed), as the user asked.
 
 Task-level state is in [plan.md](plan.md).
 
