@@ -149,22 +149,22 @@ export function positionRoutes(deps: { db: Db; series: SeriesCache }): FastifyPl
             : [horizonStart(q.horizon as HorizonKind, series.today, series.session), series.today];
         const chart = priceChart(positions, start, end, series.today);
         if (!chart) return { chart: null };
-        // Only drawn: display precision keeps the answer small.
-        const r4 = (v: string | null) => (v === null ? null : round(v, 4));
+        // Only drawn, but a crypto-asset may be worth a small fraction of a cent: eight decimals.
+        const r8 = (v: string | null) => (v === null ? null : round(v, 8));
         return {
           chart: {
             unit: positions[0]?.type === "bond" ? ("percent" as const) : ("eur" as const),
             points: chart.points.map((p) => ({
               date: p.date,
-              price: r4(p.price),
-              average: r4(p.average),
+              price: r8(p.price),
+              average: r8(p.average),
               stale: p.stale,
             })),
             trades: chart.trades.map((t) => ({
               date: t.date,
               type: t.type,
               quantity: round(t.quantity, 8),
-              price: round(t.price, 4),
+              price: round(t.price, 8),
             })),
           },
         };

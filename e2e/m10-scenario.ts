@@ -57,7 +57,7 @@ async function run(browser: Browser, viewport: { width: number; height: number }
     "Titoli",
     "Costi e concentrazione",
   ];
-  for (const name of cards) await page.getByRole("region", { name }).waitFor();
+  for (const name of cards) await page.getByRole("region", { name, exact: true }).waitFor();
 
   const total = await api(page, "horizon=max");
   assert.ok(total, `${label}: statistics for the Total`);
@@ -67,7 +67,7 @@ async function run(browser: Browser, viewport: { width: number; height: number }
   assert.equal(await net.textContent(), euro(total.gain.net), `${label}: net gain of the Total`);
   const years = page.locator(".heat tbody tr");
   assert.equal(await years.count(), total.years.length, `${label}: one row per year`);
-  const rows = page.getByRole("region", { name: "Titoli" }).locator(".stat-sec");
+  const rows = page.getByRole("region", { name: "Titoli", exact: true }).locator(".stat-sec");
   assert.ok((await rows.count()) > 0, `${label}: securities listed`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/m10-${label}-total.png`, fullPage: true });
 
@@ -79,7 +79,11 @@ async function run(browser: Browser, viewport: { width: number; height: number }
     `${label}: net gain over one year`,
   );
   await page.getByRole("button", { name: "% annuo" }).click();
-  await page.getByRole("region", { name: "Titoli" }).locator(".stat-sec").first().waitFor();
+  await page
+    .getByRole("region", { name: "Titoli", exact: true })
+    .locator(".stat-sec")
+    .first()
+    .waitFor();
 
   // One portfolio: its own figures; the address keeps it.
   const portfolios = (await (await page.request.get(`${BASE}/api/portfolios`)).json()) as {

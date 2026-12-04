@@ -4,9 +4,9 @@ import {
   formatBondPrice,
   formatDate,
   formatDayMonth,
-  formatEuro,
   formatMonthYear,
   formatNumber,
+  formatPrice,
   formatQuantity,
 } from "../format.ts";
 import { type PriceChart, type StatsHorizon, usePositionChart } from "../queries.ts";
@@ -31,7 +31,8 @@ export function PositionChartCard(props: { assetId: number; portfolioId: number 
   const first = points[0];
   const last = points.at(-1);
   const percent = chart?.unit === "percent";
-  const money = (v: string) => (percent ? formatBondPrice(v) : formatEuro(v));
+  // A price, not an amount: as many decimals as it needs (a crypto-asset under a cent).
+  const money = (v: string) => (percent ? formatBondPrice(v) : formatPrice(v, "EUR"));
   const indexOf = new Map(points.map((p, i) => [p.date, i]));
   const tradesOn = new Map<string, PriceChart["trades"]>();
   const markers: LineMarker[] = [];

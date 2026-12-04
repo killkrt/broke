@@ -3,7 +3,13 @@ import { dateOf, dayNumber } from "./days.ts";
 import { type DecimalString, dec, toDecimalString } from "./decimal.ts";
 import { computePosition, priceFactor, processingOrder, type TradeType } from "./position.ts";
 import { performance } from "./returns.ts";
-import { isStale, type SeriesDay, type SeriesPosition, unitPricerIn } from "./series.ts";
+import {
+  isStale,
+  priceSplits,
+  type SeriesDay,
+  type SeriesPosition,
+  unitPricerIn,
+} from "./series.ts";
 import { combineSeries } from "./statistics.ts";
 
 /**
@@ -49,13 +55,14 @@ function holdingOf(position: SeriesPosition): Holding {
   const ordered = processingOrder(position.movements);
   const { steps } = computePosition(position.type, ordered);
   const byDay = new Map<number, { day: number; quantity: Decimal; cost: Decimal }>();
-  const splits: { day: number; ratio: Decimal }[] = [];
   for (const [i, m] of ordered.entries()) {
     const step = steps[i];
     const day = dayNumber(m.date);
     if (step) byDay.set(day, { day, quantity: dec(step.quantity), cost: dec(step.totalCost) });
-    if (m.type === "split") splits.push({ day, ratio: dec(m.splitNew).div(dec(m.splitOld)) });
   }
+  // The same splits as its prices: its own, and those recorded in another portfolio while this one
+  // held nothing (it could not record them), so that price, trades and average share one unit.
+  const splits = priceSplits(position).map((s) => ({ day: dayNumber(s.date), ratio: s.ratio }));
   return { steps: [...byDay.values()], splits };
 }
 

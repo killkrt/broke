@@ -84,7 +84,7 @@ async function netWorth(page: Page, cash: string) {
   assert.equal(api.cash, cash, "cash total");
   const sum = Math.round(Number(api.portfolios) * 100) + Math.round(Number(cash) * 100);
   assert.equal(Math.round(Number(api.netWorth) * 100), sum, "net worth = portfolios + cash");
-  const card = page.getByRole("region", { name: "Patrimonio" });
+  const card = page.getByRole("region", { name: "Patrimonio", exact: true });
   await card.locator(".value-big", { hasText: euros(api.netWorth) }).waitFor();
   if (Number(api.portfolios) === 0) return;
   await page.getByRole("link", { name: "Totale" }).first().click();
