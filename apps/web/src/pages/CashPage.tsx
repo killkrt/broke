@@ -5,6 +5,7 @@ import { AccountRow, LockedBar, Swatch } from "../components/cash/AccountRow.tsx
 import { CashChartCard } from "../components/cash/CashChartCard.tsx";
 import { GoalsCard } from "../components/cash/GoalsCard.tsx";
 import { NetWorthCard } from "../components/cash/NetWorthCard.tsx";
+import { NetWorthChartCard } from "../components/cash/NetWorthChartCard.tsx";
 import { EditLink } from "../components/Editing.tsx";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import { InfoTip } from "../components/InfoTip.tsx";
@@ -76,6 +77,7 @@ export function CashPage() {
               </div>
             </section>
             <CashChartCard accountId={null} accounts={data.accounts} />
+            <NetWorthChartCard />
             <section className="card" aria-label={t("cash.accounts")}>
               <div className="card-head">
                 <h2>{t("cash.accounts")}</h2>

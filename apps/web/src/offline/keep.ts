@@ -1,7 +1,12 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { Schemas } from "../api/client.ts";
 import { ME_KEY, signedOutHere } from "../auth.ts";
-import { cashMovementsQuery, cashQuery, cashSeriesQuery } from "../cashQueries.ts";
+import {
+  cashMovementsQuery,
+  cashQuery,
+  cashSeriesQuery,
+  netWorthSeriesQuery,
+} from "../cashQueries.ts";
 import { installed } from "../installed.ts";
 import { planMonthsQuery, planQuery, planSeriesQuery, plansQuery } from "../planQueries.ts";
 import {
@@ -122,6 +127,7 @@ async function warm(client: QueryClient): Promise<void> {
     if (id !== null) await ask(cashMovementsQuery(id));
     await ask(cashSeriesQuery(id, { kind: "max" }));
   }
+  if ((cash?.accounts ?? []).length > 0) await ask(netWorthSeriesQuery({ kind: "max" }));
   // One at a time: the page on screen comes first.
   for (const id of [null, ...portfolios.map((p) => p.id)]) {
     await ask(overviewQuery(id));

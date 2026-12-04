@@ -1564,6 +1564,46 @@
           "points"
         ]
       },
+      "NetWorthSeriesInput": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDateInput"
+                },
+                "investments": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$",
+                  "description": "Value of every portfolio at the close of the day",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "cash": {
+                  "description": "EUR",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "total": {
+                  "description": "EUR",
+                  "$ref": "#/components/schemas/DecimalInput"
+                }
+              },
+              "required": [
+                "date",
+                "investments",
+                "cash",
+                "total"
+              ]
+            },
+            "description": "One per calendar day; empty before the first movement of either kind"
+          }
+        },
+        "required": [
+          "points"
+        ]
+      },
       "TradeBodyInput": {
         "type": "object",
         "properties": {
@@ -7058,6 +7098,48 @@
               "additionalProperties": false
             },
             "description": "One per calendar day; empty before the first movement"
+          }
+        },
+        "required": [
+          "points"
+        ],
+        "additionalProperties": false
+      },
+      "NetWorthSeries": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDate"
+                },
+                "investments": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$",
+                  "description": "Value of every portfolio at the close of the day",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "cash": {
+                  "description": "EUR",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "total": {
+                  "description": "EUR",
+                  "$ref": "#/components/schemas/Decimal"
+                }
+              },
+              "required": [
+                "date",
+                "investments",
+                "cash",
+                "total"
+              ],
+              "additionalProperties": false
+            },
+            "description": "One per calendar day; empty before the first movement of either kind"
           }
         },
         "required": [
@@ -14676,6 +14758,80 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/net-worth/series": {
+      "get": {
+        "operationId": "getNetWorthSeries",
+        "summary": "Net worth day by day: investments and cash",
+        "tags": [
+          "cash"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1m",
+                "ytd",
+                "1y",
+                "max",
+                "custom"
+              ]
+            },
+            "in": "query",
+            "name": "horizon",
+            "required": true
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/CalendarDateInput"
+            },
+            "in": "query",
+            "name": "from",
+            "required": false
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/CalendarDateInput"
+            },
+            "in": "query",
+            "name": "to",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetWorthSeries"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
             "description": "Default Response",
             "content": {
               "application/json": {

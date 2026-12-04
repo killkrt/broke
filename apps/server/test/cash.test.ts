@@ -181,6 +181,47 @@ describe("cash API", () => {
     );
     expect(series.at(-1)?.date).toBe(golden.today);
 
+    // 10. Net worth day by day: the security bought on 2026-01-02 is worth 48 300.00 throughout.
+    const worth = (await anna({ method: "GET", url: "/api/net-worth/series?horizon=max" })).json()
+      .points as { date: string; investments: string; cash: string; total: string }[];
+    expect(worth[0]).toEqual({
+      date: "2026-01-02",
+      investments: "48300",
+      cash: "0",
+      total: "48300",
+    });
+    expect(worth).toHaveLength(series.length + 3);
+    for (const p of worth) {
+      expect(dec(p.investments).plus(dec(p.cash)).eq(dec(p.total))).toBe(true);
+      expect(p.cash).toBe(series.find((c) => c.date === p.date)?.balance ?? "0");
+    }
+    expect(money(worth.at(-1)?.total ?? "0")).toBe(golden.step8.netWorth);
+    const cut = (
+      await anna({
+        method: "GET",
+        url: "/api/net-worth/series?horizon=custom&from=2026-02-03&to=2026-02-06",
+      })
+    ).json().points as { date: string; total: string }[];
+    expect(cut.map((p) => p.date)).toEqual([
+      "2026-02-03",
+      "2026-02-04",
+      "2026-02-05",
+      "2026-02-06",
+    ]);
+    expect(money(cut[0]?.total ?? "0")).toBe("65870.50");
+    // Another user sees nothing of it.
+    expect(
+      (await bruno({ method: "GET", url: "/api/net-worth/series?horizon=max" })).json().points,
+    ).toEqual([]);
+    expect(
+      (
+        await anna({
+          method: "GET",
+          url: "/api/net-worth/series?horizon=custom&from=2026-02-06&to=2026-02-03",
+        })
+      ).statusCode,
+    ).toBe(400);
+
     // 9.
     expect((await anna({ method: "DELETE", url: `/api/cash/accounts/${A}` })).statusCode).toBe(204);
     const want9 = golden.step9;

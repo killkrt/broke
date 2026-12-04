@@ -227,6 +227,56 @@ export function cashSeries(
   return points;
 }
 
+export interface NetWorthPoint {
+  readonly date: string;
+  /** The value of every portfolio at the close of the day; 0 before the first movement. */
+  readonly investments: DecimalString;
+  /** Every account; 0 before the first cash movement. */
+  readonly cash: DecimalString;
+  readonly total: DecimalString;
+}
+
+/**
+ * Net worth day by day (domain.md "Net worth series"): the Total's valuation series plus the cash.
+ * `investments` has one point per calendar day from the first portfolio movement, oldest first.
+ * From the earlier of the two first movements (or `from`, when later) to `today`; empty when there
+ * is none by today.
+ */
+export function netWorthSeries(
+  investments: readonly { readonly date: string; readonly value: Decimal }[],
+  movements: readonly CashMovement[],
+  today: string,
+  from: string | null = null,
+): NetWorthPoint[] {
+  const cash = cashSeries(movements, null, today);
+  const firstInvested = investments[0]?.date;
+  const firstCash = cash[0]?.date;
+  let first: string | null = null;
+  for (const d of [firstInvested, firstCash]) {
+    if (d !== undefined && d <= today && (first === null || d < first)) first = d;
+  }
+  if (first === null) return [];
+  const start = from !== null && from > first ? from : first;
+  const valueOn = (day: number): Decimal =>
+    firstInvested === undefined
+      ? ZERO
+      : (investments[day - dayNumber(firstInvested)]?.value ?? ZERO);
+  const cashOn = (day: number): Decimal =>
+    firstCash === undefined ? ZERO : dec(cash[day - dayNumber(firstCash)]?.balance ?? "0");
+  const points: NetWorthPoint[] = [];
+  for (let day = dayNumber(start); day <= dayNumber(today); day++) {
+    const v = valueOn(day);
+    const c = cashOn(day);
+    points.push({
+      date: dateOf(day),
+      investments: toDecimalString(v),
+      cash: toDecimalString(c),
+      total: toDecimalString(v.plus(c)),
+    });
+  }
+  return points;
+}
+
 /** A transfer of a deleted account, turned into a correction on the other account. */
 export interface LeftCorrection {
   /** The transfer that becomes this correction (same date and note). */
