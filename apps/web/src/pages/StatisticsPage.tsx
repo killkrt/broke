@@ -110,11 +110,14 @@ export function StatisticsPage() {
             <KeyFigures st={st} />
             <YearsCard st={st} />
             <DrawdownCard st={st} />
+            <RollingCard st={st} />
             <DepositsCard st={st} />
             <DistributionCard st={st} />
+            <CorrelationCard st={st} />
           </div>
           <div className="col">
             <GainCard st={st} />
+            <RiskCard st={st} />
             <SecuritiesCard st={st} portfolioId={portfolioId} />
             <CostsCard st={st} />
           </div>
@@ -316,6 +319,135 @@ function DrawdownCard({ st }: { st: Statistics }) {
   );
 }
 
+function RollingCard({ st }: { st: Statistics }) {
+  const { t } = useTranslation();
+  const points = st.rolling;
+  const bench = st.benchmarkName !== null && points.some((p) => p.benchmark !== null);
+  return (
+    <section className="card" aria-label={t("statistics.rolling")}>
+      <div className="card-head">
+        <h2>{t("statistics.rolling")}</h2>
+        <InfoTip label={t("statistics.rolling")} text={t("statistics.rollingInfo")} />
+      </div>
+      {points.length > 1 ? (
+        <>
+          <LineChart
+            label={t("statistics.rollingLabel")}
+            base={0}
+            plain
+            compare={
+              bench
+                ? points.map((p) => (p.benchmark === null ? null : Number(p.benchmark) * 100))
+                : null
+            }
+            formatTick={formatAxisPercent}
+            points={points.map((p) => ({
+              y: Number(p.return) * 100,
+              axis: axisDate(p.date, points.length),
+              tip: {
+                title: formatSignedPercent(p.return),
+                lines: [
+                  ...(bench && p.benchmark !== null
+                    ? [
+                        t("statistics.rollingTipBench", {
+                          name: st.benchmarkName,
+                          pct: formatSignedPercent(p.benchmark),
+                        }),
+                      ]
+                    : []),
+                  formatDate(p.date),
+                ],
+              },
+            }))}
+          />
+          {bench && (
+            <div className="legends">
+              <span className="legend">
+                <i style={{ background: "var(--chart-line)" }} />
+                {t("statistics.portfolio")}
+              </span>
+              <span className="legend">
+                <i style={{ background: "var(--bench)" }} />
+                {st.benchmarkName}
+              </span>
+            </div>
+          )}
+        </>
+      ) : (
+        <p className="empty muted">{t("statistics.rollingShort")}</p>
+      )}
+    </section>
+  );
+}
+
+function RiskCard({ st }: { st: Statistics }) {
+  const { t } = useTranslation();
+  const r = st.risk;
+  const short = st.marketDays < 20;
+  const ratio = (v: string | null) => (v === null ? "—" : formatNumber(v, 2, 2));
+  const line = (label: string, value: string, info: string, sub?: string | null) => (
+    <div className="summary-row">
+      <span className="muted">
+        {label}
+        <InfoTip label={label} text={info} />
+      </span>
+      <span className="num stat-risk-value">
+        {value}
+        {sub && <span className="faint stat-risk-sub">{sub}</span>}
+      </span>
+    </div>
+  );
+  // Why a ratio has no value: too few days, or the rate has not arrived yet.
+  const why = short
+    ? t("statistics.tooShort")
+    : r.riskFreeMean === null
+      ? t("statistics.noRate")
+      : null;
+  return (
+    <section className="card" aria-label={t("statistics.risk")}>
+      <div className="card-head">
+        <h2>{t("statistics.risk")}</h2>
+      </div>
+      <div className="list stat-lines">
+        {line(
+          t("statistics.sharpe"),
+          ratio(r.sharpe),
+          t("statistics.sharpeInfo"),
+          r.sharpe === null ? why : null,
+        )}
+        {line(
+          t("statistics.sortino"),
+          ratio(r.sortino),
+          t("statistics.sortinoInfo"),
+          r.sortino === null ? why : null,
+        )}
+        {line(
+          t("statistics.riskFree"),
+          r.riskFreeMean === null ? "—" : formatPercent(r.riskFreeMean),
+          t("statistics.riskFreeInfo"),
+          r.riskFreeMean === null ? t("statistics.noRate") : t("statistics.perYear"),
+        )}
+      </div>
+      {st.benchmarkName === null ? (
+        <p className="faint stat-note">{t("statistics.noBenchmark")}</p>
+      ) : (
+        <>
+          <h3 className="stat-sub">{t("statistics.vsBenchmark", { name: st.benchmarkName })}</h3>
+          <div className="list stat-lines">
+            {line(t("statistics.beta"), ratio(r.beta), t("statistics.betaInfo"))}
+            {line(
+              t("statistics.benchCorrelation"),
+              ratio(r.correlation),
+              t("statistics.benchCorrelationInfo"),
+            )}
+          </div>
+          {r.beta === null && <p className="faint stat-note">{t("statistics.benchShort")}</p>}
+        </>
+      )}
+    </section>
+  );
+}
+
 function DepositsCard({ st }: { st: Statistics }) {
   const { t } = useTranslation();
   const { points, bars, unit } = st.deposits;
@@ -411,6 +543,150 @@ function DistributionCard({ st }: { st: Statistics }) {
           tip: { title: t("statistics.days", { count }), lines: [range(i)] },
         }))}
       />
+    </section>
+  );
+}
+
+/** Tint of a correlation: stronger with its size; positive and negative are not gain and loss. */
+function correlationStyle(v: string | null) {
+  if (v === null) return undefined;
+  const strength = Math.min(1, Math.abs(Number(v)));
+  if (strength < 0.005) return undefined;
+  const colour = Number(v) > 0 ? "var(--bench)" : "var(--estimate)";
+  return {
+    background: `color-mix(in srgb, ${colour} ${Math.round(6 + strength * 44)}%, var(--surface-2))`,
+  };
+}
+
+function CorrelationCard({ st }: { st: Statistics }) {
+  const { t } = useTranslation();
+  const c = st.correlation;
+  const short = (i: { name: string; ticker: string | null }) => i.ticker ?? i.name.slice(0, 8);
+  const signed = (v: string) => `${Number(v) > 0 ? "+" : ""}${formatNumber(v, 2, 2)}`;
+  return (
+    <section className="card" aria-label={t("statistics.corr")}>
+      <div className="card-head">
+        <h2>{t("statistics.corr")}</h2>
+        <InfoTip label={t("statistics.corr")} text={t("statistics.corrInfo")} />
+        <div className="spacer" />
+        {c && (
+          <span className="faint chart-note">
+            {t("statistics.corrSample", { count: c.days, from: formatDateShort(c.from) })}
+          </span>
+        )}
+      </div>
+      {!c ? (
+        <p className="empty muted">{t("statistics.corrNone")}</p>
+      ) : (
+        <>
+          <div className="summary-row">
+            <span className="muted">{t("statistics.corrAverage")}</span>
+            <span className="num">{c.average === null ? "—" : signed(c.average)}</span>
+          </div>
+          <div className="heat-wrap corr-wrap">
+            <table className="heat corr num" aria-label={t("statistics.corrTable")}>
+              <thead>
+                <tr>
+                  <th />
+                  {c.items.map((i) => (
+                    <th key={i.assetId} scope="col" title={i.name}>
+                      {short(i)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {c.items.map((row, i) => (
+                  <tr key={row.assetId}>
+                    <th scope="row" title={row.name}>
+                      {short(row)}
+                    </th>
+                    {c.items.map((col, j) => {
+                      const v = c.matrix[i]?.[j] ?? null;
+                      return (
+                        <td
+                          key={col.assetId}
+                          style={correlationStyle(v)}
+                          className={i === j ? "corr-self" : undefined}
+                          title={
+                            v === null
+                              ? undefined
+                              : t("statistics.corrPair", {
+                                  a: row.name,
+                                  b: col.name,
+                                  value: signed(v),
+                                })
+                          }
+                        >
+                          {v === null ? (i === j ? "" : "—") : signed(v)}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {c.from > st.start && (
+            <p className="faint stat-note">
+              {t("statistics.corrFrom", { from: formatDate(c.from) })}
+            </p>
+          )}
+          <h3 className="stat-sub">
+            {t("statistics.corrRisk")}
+            <InfoTip label={t("statistics.corrRisk")} text={t("statistics.corrRiskInfo")} />
+          </h3>
+          <div className="legends">
+            <span className="legend">
+              <i style={{ background: "var(--series-1)" }} />
+              {t("statistics.corrWeight")}
+            </span>
+            <span className="legend">
+              <i style={{ background: "var(--series-5)" }} />
+              {t("statistics.corrShare")}
+            </span>
+          </div>
+          <div className="list corr-risk">
+            {c.items.map((i) => (
+              <div key={i.assetId} className="corr-risk-row">
+                <div className="summary-row">
+                  <span className="corr-risk-name">{i.name}</span>
+                  <span className="num corr-risk-figures">
+                    {formatPercent(i.weight)}
+                    <span className="faint"> · </span>
+                    {i.riskShare === null ? "—" : formatPercent(i.riskShare)}
+                  </span>
+                </div>
+                <div className="corr-bars" aria-hidden="true">
+                  <span
+                    style={{
+                      width: `${Math.min(100, Math.max(0, Number(i.weight) * 100))}%`,
+                      background: "var(--series-1)",
+                    }}
+                  />
+                  <span
+                    style={{
+                      width: `${Math.min(100, Math.max(0, Number(i.riskShare ?? 0) * 100))}%`,
+                      background: "var(--series-5)",
+                    }}
+                  />
+                </div>
+                <div className="faint corr-risk-sub num">
+                  {t("statistics.corrVolatility", { pct: formatPercent(i.volatility) })}
+                </div>
+              </div>
+            ))}
+          </div>
+          {c.leftOut > 0 && (
+            <p className="faint stat-note">
+              {t("statistics.corrLeftOut", {
+                count: c.leftOut,
+                covered: formatPercent(c.covered),
+              })}
+            </p>
+          )}
+        </>
+      )}
     </section>
   );
 }

@@ -84,7 +84,7 @@ async function netWorth(page: Page, cash: string) {
   assert.equal(api.cash, cash, "cash total");
   const sum = Math.round(Number(api.portfolios) * 100) + Math.round(Number(cash) * 100);
   assert.equal(Math.round(Number(api.netWorth) * 100), sum, "net worth = portfolios + cash");
-  const card = page.getByRole("region", { name: "Patrimonio" });
+  const card = page.getByRole("region", { name: "Patrimonio", exact: true });
   await card.locator(".value-big", { hasText: euros(api.netWorth) }).waitFor();
   if (Number(api.portfolios) === 0) return;
   await page.getByRole("link", { name: "Totale" }).first().click();
@@ -154,6 +154,8 @@ async function desktop(browser: Browser) {
   // A wrong entry is edited, then deleted; the balance comes back.
   await correct(page, "2026-02-01", "14000", { difference: "+250,00 €", today: "14.000,00 €" });
   await heading(page, "Deposito");
+  // Two corrections of +250,00 € once the list has the new one: the newest comes first.
+  await page.locator(".list-row", { hasText: "+250,00 €" }).nth(1).waitFor();
   const wrong = page.locator(".list-row", { hasText: "+250,00 €" }).first();
   await wrong.getByRole("link", { name: "Modifica" }).click();
   await heading(page, "Modifica correzione");

@@ -13,6 +13,7 @@ import {
   correctionDelta,
   deleteAccount,
   netWorth,
+  netWorthSeries,
 } from "../src/cash.ts";
 import { dateOf, dayNumber } from "../src/days.ts";
 import { type DecimalString, dec, round, toDecimalString } from "../src/decimal.ts";
@@ -219,6 +220,35 @@ describe("cash: golden Example R", () => {
     ]);
     expect(money(netWorth(golden.portfolios, t.cash))).toBe(want.netWorth);
     expect(asMoney(cashSeries(s.movements, null, TODAY))).toEqual(everyDay(want.seriesChanges));
+  });
+
+  it("10. the net worth series: investments and cash, day by day", () => {
+    const want = golden.step10;
+    // One point per day from the first portfolio movement, as the valuation series gives them.
+    const first = dayNumber(want.investments[0][0]);
+    const investments = Array.from({ length: dayNumber(TODAY) - first + 1 }, (_, i) => {
+      const date = dateOf(first + i);
+      const [, value] = [...want.investments].reverse().find(([from]: [string]) => from <= date);
+      return { date, value: dec(value) };
+    });
+    const series = netWorthSeries(investments, s.movements, TODAY);
+    expect(series[0]?.date).toBe("2026-01-05");
+    expect(series.at(-1)?.date).toBe(TODAY);
+    expect(series).toHaveLength(dayNumber(TODAY) - dayNumber("2026-01-05") + 1);
+    const changes = series
+      .filter((p, i) => i === 0 || p.total !== series[i - 1]?.total)
+      .map((p) => [p.date, money(p.total)]);
+    expect(changes).toEqual(want.changes);
+    for (const p of series) {
+      expect(dec(p.investments).plus(dec(p.cash)).eq(dec(p.total))).toBe(true);
+    }
+    // A horizon starting later begins with the state of that day; cash alone, or investments alone.
+    const late = netWorthSeries(investments, s.movements, TODAY, "2026-02-03");
+    expect([late[0]?.date, money(late[0]?.total ?? "0")]).toEqual(["2026-02-03", "65870.50"]);
+    expect(netWorthSeries([], s.movements, TODAY)[0]).toMatchObject({ investments: "0" });
+    const alone = netWorthSeries(investments, [], TODAY);
+    expect(alone[0]).toMatchObject({ date: "2026-01-08", cash: "0", total: "48000" });
+    expect(netWorthSeries([], [], TODAY)).toEqual([]);
   });
 
   it("9. deleting an account keeps the other balances", () => {

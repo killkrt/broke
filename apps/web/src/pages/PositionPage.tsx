@@ -6,6 +6,7 @@ import { BigValue, Delta } from "../components/Amounts.tsx";
 import { EstimateTag } from "../components/CalendarRow.tsx";
 import { Editing, EditLink } from "../components/Editing.tsx";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import { PositionChartCard } from "../components/PositionChartCard.tsx";
 import {
   formatBondPrice,
   formatDate,
@@ -264,6 +265,8 @@ export function PositionPage() {
             </>
           )}
         </section>
+
+        {a && (p || closed) && <PositionChartCard assetId={a.id} portfolioId={portfolioId} />}
 
         {a && a.provider === "manual" && !a.shared && (
           <Editing>

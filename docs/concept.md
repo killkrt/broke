@@ -1,6 +1,6 @@
 # broke — Concept
 
-Concept defined on 29 November 2026; updated with the user's decisions during M0. Cash accounts and goals, the English interface and savings plans (PAC) added on 3 December 2026.
+Concept defined on 29 November 2026; updated with the user's decisions during M0. Cash accounts and goals, the English interface and savings plans (PAC) added on 3 December 2026. More charts and statistics added on 4 December 2026.
 
 ## What it is
 
@@ -151,20 +151,21 @@ The sheet's "Glide" (a suggested path of the class percentages year by year, as 
 
 ## Views
 
-- **Portfolio**: current value, invested capital, value chart, return charts.
+- **Portfolio**: current value, invested capital, value chart, return charts; the positions as a list or as a map (each security a tile as large as its weight, coloured by its return over a chosen horizon; added on 2026-12-04).
+- **Position**: one security: value, cost, movements, and the chart of its price with the purchases and sales marked on it and the average cost (added on 2026-12-04).
 - **Total**: the same view on the sum of all the user's portfolios.
 - **Allocation**: breakdown by asset type, currency and single security; by geographic area only if the data is available.
 - **Benchmark comparison**: a reference index or ETF overlaid on the TWR chart; each portfolio and the Total have their own, changeable at any time (decided 30 November 2026).
-- **Statistics** (asked by the user on 2026-12-03): for a portfolio or the Total, over a chosen horizon: returns by month and year (always the whole history) with the benchmark year by year; drawdown; volatility, best and worst day and month, positive months, distribution of daily returns; where the gain comes from (prices, fees, income, taxes; realised and latent); the best and worst securities, with their annualised return; deposits over time; fees and concentration; a few counts. Horizons month, year to date, year, max (default) and custom (confirmed by the user on 2026-12-03).
-- **Cash**: the cash accounts with balance, locked and available; the goals with their progress; total cash over time; net worth.
+- **Statistics** (asked by the user on 2026-12-03): for a portfolio or the Total, over a chosen horizon: returns by month and year (always the whole history) with the benchmark year by year; drawdown; volatility, best and worst day and month, positive months, distribution of daily returns; where the gain comes from (prices, fees, income, taxes; realised and latent); the best and worst securities, with their annualised return; deposits over time; fees and concentration; a few counts. Horizons month, year to date, year, max (default) and custom (confirmed by the user on 2026-12-03). Added on 2026-12-04 (chosen by the user among the proposals): risk measures (Sharpe and Sortino ratios against the €STR as the risk-free rate; beta and correlation with the benchmark), the rolling twelve-month return, and the correlation between the securities held with the share of the risk each one carries.
+- **Cash**: the cash accounts with balance, locked and available; the goals with their progress; total cash over time; net worth. Net worth over time, investments and cash stacked (added on 2026-12-04).
 - **Savings plan (PAC)**: for a portfolio with a plan: progress towards the target, the purchases of the month, target and current allocation, deposits and value over time, the record month by month (see "Savings plan (PAC)").
-- **Calendar of receipts and maturities**: upcoming coupons (computed from each bond's rate and frequency), expected dividends (projected from those received in the last 12 months, shown as an estimate), bond maturities and total received per year.
+- **Calendar of receipts and maturities**: upcoming coupons (computed from each bond's rate and frequency), expected dividends (projected from those received in the last 12 months, shown as an estimate), bond maturities and total received per year. Added on 2026-12-04: receipts month by month, the last twelve received and the next twelve expected, the expected yield on cost and on value, and the maturities per year as bars.
 
 ## Prices
 
 Prices come from interchangeable providers behind a common interface. For assets no provider covers, a manually entered price is used.
 
-First sources (decided 29 November 2026, see decisions.md D13): Borsa Italiana for everything listed in Milan, BTPs and MOT bonds included; onvista for search and German venues; the ECB for exchange rates. All are free and need no key.
+First sources (decided 29 November 2026, see decisions.md D13): Borsa Italiana for everything listed in Milan, BTPs and MOT bonds included; onvista for search and German venues; the ECB for exchange rates and, from 4 December 2026, for the €STR (the risk-free rate of the statistics). All are free and need no key.
 
 Known limits:
 
@@ -172,6 +173,7 @@ Known limits:
 - The free price history goes back about 10 years.
 - Both price sources are unofficial: they may change without notice, and their terms allow personal use only. The user accepts this for a private server.
 - Bonds listed only on EuroTLX, and any security no provider covers, need a manual price.
+- The correlation between securities uses provider prices only: a security priced by hand is left out of it.
 
 ## CSV import
 

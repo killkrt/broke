@@ -240,6 +240,21 @@ const fixtures: Record<string, Fixture> = {
       ]);
     },
   },
+  "0014_risk_free": {
+    seed: (db) =>
+      run(db, [
+        "insert into risk_free_rates (date, rate) values ('2021-06-01', '-0.565'), ('2026-11-27', '2.443')",
+      ]),
+    check: async (db) => {
+      expect(await rows(db, "select date, rate from risk_free_rates order by date")).toEqual([
+        { date: "2021-06-01", rate: "-0.565" },
+        { date: "2026-11-27", rate: "2.443" },
+      ]);
+      await expect(
+        run(db, ["insert into risk_free_rates (date, rate) values ('2026-11-28', 2.4)"]),
+      ).rejects.toThrow(/CHECK/);
+    },
+  },
 };
 
 const names = Object.keys(migrations);
@@ -539,7 +554,7 @@ describe("0013_plans on the M14 schema", () => {
   const dump = async (db: Kysely<unknown>) => {
     const tables = (await rows(
       db,
-      "select name from sqlite_schema where type = 'table' and name not like 'plan%' and name not like 'kysely%' and name not like 'sqlite%' order by name",
+      "select name from sqlite_schema where type = 'table' and name not like 'plan%' and name <> 'risk_free_rates' and name not like 'kysely%' and name not like 'sqlite%' order by name",
     )) as { name: string }[];
     const out: Record<string, unknown[]> = {};
     for (const { name } of tables)
@@ -614,7 +629,11 @@ describe("0013_plans on the M14 schema", () => {
                 (2, '2025-06-30', '31'), (2, '2026-11-27', '32')`,
       "insert into fx_rates (currency, date, rate) values ('USD', '2025-01-02', '1.03'), ('USD', '2026-11-27', '1.16')",
     ]);
+    // The statistics read the rates of 0014: an empty table stands in for it while the numbers
+    // of the old schema are taken.
+    await run(k, ["create table risk_free_rates (date text primary key, rate) without rowid"]);
     const before = await numbers(db);
+    await run(k, ["drop table risk_free_rates"]);
     const rowsBefore = await dump(k);
     await migrateToLatest(db);
     expect(await dump(k)).toEqual(rowsBefore);

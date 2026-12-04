@@ -9,6 +9,14 @@ export interface LinePoint {
   readonly tip: Tip;
 }
 
+export interface LineMarker {
+  /** The point it belongs to. */
+  readonly index: number;
+  readonly y: number;
+  /** A filled dot or a ring. */
+  readonly ring?: boolean;
+}
+
 /** A line over evenly spaced points, with a dotted baseline (design.md "Charts"). */
 export function LineChart(props: {
   label: string;
@@ -19,6 +27,10 @@ export function LineChart(props: {
   formatTick: (value: number, step: number) => string;
   /** A value that holds until the next point (a balance): drawn as steps, without the gain fill. */
   stepped?: boolean;
+  /** No gain fill under the line: it is not a value of the user's (a price). */
+  plain?: boolean;
+  /** Events drawn on the chart at their own height (trades on a price). */
+  markers?: readonly LineMarker[];
 }) {
   const id = useId();
   const { points, base } = props;
@@ -44,6 +56,7 @@ export function LineChart(props: {
           ...points.map((p) => p.y),
           ...(base === null ? [] : [base]),
           ...(compare ?? []).filter((v) => v !== null),
+          ...(props.markers ?? []).map((m) => m.y),
         ]);
         const bottom = box.height - box.bottom;
         const y = (v: number) => box.top + (1 - (v - min) / (max - min)) * (bottom - box.top);
@@ -58,9 +71,15 @@ export function LineChart(props: {
           return d;
         };
         let comparePath = "";
+        let gap = true;
         for (const [i, v] of (compare ?? []).entries()) {
-          if (v === null || i >= n) continue;
-          comparePath += `${comparePath === "" ? "M" : "L"}${xOf(i, box).toFixed(1)},${y(v).toFixed(1)}`;
+          if (v === null || i >= n) {
+            // The line stops where it has no value and starts again after.
+            gap = true;
+            continue;
+          }
+          comparePath += `${gap ? "M" : "L"}${xOf(i, box).toFixed(1)},${y(v).toFixed(1)}`;
+          gap = false;
         }
         const ticks = niceTicks(min, max);
         const labels = spread(n, box.width < 480 ? 3 : 5);
@@ -90,7 +109,7 @@ export function LineChart(props: {
                 strokeDasharray="2 4"
               />
             )}
-            {n > 1 && !stepped && (
+            {n > 1 && !stepped && !props.plain && (
               <path
                 d={`${path(0, n - 1)}L${xOf(n - 1, box)},${bottom}L${box.left},${bottom}Z`}
                 fill={`url(#${id})`}
@@ -119,6 +138,18 @@ export function LineChart(props: {
                 strokeDasharray="5 4"
               />
             )}
+            {(props.markers ?? []).map((m) => (
+              <circle
+                key={`${m.index}-${m.y}-${m.ring ? "r" : "f"}`}
+                className="line-marker"
+                cx={xOf(m.index, box)}
+                cy={y(m.y)}
+                r="4"
+                fill={m.ring ? "var(--surface)" : "var(--series-1)"}
+                stroke={m.ring ? "var(--text)" : "var(--surface)"}
+                strokeWidth={m.ring ? "2" : "1.5"}
+              />
+            ))}
             {labels.map((i) => (
               <text
                 key={i}

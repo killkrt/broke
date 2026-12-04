@@ -9,13 +9,18 @@ export {
   type CalendarKind,
   type CalendarPosition,
   calendarEvents,
+  expectedIncome,
   type Holding,
+  incomeByMonth,
   incomeByYear,
   latentTax,
+  type MonthIncome,
+  maturitiesByYear,
   monthsAfter,
   type Share,
   type TaxClass,
   type YearIncome,
+  type YearMaturities,
 } from "./analysis.ts";
 export { couponAmount, couponDates } from "./bond.ts";
 export {
@@ -36,8 +41,19 @@ export {
   type GoalSummary,
   type LeftCorrection,
   type LockCheck,
+  type NetWorthPoint,
   netWorth,
+  netWorthSeries,
 } from "./cash.ts";
+export {
+  type MapCell,
+  type PriceChart,
+  type PriceChartPoint,
+  type PriceChartTrade,
+  positionsMap,
+  priceChart,
+} from "./charts.ts";
+export { type CorrelationInput, type Correlations, correlations } from "./correlation.ts";
 export {
   type Area,
   areaOf,
@@ -163,6 +179,7 @@ export {
 export {
   type DatedPrice,
   type DatedRate,
+  isStale,
   priceOn,
   type SeriesDay,
   type SeriesPosition,
@@ -170,14 +187,19 @@ export {
   tradePrices,
   tradeRates,
   unitPricer,
+  unitPricerIn,
   valuationSeries,
   withFallback,
 } from "./series.ts";
 export {
+  type BenchmarkLine,
   benchmarkYears,
   combineSeries,
   type GainBreakdown,
+  type PublishedRate,
   periodReturns,
+  type RiskFigures,
+  type RollingPoint,
   type SecurityStatistics,
   type Statistics,
   type StatisticsPosition,

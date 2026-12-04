@@ -223,8 +223,47 @@ Per position (one asset in one portfolio), from today's quantity; in the Total, 
 - **Redemptions**: the nominal held, on the maturity date, whatever the date (today or later). No tax is taken off.
 - **Expected dividends** (estimate): every dividend recorded on a position still held, at date `d` such that `d ≤ today < d + 1 year`, is projected to `d + 1 year` (29 February → 28 February). Gross = recorded gross × (quantity held now ÷ quantity held at the end of the day before `d`, brought to today's units by the ratios of the splits dated from `d` on), net of the same withholding percentage, in the currency of the recorded dividend. Left out when nothing was held at the end of the day before `d`.
 - **Income received per calendar year**, from the year of the first movement: dividends (net), coupons (net), accrued interest (received − paid), total. The totals add up to "Income received".
+- **Income by month** (M17): 24 calendar months, from 11 before the month of today to 12 after it. For the months up to today's: dividends (net) and coupons (net) of the movements dated in the month, at each movement's rate, as in the income per year but without accrued interest (it belongs to a trade, not to a receipt). For today's month and the 12 after it: **expected**, the sum of the net amounts of the coupons and expected dividends above dated in the month. Today's month has both.
+- **Expected in 12 months**: the sum of the net amounts of the coupons and expected dividends above. **Expected yield on cost** = that sum ÷ invested capital (Σ `K` of the open positions of the portfolio, or of all); **on value** = that sum ÷ `V`. None when the divisor is 0. Both are estimates: they hold what is held now for a year and repeat last year's dividends.
+- **Maturities per year** (M17): for each calendar year from that of the first redemption above to that of the last, the sum of the redemptions dated in it (EUR at today's rate) and how many they are; a year in between with none has 0.
 
 **Example N — calendar.** Today 2026-11-30. Stock: buy 100 on 2025-06-02; dividend 2026-05-20 gross 50.00 EUR, withheld 13.00; dividend 2025-11-20 gross 40.00, withheld 10.40; split 2:1 on 2026-07-01; buy 50 on 2026-09-01 (250 held). Expected: 2027-05-20, quantity before 100 → 200 in today's units, gross `50 × 250/200 = 62.50`, withheld 16.25, net **46.25**. The one of 2025-11-20 is more than a year old and is not projected. BTP of Example C: coupons 2027-03-01 and 2027-09-01, gross 150.00, net 131.25 each; redemption 2030-03-01, 10 000.00. Income per year: 2025 dividends 29.60, accrued −58.01, total −28.41; 2026 dividends 37.00, coupons 262.50, total 299.50.
+
+**Example N, continued — months, yield and maturities.** The stock's buys are at 10.00 and 6.00 without fees (`K = 1 300.00`), its price today is 6.50 (`V = 1 625.00`); the BTP is worth 9 920.00 (`K = 9 855.00`). Months 2025-12 to 2027-11. Received: 2026-03 coupons 131.25; 2026-05 dividends 37.00; 2026-09 coupons 131.25; nothing in the others (the dividend of 2025-11-20 is before the first month). Expected: 2027-03 131.25; 2027-05 46.25; 2027-09 131.25; 0 in the others, 2026-11 included. Expected in 12 months **308.75**; on cost `308.75 / 11 155.00` = **2.7678…%**; on value `308.75 / 11 545.00` = **2.6743…%**. Maturities: 2030, 10 000.00, one.
+
+### Positions map
+
+For one portfolio or the Total and a horizon `(s, e]` (day, week, month, year to date, year, max: "Horizons"): one cell per security with a value above 0 at `e` (in the Total, its positions in every portfolio together, as one series, as in Statistics "Securities"):
+
+- **value** `V_i` at `e` and **weight** `V_i / Σ V`;
+- **return**: the TWR of its own series over the horizon; a security bought within the horizon counts from its first day;
+- **contribution**: its change over the horizon (EUR).
+
+Cells are ordered by value, largest first. Example Q, max horizon: A 945.00 (48.0916…%) and B 1 020.00 (51.9083…%), with the return and contribution of Statistics "Securities".
+
+### Price and purchases of a security
+
+The chart of the position page, for one security in one portfolio, or in the Total (its positions in every portfolio together), over a horizon `(s, e]` (month, year to date, year, max, custom); `s` is not before the day before the security's first movement in that scope. Everything is per unit **as units are today**: with `u_p(d)` the product of `new/old` of the splits of position `p` dated after `d` (a split dated on `d` is already applied on `d`, as in the processing order). The splits of a position are those its prices consider (Valuation series, "Prices and splits"): its own, plus those recorded in the owner's other portfolios while it held nothing, so a position closed before a split is drawn in today's units too.
+
+- **Price** on day `d`: the price used on `d` (Valuation series: last known price, or the last trade before the first known one), carried to today's units, divided by the FX rate of `d`; for a bond it stays a percentage of nominal, divided by the rate when its currency is not the euro. The closed-holding correction of "Prices and splits" is not applied. A point is **stale** when its price is more than five weekdays older than `d`.
+- **Average cost** on day `d`: `Σ_p K_p(d) / Σ_p (q_p(d) · u_p(d))` (× 100 for a bond), with `K_p` and `q_p` after the movements dated up to `d`; none while nothing is held. It is the "average price" of the position, in today's units.
+- **Trades**: each buy, sell and redemption dated in `(s, e]` with its quantity `n · u_p(date)` and its price `p / x / u_p(date)` (its own price and rate; fees left out). A redemption is at 100.
+
+One point per calendar day from `s` (or the first movement, when later) to `e`.
+
+**Example U — price and purchases.** The USD stock of Example G, no known price (the trades give price and rate), today 2025-11-29, max horizon. Units today are post-split: `u = 2` up to 2025-06-09, 1 from the split on.
+
+| Day | Price (EUR, today's units) | Average cost | Trades |
+| --- | --- | --- | --- |
+| 2025-02-03 | `50 / 2 / 1.04` = 24.0384… | `963.5384… / 40` = 24.0884… | buy 40 @ 24.0384… |
+| 2025-06-09 | 24.0384… | 24.0884… | |
+| 2025-06-10 | `30 / 1.14` = 26.3157… | `722.6538… / 30` = 24.0884… | sell 10 @ 26.3157… |
+| 2025-09-01 | `28 / 1.17` = 23.9316… | `843.3119… / 35` = 24.0946… | buy 5 @ 23.9316… |
+| 2025-11-29 | 23.9316… (stale: its price is of 2025-09-01) | 24.0946… | |
+
+For ETF A of Example Q (max horizon, no split): the price is its last close; the average cost is 100.20 from 2025-12-22, `1 483 / 15` = 98.8666… from 2026-01-07 and unchanged by the sale; trades buy 10 @ 100.00, buy 5 @ 96.00, sell 6 @ 104.00.
+
+Expected values of Examples N (continued) and U in `packages/domain/test/fixtures/charts.json`, computed independently from this section.
 
 ## Statistics
 
@@ -295,6 +334,41 @@ At `e`, on the securities with a value above 0 (in the Total, the same security 
 
 - For each day of `[s, e]` in the series: `V_d` and the cumulative net deposits `N_d = Σ_{k ≤ d} (B_k − S_k)` since the first movement (not since `s`).
 - Bars per calendar month when the horizon is at most 1 096 days long, per calendar year beyond, the first and last cut to the horizon: deposits `Σ B`, withdrawals `Σ S`, income `Σ I`, net deposits `Σ B − Σ S`.
+
+### Risk and return (M17)
+
+Over the horizon, on the market days counted in "Volatility and records", with returns `r_k`. None of these below 20 of them.
+
+- **Risk-free rate**: the euro short-term rate (€STR) of the ECB, percent per year. The rate `ε_d` of calendar day `d` is the last published on or before `d`; before the first one known, the first one. A market day `k` earns `f_k = Σ ε_d / 36 000` over its calendar days (the weekday and the weekend days gathered into it; actual/360, as the rate is quoted). With no rate known at all, Sharpe and Sortino have no value. Shown with them: the mean of `ε_d` over the calendar days of the horizon.
+- **Excess return** `x_k = r_k − f_k`, with mean `x̄` over the `n` market days counted.
+- **Sharpe ratio** = `x̄ / sd(x) × √252`, `sd` the sample standard deviation (divided by `n − 1`). None when `sd(x) = 0`.
+- **Sortino ratio** = `x̄ × √252 / √(Σ min(x_k, 0)² / n)`. None when no `x_k` is negative.
+- **Against the benchmark.** The benchmark's return on market day `k` is `β_k = (1 + b_z) / (1 + b_a) − 1`, with `b` its line (domain "Benchmark"; any starting point gives the same ratio), `z` the last calendar day of the market day and `a` the calendar day before its first one; it exists when the line has a value on both. On the market days counted where it exists (at least 20, else none): **beta** = `cov(r, β) / var(β)` and **correlation** = `cov(r, β) / (sd(r) · sd(β))`, sample covariance and variances (divided by `m − 1`) on those days alone. None when a variance is 0, or without a benchmark.
+
+### Rolling return (M17)
+
+The return of the twelve months ending on each day: with `W` the wealth index of the whole series (`W = 1` on the day before the first movement, `W_d = W_{d−1} · (1 + r_d)`), `R_d = W_d / W_{d−12 months} − 1`, for every day `d` of the horizon `(s, e]` whose `d − 12 months` (29 February → 28 February) is not before the day before the first movement. The benchmark's, on the same days, is `(1 + b_d) / (1 + b_{d−12 months}) − 1` when its line has both values. Under a year of history there is no point.
+
+Example: one ETF, buy 10 @ 100.00 without fees on 2025-01-31; closes 100.00 (2025-01-31), 105.00 (2025-02-28), 110.00 (2026-01-30), 121.00 (2026-02-27), 126.00 (2026-03-10); today 2026-03-10. The first point is 2026-01-30 (`2025-01-30` is the day before the first movement): `1.10 / 1 − 1` = **+10%**. On 2026-02-28: `1.21 / 1.05 − 1` = **+15.2380…%**. On 2026-03-10: `1.26 / 1.05 − 1` = **+20%**.
+
+### Correlation between securities (M17)
+
+How the securities held now moved together over the horizon, and how much of the risk each one carries at today's weights. It is about prices, not about what was held when: a security bought last week counts with its whole price history.
+
+- **Securities**: those with a value above 0 at `e` (as in Concentration) whose prices come from a provider (not entered by hand, and with at least one known price); the 15 largest by value when there are more. The share of `Σ V` they make up is shown when it is below 100%.
+- **Prices**: for security `i`, `P_i(d)` = its last known price on or before `d` (trade prices are not used), carried to today's units as in "Price and purchases of a security", divided by the FX rate of `d`.
+- **Sample**: `t_0` = `s`, or the latest first-known-price date among those securities when that is later; `t_1 … t_n` the weekdays (Monday to Friday) after `t_0` up to `e`. Returns `ρ_i,k = P_i(t_k) / P_i(t_{k−1}) − 1`. Below `n = 20` there is no result.
+- Means, sample variances and covariances (divided by `n − 1`) of the `ρ` on the sample. **Volatility** of a security = `sd(ρ_i) × √252`. **Correlation** `c_ij = cov_ij / (sd_i · sd_j)`; none when one of the two never moved.
+- **Average correlation**: the mean of `c_ij` over the pairs `i < j` that have one; none without such a pair.
+- **Weights** `w_i = V_i / Σ V` over those securities. **Share of the risk** of `i` = `w_i · Σ_j w_j cov_ij / Σ_i Σ_j w_i w_j cov_ij`; the shares add up to 1; none when the denominator is 0.
+
+**Example V — risk, rolling return and correlation.** Example Q, with:
+
+- €STR published: 2.00 on 2025-12-19, 1.90 on 2026-01-16.
+- Benchmark, an index in EUR, closes: 2025-12-22 200.00, 12-23 201.00, 12-29 198.00, 12-31 199.00; 2026-01-05 196.00, 01-07 197.00, 01-12 199.00, 01-14 200.00, 01-19 202.00, 01-21 201.00, 01-26 204.00, 01-28 205.00, 02-02 203.00, 02-05 206.00.
+- The closes of A and B come from a provider.
+
+For the max horizon and the custom one `(2026-01-09, 2026-02-06]`: mean risk-free rate, Sharpe, Sortino, beta and correlation with the benchmark (on the max horizon the first market day, 2025-12-22, has no benchmark return: the line starts that day); no rolling point (under a year); between A and B: the sample (`t_0` = 2026-01-02 with 25 weekdays on max, because B's first price is of that day; `t_0` = 2026-01-09 with 20 on the custom one), volatilities, correlation, weights `945 / 1 965` and `1 020 / 1 965`, shares of the risk. Expected values in `packages/domain/test/fixtures/risk.json`, computed independently from this section, with the rolling example above.
 
 ### Counts
 
@@ -406,6 +480,7 @@ Apart from everything above (concept, 2026-12-03): no movement of a portfolio ch
 - Totals: cash `C = Σ balance_a`; locked `L = Σ locked_a`; available `C − L`.
 - **Net worth** `= V + C`, with `V` the headline value of the Total.
 - **Cash series**: `C_d = Σ balance_a(d)` for each calendar day from the first cash movement to today, and `balance_a(d)` for one account. Horizons `1m`, `ytd`, `1y`, `max` (default) and custom, as in Statistics; the first point is the balance at the start of the horizon.
+- **Net worth series** (M17): for each calendar day `d` from the earlier of the first portfolio movement and the first cash movement to today: investments `V_d` (the valuation series of the Total; 0 before its first movement), cash `C_d` (0 before the first cash movement) and their sum. Same horizons; the first point is the state at the start of the horizon. Empty when there is no movement of either kind by today.
 
 ### Goals and locks
 
@@ -425,6 +500,7 @@ Apart from everything above (concept, 2026-12-03): no movement of a portfolio ch
 7. Correction on B dated 2026-01-15, new balance 12 250.00: `Δ` = **+250.00** (the balance that day was 12 000.00); B today **13 750.00**, available 3 750.00.
 8. `C` = **16 150.00**, `L` = 12 400.00, available **3 750.00**; net worth **64 450.00**. Series `C_d`: 2026-01-05 5 000.00; 01-10 17 000.00; 01-15 17 250.00; 01-20 17 250.00; 02-03 17 570.50; 02-10 and today 16 150.00.
 9. A deleted: the transfer becomes a correction of +1 500.00 on B on 2026-01-20, B stays **13 750.00**; "Auto" locked 10 000.00 (**66.67%**), "Vacanze" has nothing locked; `C` = 13 750.00 and the series starts on 2026-01-10 (12 000.00; 01-15 12 250.00; 01-20 13 750.00).
+10. Net worth series at step 8, with investments first bought on 2026-01-08 and worth 48 000.00 until 2026-01-31, 48 300.00 from 2026-02-01: 2026-01-05 **5 000.00** (cash alone); 01-08 **53 000.00**; 01-10 **65 000.00**; 01-15 **65 250.00**; 02-01 **65 550.00**; 02-03 **65 870.50**; 02-10 and today **64 450.00**.
 
 Expected values in `packages/domain/test/fixtures/cash.json`, taken from this example.
 

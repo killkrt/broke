@@ -99,7 +99,7 @@ const SAME_SPLIT_DAYS = 30;
  * The splits that concern the prices of a position: its own, and those recorded in the owner's
  * other portfolios while this one held nothing.
  */
-function priceSplits(
+export function priceSplits(
   position: Pick<SeriesPosition, "type" | "movements" | "otherSplits">,
 ): SplitAt[] {
   const own = splitsOf(position.movements);
@@ -391,6 +391,37 @@ export function unitPricer(position: SeriesPosition): (date: string) => Decimal 
     const value = priced.price.times(f);
     return priced.rate.equals(ONE) ? value : value.div(priced.rate);
   };
+}
+
+/**
+ * The price used on a date per unit **as units are on `unitsOn`** (today), in EUR at the rate of
+ * that date, with the date it was observed (domain.md "Price and purchases of a security"). For a
+ * bond it is the percentage of nominal, divided by the rate. Null before any price. Pass a position
+ * without trade prices to use known prices only.
+ */
+export function unitPricerIn(
+  position: SeriesPosition,
+  unitsOn: string,
+): (date: string) => { price: Decimal; priceDate: string } | null {
+  const { prices, priceDays, rateDays, at } = pricing(position);
+  const unitsDay = dayNumber(unitsOn);
+  return (date) => {
+    const day = dayNumber(date);
+    const ip = lastOnOrBefore(priceDays, day);
+    // Units of `unitsOn`: every split after the price counts, whatever the date asked for.
+    const priced = at(ip, lastOnOrBefore(rateDays, day), unitsDay);
+    const point = prices[ip];
+    if (!priced || !point) return null;
+    return {
+      price: priced.rate.equals(ONE) ? priced.price : priced.price.div(priced.rate),
+      priceDate: point.date,
+    };
+  };
+}
+
+/** Whether a price observed on `priceDate` is stale on `date` (design.md "Missing prices"). */
+export function isStale(priceDate: string, date: string): boolean {
+  return weekdaysBetween(dayNumber(priceDate), dayNumber(date)) > STALE_AFTER_WEEKDAYS;
 }
 
 /**

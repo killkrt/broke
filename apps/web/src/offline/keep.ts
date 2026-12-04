@@ -1,7 +1,12 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { Schemas } from "../api/client.ts";
 import { ME_KEY, signedOutHere } from "../auth.ts";
-import { cashMovementsQuery, cashQuery, cashSeriesQuery } from "../cashQueries.ts";
+import {
+  cashMovementsQuery,
+  cashQuery,
+  cashSeriesQuery,
+  netWorthSeriesQuery,
+} from "../cashQueries.ts";
 import { installed } from "../installed.ts";
 import { planMonthsQuery, planQuery, planSeriesQuery, plansQuery } from "../planQueries.ts";
 import {
@@ -16,6 +21,8 @@ import {
   overviewQuery,
   performanceQuery,
   portfoliosQuery,
+  positionChartQuery,
+  positionsMapQuery,
   statisticsQuery,
   taxesQuery,
 } from "../queries.ts";
@@ -39,6 +46,8 @@ const KEPT = [
   "taxes",
   "manual-prices",
   "statistics",
+  "position-chart",
+  "positions-map",
   "cash",
   "plans",
   "plan",
@@ -53,6 +62,8 @@ const FIGURES = [
   "calendar",
   "taxes",
   "statistics",
+  "position-chart",
+  "positions-map",
   "cash",
   "plans",
   "plan",
@@ -68,7 +79,10 @@ export function isKept(key: readonly unknown[]): boolean {
   // A custom range is asked for once and would pile up.
   const horizon = key[0] === "cash" ? key[3] : key[2];
   const custom =
-    (key[0] === "performance" || key[0] === "statistics" || key[0] === "cash") &&
+    (key[0] === "performance" ||
+      key[0] === "statistics" ||
+      key[0] === "position-chart" ||
+      key[0] === "cash") &&
     (horizon as { kind?: string } | undefined)?.kind === "custom";
   return KEPT.includes(String(key[0])) && !custom;
 }
@@ -122,6 +136,7 @@ async function warm(client: QueryClient): Promise<void> {
     if (id !== null) await ask(cashMovementsQuery(id));
     await ask(cashSeriesQuery(id, { kind: "max" }));
   }
+  if ((cash?.accounts ?? []).length > 0) await ask(netWorthSeriesQuery({ kind: "max" }));
   // One at a time: the page on screen comes first.
   for (const id of [null, ...portfolios.map((p) => p.id)]) {
     await ask(overviewQuery(id));
@@ -129,8 +144,14 @@ async function warm(client: QueryClient): Promise<void> {
     await ask(calendarQuery(id));
     await ask(benchmarkQuery(id));
     if (id !== null) await ask(taxesQuery(id));
-    for (const kind of HORIZONS) await ask(performanceQuery(id, { kind }));
+    for (const kind of HORIZONS) {
+      await ask(performanceQuery(id, { kind }));
+      await ask(positionsMapQuery(id, kind));
+    }
     await ask(statisticsQuery(id, { kind: "max" }));
+    for (const p of client.getQueryData(overviewQuery(id).queryKey)?.positions ?? []) {
+      await ask(positionChartQuery(p.assetId, id, { kind: "max" }));
+    }
     if (id !== null) {
       await ask(plansQuery(id));
       for (const plan of client.getQueryData(plansQuery(id).queryKey) ?? []) {

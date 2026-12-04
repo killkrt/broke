@@ -13,6 +13,7 @@ import * as m0010 from "./migrations/0010_cash.ts";
 import * as m0011 from "./migrations/0011_crypto.ts";
 import * as m0012 from "./migrations/0012_user_language.ts";
 import * as m0013 from "./migrations/0013_plans.ts";
+import * as m0014 from "./migrations/0014_risk_free.ts";
 
 /** Ordered list of every migration. Append only. */
 export const migrations: Record<string, Migration> = {
@@ -29,6 +30,7 @@ export const migrations: Record<string, Migration> = {
   "0011_crypto": m0011,
   "0012_user_language": m0012,
   "0013_plans": m0013,
+  "0014_risk_free": m0014,
 };
 
 export const latestMigration = Object.keys(migrations).at(-1) ?? "";

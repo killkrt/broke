@@ -25,7 +25,7 @@ These hold across the whole project. Breaking one needs an entry in [decisions.m
 
 ## Closed milestones
 
-M0–M16 are in [plan-archive.md](plan-archive.md), which is not read at the start of a session. When a milestone is approved and closed, move its section there.
+M0–M17 are in [plan-archive.md](plan-archive.md), which is not read at the start of a session. When a milestone is approved and closed, move its section there.
 
 ---
 

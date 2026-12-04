@@ -1,5 +1,5 @@
 import type { Decimal } from "decimal.js";
-import { dateOf, dayNumber, weekdayOf } from "./days.ts";
+import { dateOf, dayNumber, monthsBefore, weekdayOf } from "./days.ts";
 import { type DecimalString, dec, toDecimalString } from "./decimal.ts";
 import {
   type AssetMovement,
@@ -89,6 +89,39 @@ export interface FlowBar {
   readonly net: DecimalString;
 }
 
+/** Risk and return (domain.md "Risk and return"); every figure is null when it has no value. */
+export interface RiskFigures {
+  /** Mean of the risk-free rate over the calendar days of the horizon, percent per year. */
+  readonly riskFreeMean: DecimalString | null;
+  readonly sharpe: DecimalString | null;
+  readonly sortino: DecimalString | null;
+  /** Market days counted on which the benchmark has a return. */
+  readonly benchmarkDays: number;
+  readonly beta: DecimalString | null;
+  readonly correlation: DecimalString | null;
+}
+
+export interface RollingPoint {
+  readonly date: string;
+  /** Return of the twelve months ending on the day. */
+  readonly return: DecimalString;
+  readonly benchmark: DecimalString | null;
+}
+
+/** A rate published on a day, percent per year (the ECB's €STR). */
+export interface PublishedRate {
+  readonly date: string;
+  readonly rate: DecimalString;
+}
+
+/** The benchmark's line over the whole series: cumulative return, null where it has no value. */
+export interface BenchmarkLine {
+  /** On the day before the first day of the series. */
+  readonly before: DecimalString | null;
+  /** One per day of the series. */
+  readonly values: readonly (DecimalString | null)[];
+}
+
 export interface Statistics {
   readonly start: string;
   readonly end: string;
@@ -106,6 +139,9 @@ export interface Statistics {
   readonly positiveMonths: { readonly positive: number; readonly total: number };
   /** 14 bins: below −3%, 12 of 0.5% each, 3% and above. */
   readonly distribution: readonly number[];
+  readonly risk: RiskFigures;
+  /** Rolling twelve-month return, one point per day of the horizon that has a year behind it. */
+  readonly rolling: readonly RollingPoint[];
   readonly gain: GainBreakdown;
   /** F / Σ B of the horizon; null without deposits. */
   readonly feeShare: DecimalString | null;
@@ -181,6 +217,8 @@ function valueOn(days: readonly SeriesDay[], date: string): Decimal {
 
 const MIN_VOLATILITY_DAYS = 20;
 const TRADING_DAYS = dec("252");
+/** The risk-free rate is quoted actual/360, in percent. */
+const DAY_COUNT = dec("36000");
 const BIN_LOW = dec("-0.03");
 const BIN_WIDTH = dec("0.005");
 const BINS = 14;
@@ -197,6 +235,9 @@ export function statistics(input: {
   readonly taxes: readonly TaxPayment[];
   readonly start: string | null;
   readonly end: string;
+  /** Published risk-free rates, oldest first; none: no Sharpe and no Sortino. */
+  readonly riskFree?: readonly PublishedRate[];
+  readonly benchmark?: BenchmarkLine | null;
 }): Statistics | null {
   const { days } = input;
   const first = days[0];
@@ -253,6 +294,9 @@ export function statistics(input: {
     date: string;
     growth: Decimal;
     invested: boolean;
+    /** Indexes of its first and last calendar day in the series. */
+    from: number;
+    to: number;
   }
   const market: MarketDay[] = [];
   let pending: MarketDay | null = null;
@@ -271,8 +315,10 @@ export function statistics(input: {
           date: pending.date,
           growth: flat ? pending.growth : pending.growth.times(factor),
           invested: pending.invested || invested,
+          from: pending.from,
+          to: i,
         }
-      : { date: d.date, growth: factor, invested };
+      : { date: d.date, growth: factor, invested, from: i, to: i };
     if (weekdayOf(dayNumber(d.date)) <= 4) {
       market.push({ ...pending, date: d.date });
       pending = null;
@@ -283,6 +329,7 @@ export function statistics(input: {
     if (lastDay) {
       lastDay.growth = lastDay.growth.times(pending.growth);
       lastDay.invested ||= pending.invested;
+      lastDay.to = pending.to;
     } else {
       market.push(pending);
     }
@@ -318,6 +365,16 @@ export function statistics(input: {
     .map(([period, m]) => ({ period, value: m.growth.minus(ONE) }));
   const bestMonth = extreme(monthList, (a, b) => a.greaterThan(b));
   const worstMonth = extreme(monthList, (a, b) => a.lessThan(b));
+
+  const risk = riskFigures({
+    counted,
+    dates: days.map((d) => d.date),
+    is,
+    ie,
+    riskFree: input.riskFree ?? [],
+    benchmark: input.benchmark ?? null,
+  });
+  const rolling = rollingReturns(days, returns, is, ie, input.benchmark ?? null);
 
   const distribution = Array.from({ length: BINS }, () => 0);
   for (const r of dayReturns) {
@@ -419,6 +476,8 @@ export function statistics(input: {
       total: monthList.length,
     },
     distribution,
+    risk,
+    rolling,
     gain: {
       prices: S(latent.plus(realised).plus(fees)),
       fees: S(fees.negated()),
@@ -434,6 +493,129 @@ export function statistics(input: {
     deposits: flows(days, is, ie, dayNumber(e) - dayNumber(s)),
     counts: { ...counts, held: values.length, firstMovement: first.date },
   };
+}
+
+const mean = (list: readonly Decimal[]) => list.reduce((a, x) => a.plus(x), ZERO).div(list.length);
+
+/** Sample covariance (divided by n − 1) of two lists of the same length. */
+function covariance(a: readonly Decimal[], b: readonly Decimal[]): Decimal {
+  const ma = mean(a);
+  const mb = mean(b);
+  let sum = ZERO;
+  for (const [i, x] of a.entries()) sum = sum.plus(x.minus(ma).times((b[i] as Decimal).minus(mb)));
+  return sum.div(a.length - 1);
+}
+
+/** 1 + the benchmark's line on the day of index `i` of the series; -1 is the day before it. */
+function benchmarkGrowth(line: BenchmarkLine | null, i: number): Decimal | null {
+  const v = line === null ? null : i < 0 ? line.before : (line.values[i] ?? null);
+  return v === null ? null : ONE.plus(dec(v));
+}
+
+/** domain.md "Risk and return", on the market days counted of the horizon (is, ie]. */
+function riskFigures(input: {
+  readonly counted: readonly { growth: Decimal; from: number; to: number }[];
+  readonly dates: readonly string[];
+  readonly is: number;
+  readonly ie: number;
+  readonly riskFree: readonly PublishedRate[];
+  readonly benchmark: BenchmarkLine | null;
+}): RiskFigures {
+  const { counted, dates, is, ie, riskFree } = input;
+  const enough = counted.length >= MIN_VOLATILITY_DAYS;
+  const returns = counted.map((m) => m.growth.minus(ONE));
+
+  // ε of each calendar day of the horizon: the last published on or before it, else the first.
+  let riskFreeMean: DecimalString | null = null;
+  let sharpe: DecimalString | null = null;
+  let sortino: DecimalString | null = null;
+  if (riskFree.length > 0) {
+    const rateOf = new Map<number, Decimal>();
+    let k = -1;
+    let sum = ZERO;
+    for (let i = is + 1; i <= ie; i++) {
+      const date = dates[i] as string;
+      while (k + 1 < riskFree.length && (riskFree[k + 1] as PublishedRate).date <= date) k++;
+      const rate = dec((riskFree[Math.max(k, 0)] as PublishedRate).rate);
+      rateOf.set(i, rate);
+      sum = sum.plus(rate);
+    }
+    if (ie > is) riskFreeMean = S(sum.div(ie - is));
+    if (enough) {
+      const excess = counted.map((m, j) => {
+        let f = ZERO;
+        for (let i = m.from; i <= m.to; i++) f = f.plus(rateOf.get(i) ?? ZERO);
+        return (returns[j] as Decimal).minus(f.div(DAY_COUNT));
+      });
+      const average = mean(excess);
+      const deviation = covariance(excess, excess).sqrt();
+      if (!deviation.isZero()) sharpe = S(average.div(deviation).times(TRADING_DAYS.sqrt()));
+      const downside = excess
+        .reduce((a, x) => (x.isNegative() ? a.plus(x.pow(2)) : a), ZERO)
+        .div(excess.length)
+        .sqrt();
+      if (!downside.isZero()) sortino = S(average.times(TRADING_DAYS.sqrt()).div(downside));
+    }
+  }
+
+  // Against the benchmark: the market days counted on which its line has both ends.
+  const own: Decimal[] = [];
+  const bench: Decimal[] = [];
+  for (const [j, m] of counted.entries()) {
+    const start = benchmarkGrowth(input.benchmark, m.from - 1);
+    const end = benchmarkGrowth(input.benchmark, m.to);
+    if (start === null || end === null || start.isZero()) continue;
+    own.push(returns[j] as Decimal);
+    bench.push(end.div(start).minus(ONE));
+  }
+  let beta: DecimalString | null = null;
+  let correlation: DecimalString | null = null;
+  if (own.length >= MIN_VOLATILITY_DAYS) {
+    const variance = covariance(bench, bench);
+    const ownVariance = covariance(own, own);
+    if (!variance.isZero() && !ownVariance.isZero()) {
+      const cov = covariance(own, bench);
+      beta = S(cov.div(variance));
+      correlation = S(cov.div(ownVariance.sqrt().times(variance.sqrt())));
+    }
+  }
+  return { riskFreeMean, sharpe, sortino, benchmarkDays: own.length, beta, correlation };
+}
+
+/** domain.md "Rolling return": the twelve months ending on each day of the horizon (is, ie]. */
+function rollingReturns(
+  days: readonly SeriesDay[],
+  returns: readonly Decimal[],
+  is: number,
+  ie: number,
+  benchmark: BenchmarkLine | null,
+): RollingPoint[] {
+  const first = days[0];
+  if (!first) return [];
+  const offset = dayNumber(first.date);
+  // Wealth index of the whole series; the day before the first is 1.
+  const wealth: Decimal[] = [];
+  let w = ONE;
+  for (const r of returns) {
+    if (!r.isZero()) w = w.times(ONE.plus(r));
+    wealth.push(w);
+  }
+  const out: RollingPoint[] = [];
+  for (let i = Math.max(is + 1, 0); i <= ie; i++) {
+    const date = (days[i] as SeriesDay).date;
+    const j = dayNumber(monthsBefore(date, 12)) - offset;
+    if (j < -1) continue;
+    const base = j < 0 ? ONE : (wealth[j] as Decimal);
+    if (base.isZero()) continue;
+    const from = benchmarkGrowth(benchmark, j);
+    const to = benchmarkGrowth(benchmark, i);
+    out.push({
+      date,
+      return: S((wealth[i] as Decimal).div(base).minus(ONE)),
+      benchmark: from === null || to === null || from.isZero() ? null : S(to.div(from).minus(ONE)),
+    });
+  }
+  return out;
 }
 
 /** Day by day sum of series that all end on the same day. */

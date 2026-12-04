@@ -1053,13 +1053,107 @@
               ]
             },
             "description": "Income received, newest year first"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "month": {
+                  "type": "string",
+                  "description": "YYYY-MM"
+                },
+                "dividends": {
+                  "description": "Received, net; 0 after today's month",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "coupons": {
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "expected": {
+                  "description": "Net receipts of the calendar; 0 before today's month",
+                  "$ref": "#/components/schemas/DecimalInput"
+                }
+              },
+              "required": [
+                "month",
+                "dividends",
+                "coupons",
+                "expected"
+              ]
+            },
+            "description": "24 months, from 11 before today's to 12 after it; empty without movements"
+          },
+          "received": {
+            "description": "Dividends and coupons of the twelve months up to today's, net",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "expected": {
+            "description": "Net receipts expected in the next 12 months: an estimate",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "yieldOnCost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Expected over the invested capital; 0.03 is 3%; null when nothing is invested"
+          },
+          "yieldOnValue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Expected over the value"
+          },
+          "maturities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "year": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "amount": {
+                  "description": "Redemptions of the year, EUR at today's rate",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "year",
+                "amount",
+                "count"
+              ]
+            },
+            "description": "Every year from the first maturity to the last"
           }
         },
         "required": [
           "today",
           "receipts",
           "redemptions",
-          "years"
+          "years",
+          "months",
+          "received",
+          "expected",
+          "yieldOnCost",
+          "yieldOnValue",
+          "maturities"
         ]
       },
       "MoneyInputInput": {
@@ -1558,6 +1652,46 @@
               ]
             },
             "description": "One per calendar day; empty before the first movement"
+          }
+        },
+        "required": [
+          "points"
+        ]
+      },
+      "NetWorthSeriesInput": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDateInput"
+                },
+                "investments": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$",
+                  "description": "Value of every portfolio at the close of the day",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "cash": {
+                  "description": "EUR",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "total": {
+                  "description": "EUR",
+                  "$ref": "#/components/schemas/DecimalInput"
+                }
+              },
+              "required": [
+                "date",
+                "investments",
+                "cash",
+                "total"
+              ]
+            },
+            "description": "One per calendar day; empty before the first movement of either kind"
           }
         },
         "required": [
@@ -4536,6 +4670,173 @@
           "ids"
         ]
       },
+      "PriceChartInput": {
+        "type": "object",
+        "properties": {
+          "unit": {
+            "type": "string",
+            "enum": [
+              "eur",
+              "percent"
+            ],
+            "description": "eur: per unit as units are today; percent: of nominal, for a bond"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDateInput"
+                },
+                "price": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DecimalInput"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Null before any price is known"
+                },
+                "average": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DecimalInput"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Average cost; null while nothing is held"
+                },
+                "stale": {
+                  "type": "boolean",
+                  "description": "The price is more than five weekdays older than the day"
+                }
+              },
+              "required": [
+                "date",
+                "price",
+                "average",
+                "stale"
+              ]
+            },
+            "description": "One per calendar day"
+          },
+          "trades": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDateInput"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "buy",
+                    "sell",
+                    "redemption"
+                  ]
+                },
+                "quantity": {
+                  "description": "In units of today",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "price": {
+                  "description": "Its own price and rate, per unit of today; fees left out",
+                  "$ref": "#/components/schemas/DecimalInput"
+                }
+              },
+              "required": [
+                "date",
+                "type",
+                "quantity",
+                "price"
+              ]
+            }
+          }
+        },
+        "required": [
+          "unit",
+          "points",
+          "trades"
+        ]
+      },
+      "PositionsMapInput": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalendarDateInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The start of the horizon; null for max"
+          },
+          "end": {
+            "$ref": "#/components/schemas/CalendarDateInput"
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "assetId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "ticker": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "value": {
+                  "description": "EUR",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "weight": {
+                  "description": "Share of the value of all the cells; 0.25 is 25%",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "return": {
+                  "description": "TWR of the security over the horizon; 0.05 is 5%",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "contribution": {
+                  "description": "Its change over the horizon, EUR",
+                  "$ref": "#/components/schemas/DecimalInput"
+                }
+              },
+              "required": [
+                "assetId",
+                "name",
+                "ticker",
+                "value",
+                "weight",
+                "return",
+                "contribution"
+              ]
+            },
+            "description": "Securities held now, largest value first"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "cells"
+        ]
+      },
       "StatisticsInput": {
         "type": "object",
         "properties": {
@@ -4813,6 +5114,239 @@
               "maximum": 9007199254740991
             },
             "description": "Market days: below −3%, twelve bins of 0.5%, 3% and above"
+          },
+          "risk": {
+            "type": "object",
+            "properties": {
+              "riskFreeMean": {
+                "anyOf": [
+                  {
+                    "description": "Fraction: 0.05 is 5%",
+                    "$ref": "#/components/schemas/DecimalInput"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Mean of the €STR over the horizon, per year; null when no rate is known"
+              },
+              "sharpe": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DecimalInput"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Null below 20 market days or without a rate"
+              },
+              "sortino": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DecimalInput"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "benchmarkDays": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Market days on which the benchmark has a return: beta needs 20"
+              },
+              "beta": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DecimalInput"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Against the benchmark; null without one"
+              },
+              "correlation": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DecimalInput"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "With the benchmark, −1 to 1"
+              }
+            },
+            "required": [
+              "riskFreeMean",
+              "sharpe",
+              "sortino",
+              "benchmarkDays",
+              "beta",
+              "correlation"
+            ]
+          },
+          "rolling": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDateInput"
+                },
+                "return": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$",
+                  "description": "Of the twelve months ending on the day",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "benchmark": {
+                  "anyOf": [
+                    {
+                      "description": "Fraction: 0.05 is 5%",
+                      "$ref": "#/components/schemas/DecimalInput"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "date",
+                "return",
+                "benchmark"
+              ]
+            },
+            "description": "One per day of the horizon with a year of history behind it"
+          },
+          "correlation": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "description": "Start of the sample: the horizon's, or the latest first price of the securities",
+                    "$ref": "#/components/schemas/CalendarDateInput"
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Weekdays in the sample"
+                  },
+                  "average": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/DecimalInput"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Mean correlation of the pairs"
+                  },
+                  "covered": {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$",
+                    "description": "Share of the value held that these securities make up",
+                    "$ref": "#/components/schemas/DecimalInput"
+                  },
+                  "leftOut": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Held securities left out: priced by hand, or small"
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "assetId": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "ticker": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "weight": {
+                          "description": "Fraction: 0.05 is 5%",
+                          "$ref": "#/components/schemas/DecimalInput"
+                        },
+                        "volatility": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$",
+                          "description": "Annualised, of its price in EUR",
+                          "$ref": "#/components/schemas/DecimalInput"
+                        },
+                        "riskShare": {
+                          "anyOf": [
+                            {
+                              "description": "Fraction: 0.05 is 5%",
+                              "$ref": "#/components/schemas/DecimalInput"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Share of the risk at today's weights"
+                        }
+                      },
+                      "required": [
+                        "assetId",
+                        "name",
+                        "ticker",
+                        "weight",
+                        "volatility",
+                        "riskShare"
+                      ]
+                    },
+                    "description": "Largest value first, 15 at most"
+                  },
+                  "matrix": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/DecimalInput"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "description": "Correlation of items[i] with items[j]; null on the diagonal and without one"
+                  }
+                },
+                "required": [
+                  "from",
+                  "days",
+                  "average",
+                  "covered",
+                  "leftOut",
+                  "items",
+                  "matrix"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null with fewer than two provider-priced securities or under 20 weekdays"
           },
           "gain": {
             "type": "object",
@@ -5102,6 +5636,9 @@
           "worstMonth",
           "positiveMonths",
           "distribution",
+          "risk",
+          "rolling",
+          "correlation",
           "gain",
           "fees",
           "feeShare",
@@ -6538,13 +7075,109 @@
               "additionalProperties": false
             },
             "description": "Income received, newest year first"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "month": {
+                  "type": "string",
+                  "description": "YYYY-MM"
+                },
+                "dividends": {
+                  "description": "Received, net; 0 after today's month",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "coupons": {
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "expected": {
+                  "description": "Net receipts of the calendar; 0 before today's month",
+                  "$ref": "#/components/schemas/Decimal"
+                }
+              },
+              "required": [
+                "month",
+                "dividends",
+                "coupons",
+                "expected"
+              ],
+              "additionalProperties": false
+            },
+            "description": "24 months, from 11 before today's to 12 after it; empty without movements"
+          },
+          "received": {
+            "description": "Dividends and coupons of the twelve months up to today's, net",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "expected": {
+            "description": "Net receipts expected in the next 12 months: an estimate",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "yieldOnCost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Expected over the invested capital; 0.03 is 3%; null when nothing is invested"
+          },
+          "yieldOnValue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Expected over the value"
+          },
+          "maturities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "year": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "amount": {
+                  "description": "Redemptions of the year, EUR at today's rate",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "year",
+                "amount",
+                "count"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Every year from the first maturity to the last"
           }
         },
         "required": [
           "today",
           "receipts",
           "redemptions",
-          "years"
+          "years",
+          "months",
+          "received",
+          "expected",
+          "yieldOnCost",
+          "yieldOnValue",
+          "maturities"
         ],
         "additionalProperties": false
       },
@@ -7058,6 +7691,48 @@
               "additionalProperties": false
             },
             "description": "One per calendar day; empty before the first movement"
+          }
+        },
+        "required": [
+          "points"
+        ],
+        "additionalProperties": false
+      },
+      "NetWorthSeries": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDate"
+                },
+                "investments": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$",
+                  "description": "Value of every portfolio at the close of the day",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "cash": {
+                  "description": "EUR",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "total": {
+                  "description": "EUR",
+                  "$ref": "#/components/schemas/Decimal"
+                }
+              },
+              "required": [
+                "date",
+                "investments",
+                "cash",
+                "total"
+              ],
+              "additionalProperties": false
+            },
+            "description": "One per calendar day; empty before the first movement of either kind"
           }
         },
         "required": [
@@ -10110,6 +10785,178 @@
         ],
         "additionalProperties": false
       },
+      "PriceChart": {
+        "type": "object",
+        "properties": {
+          "unit": {
+            "type": "string",
+            "enum": [
+              "eur",
+              "percent"
+            ],
+            "description": "eur: per unit as units are today; percent: of nominal, for a bond"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDate"
+                },
+                "price": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Decimal"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Null before any price is known"
+                },
+                "average": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Decimal"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Average cost; null while nothing is held"
+                },
+                "stale": {
+                  "type": "boolean",
+                  "description": "The price is more than five weekdays older than the day"
+                }
+              },
+              "required": [
+                "date",
+                "price",
+                "average",
+                "stale"
+              ],
+              "additionalProperties": false
+            },
+            "description": "One per calendar day"
+          },
+          "trades": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDate"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "buy",
+                    "sell",
+                    "redemption"
+                  ]
+                },
+                "quantity": {
+                  "description": "In units of today",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "price": {
+                  "description": "Its own price and rate, per unit of today; fees left out",
+                  "$ref": "#/components/schemas/Decimal"
+                }
+              },
+              "required": [
+                "date",
+                "type",
+                "quantity",
+                "price"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "unit",
+          "points",
+          "trades"
+        ],
+        "additionalProperties": false
+      },
+      "PositionsMap": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalendarDate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The start of the horizon; null for max"
+          },
+          "end": {
+            "$ref": "#/components/schemas/CalendarDate"
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "assetId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "ticker": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "value": {
+                  "description": "EUR",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "weight": {
+                  "description": "Share of the value of all the cells; 0.25 is 25%",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "return": {
+                  "description": "TWR of the security over the horizon; 0.05 is 5%",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "contribution": {
+                  "description": "Its change over the horizon, EUR",
+                  "$ref": "#/components/schemas/Decimal"
+                }
+              },
+              "required": [
+                "assetId",
+                "name",
+                "ticker",
+                "value",
+                "weight",
+                "return",
+                "contribution"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Securities held now, largest value first"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "cells"
+        ],
+        "additionalProperties": false
+      },
       "Statistics": {
         "type": "object",
         "properties": {
@@ -10396,6 +11243,243 @@
               "maximum": 9007199254740991
             },
             "description": "Market days: below −3%, twelve bins of 0.5%, 3% and above"
+          },
+          "risk": {
+            "type": "object",
+            "properties": {
+              "riskFreeMean": {
+                "anyOf": [
+                  {
+                    "description": "Fraction: 0.05 is 5%",
+                    "$ref": "#/components/schemas/Decimal"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Mean of the €STR over the horizon, per year; null when no rate is known"
+              },
+              "sharpe": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Decimal"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Null below 20 market days or without a rate"
+              },
+              "sortino": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Decimal"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "benchmarkDays": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Market days on which the benchmark has a return: beta needs 20"
+              },
+              "beta": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Decimal"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Against the benchmark; null without one"
+              },
+              "correlation": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Decimal"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "With the benchmark, −1 to 1"
+              }
+            },
+            "required": [
+              "riskFreeMean",
+              "sharpe",
+              "sortino",
+              "benchmarkDays",
+              "beta",
+              "correlation"
+            ],
+            "additionalProperties": false
+          },
+          "rolling": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDate"
+                },
+                "return": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$",
+                  "description": "Of the twelve months ending on the day",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "benchmark": {
+                  "anyOf": [
+                    {
+                      "description": "Fraction: 0.05 is 5%",
+                      "$ref": "#/components/schemas/Decimal"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "date",
+                "return",
+                "benchmark"
+              ],
+              "additionalProperties": false
+            },
+            "description": "One per day of the horizon with a year of history behind it"
+          },
+          "correlation": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "description": "Start of the sample: the horizon's, or the latest first price of the securities",
+                    "$ref": "#/components/schemas/CalendarDate"
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Weekdays in the sample"
+                  },
+                  "average": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Decimal"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Mean correlation of the pairs"
+                  },
+                  "covered": {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$",
+                    "description": "Share of the value held that these securities make up",
+                    "$ref": "#/components/schemas/Decimal"
+                  },
+                  "leftOut": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Held securities left out: priced by hand, or small"
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "assetId": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "ticker": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "weight": {
+                          "description": "Fraction: 0.05 is 5%",
+                          "$ref": "#/components/schemas/Decimal"
+                        },
+                        "volatility": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$",
+                          "description": "Annualised, of its price in EUR",
+                          "$ref": "#/components/schemas/Decimal"
+                        },
+                        "riskShare": {
+                          "anyOf": [
+                            {
+                              "description": "Fraction: 0.05 is 5%",
+                              "$ref": "#/components/schemas/Decimal"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Share of the risk at today's weights"
+                        }
+                      },
+                      "required": [
+                        "assetId",
+                        "name",
+                        "ticker",
+                        "weight",
+                        "volatility",
+                        "riskShare"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "Largest value first, 15 at most"
+                  },
+                  "matrix": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/Decimal"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "description": "Correlation of items[i] with items[j]; null on the diagonal and without one"
+                  }
+                },
+                "required": [
+                  "from",
+                  "days",
+                  "average",
+                  "covered",
+                  "leftOut",
+                  "items",
+                  "matrix"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null with fewer than two provider-priced securities or under 20 weekdays"
           },
           "gain": {
             "type": "object",
@@ -10692,6 +11776,9 @@
           "worstMonth",
           "positiveMonths",
           "distribution",
+          "risk",
+          "rolling",
+          "correlation",
           "gain",
           "fees",
           "feeShare",
@@ -14517,6 +15604,197 @@
         }
       }
     },
+    "/api/positions/map": {
+      "get": {
+        "operationId": "getPositionsMap",
+        "summary": "Weight and return over a horizon of every security held",
+        "tags": [
+          "analysis"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "portfolioId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1d",
+                "1w",
+                "1m",
+                "ytd",
+                "1y",
+                "max"
+              ]
+            },
+            "in": "query",
+            "name": "horizon",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionsMap"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/positions/chart": {
+      "get": {
+        "operationId": "getPositionChart",
+        "summary": "Price, average cost and trades of a security, in one portfolio or in all",
+        "tags": [
+          "analysis"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "assetId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "portfolioId",
+            "required": false,
+            "description": "One portfolio; every portfolio together when missing"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1m",
+                "ytd",
+                "1y",
+                "max",
+                "custom"
+              ]
+            },
+            "in": "query",
+            "name": "horizon",
+            "required": true
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/CalendarDateInput"
+            },
+            "in": "query",
+            "name": "from",
+            "required": false
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/CalendarDateInput"
+            },
+            "in": "query",
+            "name": "to",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "chart": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PriceChart"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null when the security has no movement there, or none by the end of the horizon"
+                    }
+                  },
+                  "required": [
+                    "chart"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/taxes": {
       "get": {
         "operationId": "listTaxes",
@@ -14676,6 +15954,80 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/net-worth/series": {
+      "get": {
+        "operationId": "getNetWorthSeries",
+        "summary": "Net worth day by day: investments and cash",
+        "tags": [
+          "cash"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1m",
+                "ytd",
+                "1y",
+                "max",
+                "custom"
+              ]
+            },
+            "in": "query",
+            "name": "horizon",
+            "required": true
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/CalendarDateInput"
+            },
+            "in": "query",
+            "name": "from",
+            "required": false
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/CalendarDateInput"
+            },
+            "in": "query",
+            "name": "to",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetWorthSeries"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
             "description": "Default Response",
             "content": {
               "application/json": {

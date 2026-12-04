@@ -47,6 +47,7 @@ export const scenarios = {
   latestOnvista: (c: ReturnType<typeof clients>) => c.onvista.latest("FUND/242988611@429795400"),
   fxUsd: (c: ReturnType<typeof clients>) => c.ecb.rates(["USD"], "2016-11-29"),
   fxUsdRecent: (c: ReturnType<typeof clients>) => c.ecb.rates(["USD"], "2026-11-30"),
+  shortTermRate: (c: ReturnType<typeof clients>) => c.ecb.shortTermRate("2016-11-29"),
   countriesSwda: (c: ReturnType<typeof clients>) => c.countries("etf", "IE00B4L5Y983"),
   countryStock: (c: ReturnType<typeof clients>) => c.countries("stock", "NL0011585146"),
   countryBond: (c: ReturnType<typeof clients>) => c.countries("bond", "XS2571924070"),

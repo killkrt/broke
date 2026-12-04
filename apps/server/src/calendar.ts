@@ -2,7 +2,11 @@ import {
   type CalendarKind,
   calendarEvents,
   dec,
+  expectedIncome,
+  incomeByMonth,
   incomeByYear,
+  maturitiesByYear,
+  round,
   toDecimalString,
 } from "@broke/domain";
 import type { Db } from "./db/database.ts";
@@ -80,11 +84,28 @@ export async function calendarOf(
       KIND_ORDER[a.kind] - KIND_ORDER[b.kind] ||
       a.name.localeCompare(b.name, "it"),
   );
+  const movements = toMovements(rows);
+  const months = rows.length === 0 ? [] : incomeByMonth(movements, sorted, today);
+  const total = (pick: (v: (typeof valued)[number]) => string) =>
+    toDecimalString(valued.reduce((a, v) => a.plus(dec(pick(v))), dec("0")));
+  const expected = expectedIncome(
+    sorted,
+    total((v) => v.state.totalCost),
+    total((v) => v.valuation.value),
+  );
   return {
     today,
     receipts: sorted.filter((e) => e.kind !== "redemption"),
     redemptions: sorted.filter((e) => e.kind === "redemption"),
-    years:
-      rows.length === 0 ? [] : incomeByYear(toMovements(rows), Number(today.slice(0, 4))).reverse(),
+    years: rows.length === 0 ? [] : incomeByYear(movements, Number(today.slice(0, 4))).reverse(),
+    months,
+    /** Received in the twelve months up to today's. */
+    received: toDecimalString(
+      months.reduce((a, m) => a.plus(dec(m.dividends)).plus(dec(m.coupons)), dec("0")),
+    ),
+    expected: expected.total,
+    yieldOnCost: expected.onCost && round(expected.onCost, 6),
+    yieldOnValue: expected.onValue && round(expected.onValue, 6),
+    maturities: maturitiesByYear(sorted),
   };
 }
