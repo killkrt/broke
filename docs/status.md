@@ -8,6 +8,7 @@ Updated: 2026-12-04
 - **Milestone:** none open. M16 approved by the user on 2026-12-04, merged into `main`, tagged `m16`, released and pushed to `gitea` and `github`.
 - **Next action:** wait for the user's next request; it becomes M17 (refine its tasks first, workflow "Starting a milestone").
 - **Benchmark e2e owed:** on 2026-12-04 onvista answered 429 (rate limit) to this address all day, so `npm run e2e` now asks onvista first and, on a 429, skips only M4's benchmark step, saying so at the start and at the end. Everything else passed on 2026-12-04; rerun when onvista answers again to cover the benchmark.
+- **Docker on a PC (2026-12-04, outside milestones):** [deploy/compose/compose.yaml](../deploy/compose/compose.yaml) runs the public `killkrt/broke:latest` image on any computer with Docker (port 8080, named volume `broke-data`); guide in [install.md](install.md) section 9. The file downloads from GitHub's raw URL, since the repository is public. Image not yet started through this file.
 - **Repositories (D37):** one history on `gitea` and `github`, every push checked by the pre-push hook (`.githooks/pre-push`). `main` restarted on 2026-12-04 on top of the public GitHub history; the old history is only on gitea, branch `archive/pre-public`.
 
 Task-level state is in [plan.md](plan.md).
