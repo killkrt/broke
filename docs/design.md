@@ -68,6 +68,7 @@ Tokens are defined once in [design/mockups/tokens.css](design/mockups/tokens.css
 | `series-1…6` | blues → teal → grey | same, darker | allocation and other categorical charts |
 
 - The theme follows the system (`prefers-color-scheme`) unless the user picks one in Impostazioni, card "Aspetto": Sistema / Chiaro / Scuro, kept on the device (D35; user's request of 2026-12-03).
+- On desktop and iPad the top bar of every page has a sun/moon button, right before "Movimento": one click switches to the other theme (Chiaro or Scuro, saved as the choice of this device); "Sistema" stays in Impostazioni. Not on iPhone (user's request of 2026-12-04, M16).
 - Gain and loss never rely on colour alone: every signed amount has a `+` or `−` sign and an arrow (↗ / ↘).
 - Text, gain and loss colours pass WCAG AA (4.5:1) on their page and card backgrounds in both themes.
 

@@ -29,4 +29,11 @@ M0–M15 are in [plan-archive.md](plan-archive.md), which is not read at the sta
 
 ---
 
-No milestone is open. The next one starts from the user's next request.
+## M16 — Theme switch in the top bar
+
+User's request of 2026-12-04: on desktop and iPad, switching between light and dark always one click away, top right.
+
+- [x] **M16-T1 Theme switch.** A sun/moon icon button in `TopBar`, before "Movimento", hidden on phone; a click sets the opposite of the theme on screen (light or dark, D35's device choice). The choice becomes one shared store (`useSyncExternalStore`), so the switch and the Impostazioni card stay in step. e2e: `m14-scenario.ts` extended.
+- [ ] **M16-T2 Review** (`docs/reviews/M16.md`).
+
+Exit criteria: on every page of desktop and iPad the switch flips the theme at once and the choice lasts across reloads; Impostazioni shows it; the iPhone layout is unchanged.

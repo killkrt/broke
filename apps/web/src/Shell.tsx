@@ -9,6 +9,7 @@ import { Icon, type IconName } from "./icons.tsx";
 import { useOffline } from "./offline/connection.ts";
 import { planRoute, usePlan } from "./planQueries.ts";
 import { usePortfolios } from "./queries.ts";
+import { useShownTheme, useTheme } from "./theme.ts";
 
 function NavItem(props: {
   to: string;
@@ -212,6 +213,7 @@ export function TopBar(props: {
       {props.after}
       <div className="spacer" />
       {props.children}
+      <ThemeSwitch />
       {!props.hideNew && (
         <EditLink to="/movimenti/nuovo" className="btn btn-primary hide-phone">
           <Icon name="plus" />
@@ -219,5 +221,24 @@ export function TopBar(props: {
         </EditLink>
       )}
     </header>
+  );
+}
+
+/** Light or dark in one click, on desktop and iPad; Impostazioni also offers Sistema (D35). */
+function ThemeSwitch() {
+  const { t } = useTranslation();
+  const [, setTheme] = useTheme();
+  const next = useShownTheme() === "dark" ? "light" : "dark";
+  const label = t(`theme.switchTo.${next}`);
+  return (
+    <button
+      type="button"
+      className="icon-btn hide-phone"
+      aria-label={label}
+      title={label}
+      onClick={() => setTheme(next)}
+    >
+      <Icon name={next === "dark" ? "moon" : "sun"} />
+    </button>
   );
 }
