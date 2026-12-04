@@ -7,7 +7,9 @@ import { ErrorAlert } from "../components/ErrorText.tsx";
 import { InfoTip } from "../components/InfoTip.tsx";
 import { LatentTaxCard } from "../components/LatentTaxCard.tsx";
 import { type ChartKind, PerformanceCard } from "../components/PerformanceCard.tsx";
+import { PositionsMap } from "../components/PositionsMap.tsx";
 import { PlanCard } from "../components/plan/PlanCard.tsx";
+import { Segmented } from "../components/Segmented.tsx";
 import { AllocationCard, CalendarCard } from "../components/SideCards.tsx";
 import { usePreference } from "../components/usePreference.ts";
 import {
@@ -169,6 +171,10 @@ function Named({ of }: { of: Figure }) {
 }
 
 /** Totale and single portfolio (design.md "Portfolio" and "Total"). */
+const POSITION_VIEWS = ["list", "map"] as const;
+type PositionsView = (typeof POSITION_VIEWS)[number];
+const isView = (v: unknown): v is PositionsView => POSITION_VIEWS.includes(v as PositionsView);
+
 export function OverviewPage() {
   const { t } = useTranslation();
   const params = useParams();
@@ -183,6 +189,7 @@ export function OverviewPage() {
     isHorizon,
   );
   const [chart, setChart] = usePreference<ChartKind>("broke.chart", "value", isChart);
+  const [view, setView] = usePreference<PositionsView>("broke.positions.view", "list", isView);
   const perfQuery = usePerformance(portfolioId, horizon);
   const perf = perfQuery.data?.performance ?? null;
   const isTotal = portfolioId === null;
@@ -393,6 +400,15 @@ export function OverviewPage() {
                 <h2>{t("overview.positions")}</h2>
                 <span className="chip">{data.positions.length}</span>
                 <div className="spacer" />
+                {data.positions.length > 0 && (
+                  <Segmented
+                    label={t("overview.viewLabel")}
+                    options={POSITION_VIEWS}
+                    value={view}
+                    text={(v) => t(v === "map" ? "overview.viewMap" : "overview.viewList")}
+                    onChange={setView}
+                  />
+                )}
                 <EditLink className="btn btn-primary hide-phone" to={newLink}>
                   <Icon name="plus" />
                   {t("movement.new")}
@@ -405,6 +421,8 @@ export function OverviewPage() {
                     {t("movements.addFirst")}
                   </EditLink>
                 </div>
+              ) : view === "map" ? (
+                <PositionsMap portfolioId={portfolioId} />
               ) : (
                 <table className="table">
                   <thead>

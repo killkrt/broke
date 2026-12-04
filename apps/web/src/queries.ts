@@ -100,6 +100,18 @@ export const statisticsQuery = (portfolioId: number | null, horizon: StatsHorizo
   });
 };
 
+/** Weight and return of every security held, over one of the chart horizons. */
+export const positionsMapQuery = (portfolioId: number | null, horizon: (typeof HORIZONS)[number]) =>
+  queryOptions({
+    queryKey: ["positions-map", portfolioId ?? "total", horizon] as const,
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/positions/map", {
+          params: { query: { ...(portfolioId === null ? {} : { portfolioId }), horizon } },
+        }),
+      ),
+  });
+
 /** Price, average cost and trades of a security, in a portfolio or in all (the position page). */
 export const positionChartQuery = (
   assetId: number,
@@ -455,6 +467,14 @@ export function useAllocation(portfolioId: number | null) {
 export function useStatistics(portfolioId: number | null, horizon: StatsHorizon) {
   return useQuery({
     ...statisticsQuery(portfolioId, horizon),
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === (portfolioId ?? "total") ? previous : undefined,
+  });
+}
+
+export function usePositionsMap(portfolioId: number | null, horizon: (typeof HORIZONS)[number]) {
+  return useQuery({
+    ...positionsMapQuery(portfolioId, horizon),
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[1] === (portfolioId ?? "total") ? previous : undefined,
   });

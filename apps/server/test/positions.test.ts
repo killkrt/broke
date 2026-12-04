@@ -151,6 +151,46 @@ describe("positions", () => {
     expect(custom.trades).toEqual([]);
   });
 
+  it("the map: weight, return and contribution of what is held, largest first", async () => {
+    const map = async (q: string, as = anna) =>
+      (await as({ method: "GET", url: `/api/positions/map?${q}` })).json();
+    const total = await map("horizon=max");
+    expect(total.end).toBe("2026-02-06");
+    expect(total.cells).toEqual([
+      {
+        assetId: b,
+        name: "B",
+        ticker: null,
+        value: "1020",
+        weight: "0.519084",
+        return: "0.017964",
+        contribution: "18",
+      },
+      {
+        assetId: a,
+        name: "A",
+        ticker: null,
+        value: "945",
+        weight: "0.480916",
+        return: "0.042507",
+        contribution: "84.5",
+      },
+    ]);
+    // One portfolio: its securities alone, weights on its own value.
+    const uno = await map(`portfolioId=${one}&horizon=1m`);
+    expect(uno.start).toBe("2026-01-06");
+    expect(uno.cells).toHaveLength(1);
+    expect(uno.cells[0]).toMatchObject({ assetId: a, weight: "1" });
+    // The week: from the close of 2026-01-30 (A 104, B 49).
+    const week = await map("horizon=1w");
+    expect(week.cells.map((c: { return: string }) => c.return)).toEqual(["0.040816", "0.009615"]);
+    expect((await map("horizon=max", bruno)).cells).toEqual([]);
+    expect(
+      (await bruno({ method: "GET", url: `/api/positions/map?portfolioId=${one}&horizon=max` }))
+        .statusCode,
+    ).toBe(404);
+  });
+
   it("nothing where the security is not held, for another user, or with a bad request", async () => {
     expect(await chart(`assetId=${a}&portfolioId=${two}&horizon=max`)).toBeNull();
     expect(await chart(`assetId=${a}&horizon=max`, bruno)).toBeNull();
