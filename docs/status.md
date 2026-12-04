@@ -5,9 +5,9 @@ Updated: 2026-12-04
 ## Now
 
 - **Release:** `2026.12.04-45ff20d` (M15), also `latest` on Docker Hub; tags `m0`–`m15` point into the old history (gitea only).
-- **Milestone:** M16 — Theme switch in the top bar, branch `m16-theme-toggle`; ready for review ([reviews/M16.md](reviews/M16.md)); placement confirmed by the user on 2026-12-04.
-- **Next action:** the user reviews M16; on approval merge into `main` and close it.
-- **Full e2e:** on 2026-12-04 `npm run e2e` stopped at M4's benchmark because onvista answered 429; the M14/M16 theme scenario passed on its own. Rerun the full scenario before closing M16.
+- **Milestone:** none open. M16 approved by the user on 2026-12-04, merged into `main` and tagged `m16` (not pushed, not released yet).
+- **Next action:** wait for the user's next request; it becomes M17 (refine its tasks first, workflow "Starting a milestone").
+- **Full e2e owed:** on 2026-12-04 `npm run e2e` stopped twice at M4's benchmark because onvista answered 429 (rate limit); the theme scenario (M14/M16) passed on its own. Rerun the full scenario when onvista answers again.
 - **Repositories (D37):** one history on `gitea` and `github`, every push checked by the pre-push hook (`.githooks/pre-push`). `main` restarted on 2026-12-04 on top of the public GitHub history; the old history is only on gitea, branch `archive/pre-public`.
 
 Task-level state is in [plan.md](plan.md).
@@ -46,3 +46,4 @@ None.
 | M13 — English interface | [reviews/M13.md](reviews/M13.md) | approved | 2026-12-03 |
 | M14 — Theme choice | [reviews/M14.md](reviews/M14.md) | approved | 2026-12-03 |
 | M15 — Savings plan (PAC) | [reviews/M15.md](reviews/M15.md) | approved | 2026-12-04 |
+| M16 — Theme switch in the top bar | [reviews/M16.md](reviews/M16.md) | approved | 2026-12-04 |
