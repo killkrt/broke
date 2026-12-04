@@ -154,6 +154,8 @@ async function desktop(browser: Browser) {
   // A wrong entry is edited, then deleted; the balance comes back.
   await correct(page, "2026-02-01", "14000", { difference: "+250,00 €", today: "14.000,00 €" });
   await heading(page, "Deposito");
+  // Two corrections of +250,00 € once the list has the new one: the newest comes first.
+  await page.locator(".list-row", { hasText: "+250,00 €" }).nth(1).waitFor();
   const wrong = page.locator(".list-row", { hasText: "+250,00 €" }).first();
   await wrong.getByRole("link", { name: "Modifica" }).click();
   await heading(page, "Modifica correzione");
