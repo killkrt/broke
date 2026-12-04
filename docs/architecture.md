@@ -39,7 +39,7 @@ npm workspaces, one TypeScript toolchain.
 | Decimals | Stored as `TEXT` in canonical decimal form; sent in JSON as strings (`"1234.56"`); computed with `decimal.js`. A number type never carries money, prices, quantities or FX rates. |
 | Dates | Calendar dates as `YYYY-MM-DD` strings; instants as ISO 8601 UTC. Market dates use the exchange's local date. |
 | Auth | Accounts created by an administrator. Passwords hashed with scrypt (`node:crypto`). Opaque random session tokens stored hashed in the database: an `HttpOnly`, `SameSite=Strict` cookie for the web, a bearer token for a possible native client (`client: ios`, unused). Every query takes the owner from the session. |
-| Prices | One `PriceProvider` interface (search, latest, daily history, intraday); manual price is a provider. An in-process scheduler refreshes latest prices while at least one client has polled in the last few minutes and keeps the daily history complete at all times. |
+| Prices | One `PriceProvider` interface (search, latest, daily history, intraday); manual price is a provider. The ECB client also brings the exchange rates and the €STR (D38). An in-process scheduler refreshes latest prices while at least one client has polled in the last few minutes and keeps the daily history complete at all times. |
 | Web | React, Vite, React Router, TanStack Query, `react-i18next` (`it`, `en`); numbers, dates and currency through `Intl` with `it-IT` or `en-GB`, following the account's language (D34). Design tokens as CSS custom properties. |
 | Lint and format | Biome. |
 | Tests | Vitest everywhere. Engine: golden examples from `domain.md` stored as JSON fixtures, computed independently. Server: API tests against an in-memory SQLite and recorded provider fixtures (no network). Web: component tests; Playwright for the review scenarios from M1. |
@@ -69,7 +69,7 @@ All state is the SQLite file plus nothing else. Backup is a consistent copy of t
 | Develop | `npm run dev`: server on :3000 with reload, web on :5173 proxying `/api` |
 | Check everything | `npm run check` |
 | Regenerate the contract and web client after changing a route | `npm run contract` |
-| Review scenario in the Docker image (real browser, real price sources; `--upgrade-from main` first runs the previous image's own scenario, upgrades the volume and checks the data is unchanged through `e2e/snapshot.ts`) | `npm run e2e` or `./e2e/run.sh --upgrade-from main` |
+| Review scenario in the Docker image (real browser, real price sources; `--upgrade-from main` first runs the previous image's own scenario, upgrades the volume and checks the data is unchanged through `e2e/snapshot.ts`) | `npm run e2e` or `./e2e/run.sh --upgrade-from main`; `E2E_NAME` and `E2E_PORT` give it its own container, volume, images and port, for two runs at once |
 | Re-record price provider fixtures (only when a provider changes) | `node apps/server/scripts/record-price-fixtures.ts` |
 | Run as in production | `docker compose up --build`, then http://localhost:8080 (data in the `broke-data` volume) |
 | Run without Docker, for someone who is not a developer | `run-broke.bat` (Windows, double-click) or `node deploy/local/start.ts`: installs, builds when the code changed, creates the first user, starts the server on :3000 and opens the browser; data in `%LOCALAPPDATA%\broke` or `~/.broke` ([install.md](install.md) §8) |

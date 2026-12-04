@@ -46,4 +46,6 @@ M0–M16 are in [plan-archive.md](plan-archive.md), which is not read at the sta
 - [x] **M17-T6 Correlation between securities.** Engine: sample, volatilities, correlation matrix, average correlation, weights and shares of the risk (Example V). `GET /api/statistics` extended (provider-priced securities, the 15 largest). Statistiche: card "Correlazione tra titoli" with the matrix and "Peso e rischio"; readable on the iPhone.
 - [ ] **M17-T7 Review scenario and note.** `e2e/m17-scenario.ts` covers the seven on the review data; upgrade from the previous image; Italian and English strings; scoped code review; `docs/reviews/M17.md`.
 
+- [x] **M17-T8 Fixes from the milestone code review.** Price and purchases: a position closed before a split recorded only in another portfolio is drawn in today's units like its price; prices keep eight decimals (a crypto-asset under a cent). Review scenarios: selectors that the new cards made ambiguous are exact; the old image's scenario also skips the benchmark when onvista answers 429.
+
 **Exit criteria:** every number of the seven agrees with its example in domain.md; each chart works on desktop, iPad and iPhone, in both themes and both languages, and offline in the installed app; `npm run check` and the review scenario pass; the user approves.
