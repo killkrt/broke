@@ -2,7 +2,7 @@
 
 broke si installa come gli altri container: l'immagine sta in un repository pubblico di Docker Hub, Unraid la scarica con un template. Ha un IP proprio e l'HTTPS lo fa il tuo nginx. Tempo: circa 20 minuti.
 
-Serve: Unraid con Docker attivo, un account Docker Hub, nginx. Chi non vuole un registro può usare lo script del punto 7.
+Serve: Unraid con Docker attivo, un account Docker Hub, nginx. Chi non vuole un registro può usare lo script del punto 7. Per installarlo su un PC: punti 8 (senza Docker) e 9 (con Docker).
 
 ## 1. Rilasciare una versione (dal Mac)
 
@@ -218,3 +218,24 @@ Per chi vuole broke sul proprio computer (per esempio un amico con Windows). Ser
 4. Si apre il browser su `http://localhost:3000`. La finestra nera deve restare aperta mentre usa broke: chiudendola si spegne.
 
 I dati stanno in `%LOCALAPPDATA%\broke`, fuori dalla cartella: per aggiornare basta sostituire la cartella con una nuova e fare di nuovo doppio clic. Su Mac e Linux lo stesso script si lancia con `node deploy/local/start.ts` (dati in `~/.broke`).
+
+## 9. Su un PC, con Docker
+
+Per chi ha Docker (Docker Desktop su Windows o Mac) e vuole broke sul proprio computer. Usa l'immagine pubblica di Docker Hub: non serve il codice.
+
+1. In una cartella `broke`, il file [deploy/compose/compose.yaml](../deploy/compose/compose.yaml). Mandalo come allegato: copiato in un messaggio può perdere i rientri.
+2. Da un terminale in quella cartella:
+
+   ```bash
+   docker compose up -d
+   docker compose exec broke node apps/server/src/cli.ts create-user --admin NOME "Nome"
+   ```
+
+   Il secondo comando crea il primo amministratore (password due volte, almeno 10 caratteri).
+3. Apri `http://localhost:8080`.
+
+**Aggiornare**, dalla stessa cartella: `docker compose pull && docker compose up -d`.
+
+I dati stanno nel volume Docker `broke-data`: non usare `docker compose down -v`, che lo cancella. Password dimenticata: `docker compose exec broke node apps/server/src/cli.ts set-password NOME`. Log: `docker compose logs --tail 50`.
+
+Solo `http` su `localhost`: va bene sul computer, ma su iPhone e iPad l'app non funziona senza connessione (serve l'HTTPS, punto 2A).
