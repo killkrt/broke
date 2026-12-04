@@ -191,10 +191,14 @@ export {
   withFallback,
 } from "./series.ts";
 export {
+  type BenchmarkLine,
   benchmarkYears,
   combineSeries,
   type GainBreakdown,
+  type PublishedRate,
   periodReturns,
+  type RiskFigures,
+  type RollingPoint,
   type SecurityStatistics,
   type Statistics,
   type StatisticsPosition,

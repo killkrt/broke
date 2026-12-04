@@ -110,11 +110,13 @@ export function StatisticsPage() {
             <KeyFigures st={st} />
             <YearsCard st={st} />
             <DrawdownCard st={st} />
+            <RollingCard st={st} />
             <DepositsCard st={st} />
             <DistributionCard st={st} />
           </div>
           <div className="col">
             <GainCard st={st} />
+            <RiskCard st={st} />
             <SecuritiesCard st={st} portfolioId={portfolioId} />
             <CostsCard st={st} />
           </div>
@@ -312,6 +314,135 @@ function DrawdownCard({ st }: { st: Statistics }) {
             })
           : t("statistics.noDrawdown")}
       </p>
+    </section>
+  );
+}
+
+function RollingCard({ st }: { st: Statistics }) {
+  const { t } = useTranslation();
+  const points = st.rolling;
+  const bench = st.benchmarkName !== null && points.some((p) => p.benchmark !== null);
+  return (
+    <section className="card" aria-label={t("statistics.rolling")}>
+      <div className="card-head">
+        <h2>{t("statistics.rolling")}</h2>
+        <InfoTip label={t("statistics.rolling")} text={t("statistics.rollingInfo")} />
+      </div>
+      {points.length > 1 ? (
+        <>
+          <LineChart
+            label={t("statistics.rollingLabel")}
+            base={0}
+            plain
+            compare={
+              bench
+                ? points.map((p) => (p.benchmark === null ? null : Number(p.benchmark) * 100))
+                : null
+            }
+            formatTick={formatAxisPercent}
+            points={points.map((p) => ({
+              y: Number(p.return) * 100,
+              axis: axisDate(p.date, points.length),
+              tip: {
+                title: formatSignedPercent(p.return),
+                lines: [
+                  ...(bench && p.benchmark !== null
+                    ? [
+                        t("statistics.rollingTipBench", {
+                          name: st.benchmarkName,
+                          pct: formatSignedPercent(p.benchmark),
+                        }),
+                      ]
+                    : []),
+                  formatDate(p.date),
+                ],
+              },
+            }))}
+          />
+          {bench && (
+            <div className="legends">
+              <span className="legend">
+                <i style={{ background: "var(--chart-line)" }} />
+                {t("statistics.portfolio")}
+              </span>
+              <span className="legend">
+                <i style={{ background: "var(--bench)" }} />
+                {st.benchmarkName}
+              </span>
+            </div>
+          )}
+        </>
+      ) : (
+        <p className="empty muted">{t("statistics.rollingShort")}</p>
+      )}
+    </section>
+  );
+}
+
+function RiskCard({ st }: { st: Statistics }) {
+  const { t } = useTranslation();
+  const r = st.risk;
+  const short = st.marketDays < 20;
+  const ratio = (v: string | null) => (v === null ? "—" : formatNumber(v, 2, 2));
+  const line = (label: string, value: string, info: string, sub?: string | null) => (
+    <div className="summary-row">
+      <span className="muted">
+        {label}
+        <InfoTip label={label} text={info} />
+      </span>
+      <span className="num stat-risk-value">
+        {value}
+        {sub && <span className="faint stat-risk-sub">{sub}</span>}
+      </span>
+    </div>
+  );
+  // Why a ratio has no value: too few days, or the rate has not arrived yet.
+  const why = short
+    ? t("statistics.tooShort")
+    : r.riskFreeMean === null
+      ? t("statistics.noRate")
+      : null;
+  return (
+    <section className="card" aria-label={t("statistics.risk")}>
+      <div className="card-head">
+        <h2>{t("statistics.risk")}</h2>
+      </div>
+      <div className="list stat-lines">
+        {line(
+          t("statistics.sharpe"),
+          ratio(r.sharpe),
+          t("statistics.sharpeInfo"),
+          r.sharpe === null ? why : null,
+        )}
+        {line(
+          t("statistics.sortino"),
+          ratio(r.sortino),
+          t("statistics.sortinoInfo"),
+          r.sortino === null ? why : null,
+        )}
+        {line(
+          t("statistics.riskFree"),
+          r.riskFreeMean === null ? "—" : formatPercent(r.riskFreeMean),
+          t("statistics.riskFreeInfo"),
+          r.riskFreeMean === null ? t("statistics.noRate") : t("statistics.perYear"),
+        )}
+      </div>
+      {st.benchmarkName === null ? (
+        <p className="faint stat-note">{t("statistics.noBenchmark")}</p>
+      ) : (
+        <>
+          <h3 className="stat-sub">{t("statistics.vsBenchmark", { name: st.benchmarkName })}</h3>
+          <div className="list stat-lines">
+            {line(t("statistics.beta"), ratio(r.beta), t("statistics.betaInfo"))}
+            {line(
+              t("statistics.benchCorrelation"),
+              ratio(r.correlation),
+              t("statistics.benchCorrelationInfo"),
+            )}
+          </div>
+          {r.beta === null && <p className="faint stat-note">{t("statistics.benchShort")}</p>}
+        </>
+      )}
     </section>
   );
 }

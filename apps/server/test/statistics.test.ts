@@ -148,6 +148,64 @@ describe("statistics", () => {
     ]);
   });
 
+  it("risk figures need the rates and the benchmark; the rolling return a year of history", async () => {
+    const bare = await get("horizon=max");
+    expect(bare.risk).toEqual({
+      riskFreeMean: null,
+      sharpe: null,
+      sortino: null,
+      benchmarkDays: 0,
+      beta: null,
+      correlation: null,
+    });
+    // The first day with twelve months behind it: a year after the day before the first movement.
+    expect(bare.rolling[0].date).toBe("2026-01-05");
+    expect(bare.rolling.at(-1).date).toBe("2026-11-29");
+    expect(bare.rolling.every((p: { benchmark: string | null }) => p.benchmark === null)).toBe(
+      true,
+    );
+    // Portfolio "Uno" holds 10 Alfa alone: 110 at the end of 2025, 121 now, and 100 a year before
+    // both the first rolling day and (closes carried forward) today.
+    const uno = await get(`portfolioId=${one}&horizon=max`);
+    expect(uno.rolling[0]).toEqual({ date: "2026-01-05", return: "0.1", benchmark: null });
+    expect(uno.rolling.at(-1)).toMatchObject({ return: "0.21" });
+
+    await ctx.db
+      .insertInto("risk_free_rates")
+      .values([
+        { date: "2025-01-02", rate: "3" },
+        { date: "2026-01-02", rate: "2" },
+      ])
+      .execute();
+    await ctx.db
+      .insertInto("daily_prices")
+      .values([
+        { asset_id: b, date: "2025-01-03", close: "45" },
+        { asset_id: b, date: "2026-06-30", close: "44" },
+      ])
+      .execute();
+    const put = await anna({
+      method: "PUT",
+      url: `/api/benchmark?portfolioId=${one}`,
+      payload: { assetId: b },
+    });
+    expect(put.statusCode).toBe(200);
+    const st = await get(`portfolioId=${one}&horizon=max`);
+    // 361 days at 3%, then 332 at 2%.
+    expect(st.risk.riskFreeMean).toBe("0.025209");
+    expect(Number(st.risk.sharpe)).toBeGreaterThan(0);
+    expect(Number(st.risk.sortino)).toBeGreaterThan(0);
+    expect(st.risk.benchmarkDays).toBe(st.marketDays);
+    expect(Number(st.risk.correlation)).toBeGreaterThanOrEqual(-1);
+    expect(Number(st.risk.correlation)).toBeLessThanOrEqual(1);
+    expect(st.risk.beta).not.toBeNull();
+    // The benchmark's twelve months beside the portfolio's: 50 a year before, 40 now.
+    expect(st.rolling.at(-1)).toMatchObject({ return: "0.21", benchmark: "-0.2" });
+    // A month has fewer than 20 market days: the mean rate alone.
+    const month = await get(`portfolioId=${one}&horizon=custom&from=2026-11-10&to=2026-11-29`);
+    expect(month.risk).toMatchObject({ riskFreeMean: "0.02", sharpe: null, beta: null });
+  });
+
   it("a range past today or before the first movement is the same horizon", async () => {
     const a = await get("horizon=custom&from=2020-01-01&to=2030-01-01");
     const b = await get("horizon=max");

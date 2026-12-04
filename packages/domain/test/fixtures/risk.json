@@ -1,0 +1,279 @@
+{
+  "note": "Computed independently from docs/domain.md with Python decimal (precision 70); numbers rounded to 10 decimals half away from zero.",
+  "horizons": {
+    "max": {
+      "marketDays": 35,
+      "riskFreeMean": "1.9531914894",
+      "sharpe": "1.7011404135",
+      "sortino": "2.4244954706",
+      "benchmarkDays": 34,
+      "beta": "1.2904883403",
+      "correlation": "0.7000708531",
+      "rolling": [],
+      "securities": {
+        "from": "2026-01-02",
+        "days": 25,
+        "items": [
+          {
+            "security": "B",
+            "weight": "0.5190839695",
+            "volatility": "0.319355818",
+            "riskShare": "0.6830800445"
+          },
+          {
+            "security": "A",
+            "weight": "0.4809160305",
+            "volatility": "0.2355120775",
+            "riskShare": "0.3169199555"
+          }
+        ],
+        "pairs": [
+          {
+            "a": "B",
+            "b": "A",
+            "correlation": "-0.0077886449"
+          }
+        ],
+        "averageCorrelation": "-0.0077886449"
+      }
+    },
+    "custom": {
+      "marketDays": 20,
+      "riskFreeMean": "1.9214285714",
+      "sharpe": "7.9317927175",
+      "sortino": "21.3773970291",
+      "benchmarkDays": 20,
+      "beta": "0.8286576645",
+      "correlation": "0.5332926032",
+      "rolling": [],
+      "securities": {
+        "from": "2026-01-09",
+        "days": 20,
+        "items": [
+          {
+            "security": "B",
+            "weight": "0.5190839695",
+            "volatility": "0.2768530408",
+            "riskShare": "0.7228835523"
+          },
+          {
+            "security": "A",
+            "weight": "0.4809160305",
+            "volatility": "0.1940130902",
+            "riskShare": "0.2771164477"
+          }
+        ],
+        "pairs": [
+          {
+            "a": "B",
+            "b": "A",
+            "correlation": "-0.0953627482"
+          }
+        ],
+        "averageCorrelation": "-0.0953627482"
+      }
+    }
+  },
+  "rolling": [
+    {
+      "date": "2026-01-30",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-01-31",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-01",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-02",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-03",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-04",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-05",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-06",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-07",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-08",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-09",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-10",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-11",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-12",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-13",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-14",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-15",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-16",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-17",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-18",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-19",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-20",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-21",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-22",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-23",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-24",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-25",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-26",
+      "return": "0.1",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-27",
+      "return": "0.21",
+      "benchmark": null
+    },
+    {
+      "date": "2026-02-28",
+      "return": "0.1523809524",
+      "benchmark": null
+    },
+    {
+      "date": "2026-03-01",
+      "return": "0.1523809524",
+      "benchmark": null
+    },
+    {
+      "date": "2026-03-02",
+      "return": "0.1523809524",
+      "benchmark": null
+    },
+    {
+      "date": "2026-03-03",
+      "return": "0.1523809524",
+      "benchmark": null
+    },
+    {
+      "date": "2026-03-04",
+      "return": "0.1523809524",
+      "benchmark": null
+    },
+    {
+      "date": "2026-03-05",
+      "return": "0.1523809524",
+      "benchmark": null
+    },
+    {
+      "date": "2026-03-06",
+      "return": "0.1523809524",
+      "benchmark": null
+    },
+    {
+      "date": "2026-03-07",
+      "return": "0.1523809524",
+      "benchmark": null
+    },
+    {
+      "date": "2026-03-08",
+      "return": "0.1523809524",
+      "benchmark": null
+    },
+    {
+      "date": "2026-03-09",
+      "return": "0.1523809524",
+      "benchmark": null
+    },
+    {
+      "date": "2026-03-10",
+      "return": "0.2",
+      "benchmark": null
+    }
+  ]
+}

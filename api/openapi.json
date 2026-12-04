@@ -5115,6 +5115,114 @@
             },
             "description": "Market days: below −3%, twelve bins of 0.5%, 3% and above"
           },
+          "risk": {
+            "type": "object",
+            "properties": {
+              "riskFreeMean": {
+                "anyOf": [
+                  {
+                    "description": "Fraction: 0.05 is 5%",
+                    "$ref": "#/components/schemas/DecimalInput"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Mean of the €STR over the horizon, per year; null when no rate is known"
+              },
+              "sharpe": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DecimalInput"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Null below 20 market days or without a rate"
+              },
+              "sortino": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DecimalInput"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "benchmarkDays": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Market days on which the benchmark has a return: beta needs 20"
+              },
+              "beta": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DecimalInput"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Against the benchmark; null without one"
+              },
+              "correlation": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DecimalInput"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "With the benchmark, −1 to 1"
+              }
+            },
+            "required": [
+              "riskFreeMean",
+              "sharpe",
+              "sortino",
+              "benchmarkDays",
+              "beta",
+              "correlation"
+            ]
+          },
+          "rolling": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDateInput"
+                },
+                "return": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$",
+                  "description": "Of the twelve months ending on the day",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "benchmark": {
+                  "anyOf": [
+                    {
+                      "description": "Fraction: 0.05 is 5%",
+                      "$ref": "#/components/schemas/DecimalInput"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "date",
+                "return",
+                "benchmark"
+              ]
+            },
+            "description": "One per day of the horizon with a year of history behind it"
+          },
           "gain": {
             "type": "object",
             "properties": {
@@ -5403,6 +5511,8 @@
           "worstMonth",
           "positiveMonths",
           "distribution",
+          "risk",
+          "rolling",
           "gain",
           "fees",
           "feeShare",
@@ -11008,6 +11118,116 @@
             },
             "description": "Market days: below −3%, twelve bins of 0.5%, 3% and above"
           },
+          "risk": {
+            "type": "object",
+            "properties": {
+              "riskFreeMean": {
+                "anyOf": [
+                  {
+                    "description": "Fraction: 0.05 is 5%",
+                    "$ref": "#/components/schemas/Decimal"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Mean of the €STR over the horizon, per year; null when no rate is known"
+              },
+              "sharpe": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Decimal"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Null below 20 market days or without a rate"
+              },
+              "sortino": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Decimal"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "benchmarkDays": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Market days on which the benchmark has a return: beta needs 20"
+              },
+              "beta": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Decimal"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Against the benchmark; null without one"
+              },
+              "correlation": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Decimal"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "With the benchmark, −1 to 1"
+              }
+            },
+            "required": [
+              "riskFreeMean",
+              "sharpe",
+              "sortino",
+              "benchmarkDays",
+              "beta",
+              "correlation"
+            ],
+            "additionalProperties": false
+          },
+          "rolling": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/CalendarDate"
+                },
+                "return": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$",
+                  "description": "Of the twelve months ending on the day",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "benchmark": {
+                  "anyOf": [
+                    {
+                      "description": "Fraction: 0.05 is 5%",
+                      "$ref": "#/components/schemas/Decimal"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "date",
+                "return",
+                "benchmark"
+              ],
+              "additionalProperties": false
+            },
+            "description": "One per day of the horizon with a year of history behind it"
+          },
           "gain": {
             "type": "object",
             "properties": {
@@ -11303,6 +11523,8 @@
           "worstMonth",
           "positiveMonths",
           "distribution",
+          "risk",
+          "rolling",
           "gain",
           "fees",
           "feeShare",
