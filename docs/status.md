@@ -6,7 +6,7 @@ Updated: 2026-12-04
 
 - **Release:** `2026.12.04-45ff20d` (M15), also `latest` on Docker Hub; tags `m0`–`m15` point into the old history (gitea only).
 - **Milestone:** M17 — More charts and statistics, branch `m17-charts`, developed in the worktree `.claude/worktrees/m17-charts` because M16 (theme switch, branch `m16-theme-toggle`) was open in the main folder at the same time, waiting for the user's review. M15 approved by the user on 2026-12-04.
-- **Next action:** M17-T4 (receipts by month and maturities per year). When M16 is merged into `main`, merge `main` into `m17-charts` (plan.md and status.md will conflict: keep both milestones).
+- **Next action:** M17-T5 (risk and rolling return). When M16 is merged into `main`, merge `main` into `m17-charts` (plan.md and status.md will conflict: keep both milestones).
 - **Repositories (D37):** one history on `gitea` and `github`, every push checked by the pre-push hook (`.githooks/pre-push`). `main` restarted on 2026-12-04 on top of the public GitHub history; the old history is only on gitea, branch `archive/pre-public`.
 
 Task-level state is in [plan.md](plan.md).
