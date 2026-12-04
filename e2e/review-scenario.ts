@@ -402,7 +402,7 @@ async function m4(page: Page) {
 
   // Calendar: coupons of the next 12 months, maturities, income per year.
   await page.goto(`${BASE}/calendario`);
-  await page.getByText("Prossimi 12 mesi").waitFor();
+  await page.getByRole("heading", { name: "Prossimi 12 mesi" }).waitFor();
   const calendar = await api("/calendar");
   assert.ok(calendar.receipts.some((e: { kind: string }) => e.kind === "coupon"));
   assert.deepEqual(
