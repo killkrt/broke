@@ -92,6 +92,41 @@ describe("calendar", () => {
     expect(o.incomeReceived).toBe("271.09");
   });
 
+  it("Example N continued: months, expected yield, maturities per year", async () => {
+    // Today's prices of the example: the stock at 6.50, the BTP at 99.20.
+    await ctx.db
+      .insertInto("daily_prices")
+      .values([
+        { asset_id: stock, date: "2026-11-27", close: "6.5" },
+        { asset_id: btp, date: "2026-11-27", close: "99.2" },
+      ])
+      .execute();
+    const c = await get();
+    expect(c.months).toHaveLength(24);
+    expect([c.months[0].month, c.months[23].month]).toEqual(["2025-12", "2027-11"]);
+    const filled = c.months.filter(
+      (m: Record<string, string>) => m.dividends !== "0" || m.coupons !== "0" || m.expected !== "0",
+    );
+    expect(filled).toEqual([
+      { month: "2026-03", dividends: "0", coupons: "131.25", expected: "0" },
+      { month: "2026-05", dividends: "37", coupons: "0", expected: "0" },
+      { month: "2026-09", dividends: "0", coupons: "131.25", expected: "0" },
+      { month: "2027-03", dividends: "0", coupons: "0", expected: "131.25" },
+      { month: "2027-05", dividends: "0", coupons: "0", expected: "46.25" },
+      { month: "2027-09", dividends: "0", coupons: "0", expected: "131.25" },
+    ]);
+    expect(c.received).toBe("299.5");
+    expect(c.expected).toBe("308.75");
+    expect(c.yieldOnCost).toBe("0.027678");
+    expect(c.yieldOnValue).toBe("0.026743");
+    expect(c.maturities).toEqual([{ year: 2030, amount: "10000", count: 1 }]);
+    // One portfolio: its own receipts over its own capital.
+    const uno = await get(`?portfolioId=${one}`);
+    expect(uno.expected).toBe("46.25");
+    expect(uno.yieldOnCost).toBe("0.035577");
+    expect(uno.maturities).toEqual([]);
+  });
+
   it("adds up the same event of two portfolios; one portfolio has its own", async () => {
     await buy(one, btp, "2026-10-01", "5000", "99");
     const total = await get();
@@ -130,7 +165,17 @@ describe("calendar", () => {
 
   it("is scoped to the owner, and empty without movements", async () => {
     const own = (await bruno({ method: "GET", url: "/api/calendar" })).json();
-    expect(own).toMatchObject({ receipts: [], redemptions: [], years: [] });
+    expect(own).toMatchObject({
+      receipts: [],
+      redemptions: [],
+      years: [],
+      months: [],
+      received: "0",
+      expected: "0",
+      yieldOnCost: null,
+      yieldOnValue: null,
+      maturities: [],
+    });
     const other = await bruno({ method: "GET", url: `/api/calendar?portfolioId=${one}` });
     expect(other.statusCode).toBe(404);
   });

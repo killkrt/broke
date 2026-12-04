@@ -2317,3 +2317,11 @@ label.btn:has(input:disabled),
     height: 260px;
   }
 }
+
+.cal-figures {
+  margin-bottom: var(--sp-2);
+}
+
+.cal-estimate {
+  color: var(--estimate);
+}

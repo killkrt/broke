@@ -9,13 +9,18 @@ export {
   type CalendarKind,
   type CalendarPosition,
   calendarEvents,
+  expectedIncome,
   type Holding,
+  incomeByMonth,
   incomeByYear,
   latentTax,
+  type MonthIncome,
+  maturitiesByYear,
   monthsAfter,
   type Share,
   type TaxClass,
   type YearIncome,
+  type YearMaturities,
 } from "./analysis.ts";
 export { couponAmount, couponDates } from "./bond.ts";
 export {

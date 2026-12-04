@@ -279,6 +279,106 @@ export function incomeByYear(movements: readonly AssetMovement[], lastYear: numb
   return out;
 }
 
+export interface MonthIncome {
+  /** YYYY-MM */
+  readonly month: string;
+  /** Received, net, EUR; 0 in the months after today's. */
+  readonly dividends: DecimalString;
+  readonly coupons: DecimalString;
+  /** Coupons and expected dividends of the calendar, net; 0 in the months before today's. */
+  readonly expected: DecimalString;
+}
+
+/** `months` after (or before) the month `YYYY-MM`. */
+function shiftMonth(month: string, months: number): string {
+  const index = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1 + months;
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
+}
+
+/**
+ * Income by month (domain.md "Calendar"): 24 calendar months, from 11 before today's to 12 after
+ * it. Received dividends and coupons (net, at each movement's rate, accrued interest left out) up
+ * to today's month; from today's month on, the net amounts of the calendar's receipts.
+ */
+export function incomeByMonth(
+  movements: readonly AssetMovement[],
+  events: readonly Pick<CalendarEvent, "date" | "kind" | "net">[],
+  today: string,
+): MonthIncome[] {
+  const current = today.slice(0, 7);
+  const sums = new Map<string, { dividend: Decimal; coupon: Decimal; expected: Decimal }>();
+  for (let i = -11; i <= 12; i++) {
+    sums.set(shiftMonth(current, i), { dividend: ZERO, coupon: ZERO, expected: ZERO });
+  }
+  for (const m of movements) {
+    const month = m.date.slice(0, 7);
+    const s = sums.get(month);
+    if (!s || month > current || !isIncome(m)) continue;
+    s[m.type] = s[m.type].plus(dec(m.grossAmount).minus(dec(m.taxWithheld)).div(dec(m.fxRate)));
+  }
+  for (const e of events) {
+    const month = e.date.slice(0, 7);
+    const s = sums.get(month);
+    if (!s || month < current || e.kind === "redemption") continue;
+    s.expected = s.expected.plus(dec(e.net));
+  }
+  return [...sums].map(([month, s]) => ({
+    month,
+    dividends: toDecimalString(s.dividend),
+    coupons: toDecimalString(s.coupon),
+    expected: toDecimalString(s.expected),
+  }));
+}
+
+/**
+ * What the calendar expects in the next 12 months (net coupons and expected dividends), and what
+ * it is of the invested capital and of the value; a yield is null when its divisor is 0.
+ */
+export function expectedIncome(
+  events: readonly Pick<CalendarEvent, "kind" | "net">[],
+  investedCapital: DecimalString,
+  value: DecimalString,
+): {
+  readonly total: DecimalString;
+  readonly onCost: DecimalString | null;
+  readonly onValue: DecimalString | null;
+} {
+  const total = events
+    .filter((e) => e.kind !== "redemption")
+    .reduce((a, e) => a.plus(dec(e.net)), ZERO);
+  const over = (base: DecimalString) =>
+    dec(base).isZero() ? null : toDecimalString(total.div(dec(base)));
+  return { total: toDecimalString(total), onCost: over(investedCapital), onValue: over(value) };
+}
+
+export interface YearMaturities {
+  readonly year: number;
+  /** EUR at today's rate. */
+  readonly amount: DecimalString;
+  readonly count: number;
+}
+
+/** Redemptions per calendar year, from the first to the last; a year in between with none has 0. */
+export function maturitiesByYear(
+  events: readonly Pick<CalendarEvent, "date" | "kind" | "gross">[],
+): YearMaturities[] {
+  const sums = new Map<number, { amount: Decimal; count: number }>();
+  for (const e of events) {
+    if (e.kind !== "redemption") continue;
+    const year = Number(e.date.slice(0, 4));
+    const s = sums.get(year) ?? { amount: ZERO, count: 0 };
+    sums.set(year, { amount: s.amount.plus(dec(e.gross)), count: s.count + 1 });
+  }
+  if (sums.size === 0) return [];
+  const years = [...sums.keys()];
+  const out: YearMaturities[] = [];
+  for (let year = Math.min(...years); year <= Math.max(...years); year++) {
+    const s = sums.get(year);
+    out.push({ year, amount: toDecimalString(s?.amount ?? ZERO), count: s?.count ?? 0 });
+  }
+  return out;
+}
+
 // --- Benchmark ---
 
 export interface BenchmarkInput {
