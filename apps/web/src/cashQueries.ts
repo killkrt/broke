@@ -27,6 +27,18 @@ export const cashSeriesQuery = (accountId: number | null, horizon: StatsHorizon)
   });
 };
 
+/** Net worth day by day; its key is a cash one, so it follows the same rules on the device. */
+export const netWorthSeriesQuery = (horizon: StatsHorizon) => {
+  const query = {
+    horizon: horizon.kind,
+    ...(horizon.kind === "custom" ? { from: horizon.from, to: horizon.to } : {}),
+  };
+  return queryOptions({
+    queryKey: ["cash", "net-worth", "total", horizon] as const,
+    queryFn: () => unwrap(api.GET("/api/net-worth/series", { params: { query } })),
+  });
+};
+
 export const cashMovementsQuery = (accountId: number) =>
   queryOptions({
     queryKey: ["cash", "movements", accountId] as const,
@@ -45,6 +57,10 @@ export function useCashSeries(accountId: number | null, horizon: StatsHorizon, e
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[2] === (accountId ?? "total") ? previous : undefined,
   });
+}
+
+export function useNetWorthSeries(horizon: StatsHorizon) {
+  return useQuery({ ...netWorthSeriesQuery(horizon), placeholderData: (previous) => previous });
 }
 
 export function useCashMovements(accountId: number | null, enabled = true) {

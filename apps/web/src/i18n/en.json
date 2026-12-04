@@ -1080,6 +1080,10 @@
     "deleteAccountLocks": "The locks of these goals are also removed: {{names}}.",
     "netWorth": "Net worth",
     "netWorthInfo": "The value of all portfolios plus the cash in all accounts.",
+    "netWorthChart": "Net worth over time",
+    "netWorthChartLabel": "Net worth over time: investments and cash",
+    "netWorthTipInvestments": "Investments {{amount}}",
+    "netWorthTipCash": "Cash {{amount}}",
     "investments": "Investments",
     "errors": {
       "name": "Enter a name.",

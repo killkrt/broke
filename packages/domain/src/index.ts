@@ -36,7 +36,9 @@ export {
   type GoalSummary,
   type LeftCorrection,
   type LockCheck,
+  type NetWorthPoint,
   netWorth,
+  netWorthSeries,
 } from "./cash.ts";
 export {
   type Area,

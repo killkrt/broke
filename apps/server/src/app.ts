@@ -122,7 +122,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         await scope.register(performanceRoutes({ db, prices: options.prices, series }));
         await scope.register(statisticsRoutes({ db, series }));
         await scope.register(taxRoutes({ db }));
-        await scope.register(cashRoutes({ db, ...(options.now ? { now: options.now } : {}) }));
+        await scope.register(cashRoutes({ db, series, ...clock }));
         await scope.register(manualPriceRoutes({ db }));
         await scope.register(async (admin) => {
           requireAdmin(admin);

@@ -12,6 +12,7 @@ import {
   type HorizonKind,
   horizonStart,
   netWorth,
+  netWorthSeries,
   round,
   sum,
   toDecimalString,
@@ -21,6 +22,7 @@ import { z } from "zod";
 import type { Db } from "../db/database.ts";
 import { owned } from "../db/owned.ts";
 import { overview } from "../overview.ts";
+import { type SeriesCache, seriesCache } from "../performance.ts";
 import { romeDate } from "../prices/time.ts";
 import { ApiError, CalendarDate, Decimal, Id } from "./common.ts";
 
@@ -163,6 +165,21 @@ const CashSeries = z
   })
   .meta({ id: "CashSeries" });
 
+const NetWorthSeries = z
+  .object({
+    points: z
+      .array(
+        z.object({
+          date: CalendarDate,
+          investments: Money.describe("Value of every portfolio at the close of the day"),
+          cash: Money,
+          total: Money,
+        }),
+      )
+      .describe("One per calendar day; empty before the first movement of either kind"),
+  })
+  .meta({ id: "NetWorthSeries" });
+
 const Params = z.object({ id: Id });
 
 type MovementRow = {
@@ -186,7 +203,13 @@ const toDomain = (r: MovementRow): CashMovement => ({
 
 const noteOf = (note: string | null | undefined) => (note ? note : null);
 
-export function cashRoutes(deps: { db: Db; now?: () => Date }): FastifyPluginAsyncZod {
+export function cashRoutes(deps: {
+  db: Db;
+  now?: () => Date;
+  /** The valuation series of the Total, for the net worth; shared with the charts. */
+  series?: SeriesCache;
+}): FastifyPluginAsyncZod {
+  const seriesFor = deps.series ?? seriesCache(deps.db, deps.now);
   const now = deps.now ?? (() => new Date());
   const today = () => romeDate(now());
 
@@ -466,6 +489,45 @@ export function cashRoutes(deps: { db: Db; now?: () => Date }): FastifyPluginAsy
             : [horizonStart(q.horizon as HorizonKind, day, day), day];
         const { movements } = await load(deps.db, ownerId);
         return { points: cashSeries(movements, account, to, from) };
+      },
+    );
+
+    app.get(
+      "/net-worth/series",
+      {
+        schema: {
+          operationId: "getNetWorthSeries",
+          summary: "Net worth day by day: investments and cash",
+          tags: ["cash"],
+          querystring: SeriesQuery.omit({ accountId: true }),
+          response: { 200: NetWorthSeries, 400: ApiError, 401: ApiError },
+        },
+      },
+      async (request, reply) => {
+        const q = request.query;
+        const ownerId = request.auth.id;
+        if (q.horizon === "custom" && (!q.from || !q.to || q.from >= q.to)) {
+          return reply.code(400).send({ error: "invalid_range" });
+        }
+        const day = today();
+        const [from, to] =
+          q.horizon === "custom"
+            ? [q.from ?? null, q.to && q.to < day ? q.to : day]
+            : [horizonStart(q.horizon as HorizonKind, day, day), day];
+        const [{ movements }, series] = await Promise.all([
+          load(deps.db, ownerId),
+          seriesFor(ownerId, null),
+        ]);
+        const points = netWorthSeries(series.days, movements, to, from);
+        // Only drawn: display precision keeps the answer small.
+        return {
+          points: points.map((p) => ({
+            date: p.date,
+            investments: round(p.investments, 2),
+            cash: round(p.cash, 2),
+            total: round(p.total, 2),
+          })),
+        };
       },
     );
 

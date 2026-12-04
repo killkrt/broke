@@ -1080,6 +1080,10 @@
     "deleteAccountLocks": "Si tolgono anche i vincoli di: {{names}}.",
     "netWorth": "Patrimonio",
     "netWorthInfo": "Il valore di tutti i portafogli più la liquidità di tutti i conti.",
+    "netWorthChart": "Patrimonio nel tempo",
+    "netWorthChartLabel": "Patrimonio nel tempo: investimenti e liquidità",
+    "netWorthTipInvestments": "Investimenti {{amount}}",
+    "netWorthTipCash": "Liquidità {{amount}}",
     "investments": "Investimenti",
     "errors": {
       "name": "Scrivi un nome.",
