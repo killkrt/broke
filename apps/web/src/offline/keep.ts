@@ -22,6 +22,7 @@ import {
   performanceQuery,
   portfoliosQuery,
   positionChartQuery,
+  positionsMapQuery,
   statisticsQuery,
   taxesQuery,
 } from "../queries.ts";
@@ -46,6 +47,7 @@ const KEPT = [
   "manual-prices",
   "statistics",
   "position-chart",
+  "positions-map",
   "cash",
   "plans",
   "plan",
@@ -61,6 +63,7 @@ const FIGURES = [
   "taxes",
   "statistics",
   "position-chart",
+  "positions-map",
   "cash",
   "plans",
   "plan",
@@ -141,7 +144,10 @@ async function warm(client: QueryClient): Promise<void> {
     await ask(calendarQuery(id));
     await ask(benchmarkQuery(id));
     if (id !== null) await ask(taxesQuery(id));
-    for (const kind of HORIZONS) await ask(performanceQuery(id, { kind }));
+    for (const kind of HORIZONS) {
+      await ask(performanceQuery(id, { kind }));
+      await ask(positionsMapQuery(id, kind));
+    }
     await ask(statisticsQuery(id, { kind: "max" }));
     for (const p of client.getQueryData(overviewQuery(id).queryKey)?.positions ?? []) {
       await ask(positionChartQuery(p.assetId, id, { kind: "max" }));

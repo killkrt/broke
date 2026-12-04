@@ -4671,6 +4671,78 @@
           "trades"
         ]
       },
+      "PositionsMapInput": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalendarDateInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The start of the horizon; null for max"
+          },
+          "end": {
+            "$ref": "#/components/schemas/CalendarDateInput"
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "assetId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "ticker": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "value": {
+                  "description": "EUR",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "weight": {
+                  "description": "Share of the value of all the cells; 0.25 is 25%",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "return": {
+                  "description": "TWR of the security over the horizon; 0.05 is 5%",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "contribution": {
+                  "description": "Its change over the horizon, EUR",
+                  "$ref": "#/components/schemas/DecimalInput"
+                }
+              },
+              "required": [
+                "assetId",
+                "name",
+                "ticker",
+                "value",
+                "weight",
+                "return",
+                "contribution"
+              ]
+            },
+            "description": "Securities held now, largest value first"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "cells"
+        ]
+      },
       "StatisticsInput": {
         "type": "object",
         "properties": {
@@ -10385,6 +10457,80 @@
         ],
         "additionalProperties": false
       },
+      "PositionsMap": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalendarDate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The start of the horizon; null for max"
+          },
+          "end": {
+            "$ref": "#/components/schemas/CalendarDate"
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "assetId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "ticker": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "value": {
+                  "description": "EUR",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "weight": {
+                  "description": "Share of the value of all the cells; 0.25 is 25%",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "return": {
+                  "description": "TWR of the security over the horizon; 0.05 is 5%",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "contribution": {
+                  "description": "Its change over the horizon, EUR",
+                  "$ref": "#/components/schemas/Decimal"
+                }
+              },
+              "required": [
+                "assetId",
+                "name",
+                "ticker",
+                "value",
+                "weight",
+                "return",
+                "contribution"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Securities held now, largest value first"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "cells"
+        ],
+        "additionalProperties": false
+      },
       "Statistics": {
         "type": "object",
         "properties": {
@@ -14765,6 +14911,75 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/positions/map": {
+      "get": {
+        "operationId": "getPositionsMap",
+        "summary": "Weight and return over a horizon of every security held",
+        "tags": [
+          "analysis"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "portfolioId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1d",
+                "1w",
+                "1m",
+                "ytd",
+                "1y",
+                "max"
+              ]
+            },
+            "in": "query",
+            "name": "horizon",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionsMap"
                 }
               }
             }

@@ -2261,3 +2261,59 @@ label.btn:has(input:disabled),
   background: transparent;
   border: 2px solid var(--text);
 }
+
+.posmap {
+  position: relative;
+  height: 320px;
+  margin-top: var(--sp-4);
+}
+
+.posmap-tile {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  text-decoration: none;
+  font-size: var(--fs-small);
+  line-height: 1.2;
+}
+
+.posmap-tile.is-active,
+.posmap-tile:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+.posmap-name {
+  max-width: 100%;
+  padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.posmap-return {
+  font-size: var(--fs-caption);
+}
+
+.posmap-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--sp-3);
+  min-height: 2.6em;
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-small);
+}
+
+@media (max-width: 699px) {
+  .posmap {
+    height: 260px;
+  }
+}
