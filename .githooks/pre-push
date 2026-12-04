@@ -8,8 +8,9 @@ remote=$1
 url=$2
 zero=$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')
 
-roots=$(git rev-list --max-parents=0 refs/heads/archive/pre-public "refs/remotes/$remote/archive/pre-public" \
-  refs/remotes/gitea/archive/pre-public 2>/dev/null | sort -u || true)
+roots=$(for ref in refs/heads/archive/pre-public refs/remotes/gitea/archive/pre-public; do
+  git rev-parse -q --verify "$ref" >/dev/null && git rev-list --max-parents=0 "$ref"
+done | sort -u)
 
 push=()
 have=()
@@ -41,7 +42,7 @@ done
 
 [[ ${#push[@]} == 0 ]] && exit 0
 echo "== Checking what goes to $remote ($url)"
-"$(git rev-parse --show-toplevel)/deploy/check-data.sh" "${push[@]}" --not "--remotes=$remote" "${have[@]}" || {
+"$(git rev-parse --show-toplevel)/deploy/check-data.sh" "${push[@]}" --not "--remotes=$remote" ${have[@]+"${have[@]}"} || {
   echo "Push stopped. Remove the data (rewrite the commits), then push again." >&2
   exit 1
 }
