@@ -65,7 +65,7 @@ async function run(browser: Browser, viewport: { width: number; height: number }
     .getByRole("region", { name: "Da dove viene il guadagno" })
     .locator(".wf-sum .num");
   assert.equal(await net.textContent(), euro(total.gain.net), `${label}: net gain of the Total`);
-  const years = page.locator(".heat tbody tr");
+  const years = page.getByRole("region", { name: "Rendimenti per mese" }).locator(".heat tbody tr");
   assert.equal(await years.count(), total.years.length, `${label}: one row per year`);
   const rows = page.getByRole("region", { name: "Titoli", exact: true }).locator(".stat-sec");
   assert.ok((await rows.count()) > 0, `${label}: securities listed`);
