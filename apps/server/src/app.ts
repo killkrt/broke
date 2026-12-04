@@ -33,6 +33,7 @@ import { overviewRoutes } from "./routes/overview.ts";
 import { performanceRoutes } from "./routes/performance.ts";
 import { planRoutes } from "./routes/plans.ts";
 import { portfolioRoutes } from "./routes/portfolios.ts";
+import { positionRoutes } from "./routes/positions.ts";
 import { priceRoutes } from "./routes/prices.ts";
 import { statisticsRoutes } from "./routes/statistics.ts";
 import { systemRoutes } from "./routes/system.ts";
@@ -121,6 +122,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         const series = seriesCache(db, options.now);
         await scope.register(performanceRoutes({ db, prices: options.prices, series }));
         await scope.register(statisticsRoutes({ db, series }));
+        await scope.register(positionRoutes({ db, series }));
         await scope.register(taxRoutes({ db }));
         await scope.register(cashRoutes({ db, series, ...clock }));
         await scope.register(manualPriceRoutes({ db }));

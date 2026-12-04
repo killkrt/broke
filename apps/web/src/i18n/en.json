@@ -513,7 +513,18 @@
     "manualPrices": "Manual prices",
     "manualPricesHint": "No price source covers this asset: enter the price when you know it. The most recent one values the position.",
     "addPrice": "Add price",
-    "deletePrice": "Delete the price of {{date}}"
+    "deletePrice": "Delete the price of {{date}}",
+    "chart": "Price and purchases",
+    "chartLabel": "Price of the security over time, with purchases, sales and average cost",
+    "chartUnit": "in euro, per unit of today",
+    "chartUnitPercent": "in % of nominal",
+    "chartPrice": "Price",
+    "chartAverageLegend": "Average cost",
+    "chartAverage": "Average cost {{price}}",
+    "chartBuys": "Purchases",
+    "chartSells": "Sales and redemptions",
+    "chartTrade": "{{type}} {{quantity}} at {{price}}",
+    "chartStale": "price not updated"
   },
   "charts": {
     "title": "Charts",

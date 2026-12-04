@@ -41,6 +41,14 @@ export {
   netWorthSeries,
 } from "./cash.ts";
 export {
+  type MapCell,
+  type PriceChart,
+  type PriceChartPoint,
+  type PriceChartTrade,
+  positionsMap,
+  priceChart,
+} from "./charts.ts";
+export {
   type Area,
   areaOf,
   COUNTRY_CODES,
@@ -165,6 +173,7 @@ export {
 export {
   type DatedPrice,
   type DatedRate,
+  isStale,
   priceOn,
   type SeriesDay,
   type SeriesPosition,
@@ -172,6 +181,7 @@ export {
   tradePrices,
   tradeRates,
   unitPricer,
+  unitPricerIn,
   valuationSeries,
   withFallback,
 } from "./series.ts";
