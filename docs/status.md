@@ -5,8 +5,9 @@ Updated: 2026-12-04
 ## Now
 
 - **Release:** `2026.12.04-45ff20d` (M15), also `latest` on Docker Hub; tags `m0`–`m15` point into the old history (gitea only).
-- **Milestone:** none open. M15 approved by the user on 2026-12-04.
-- **Next action:** wait for the user's next request; it becomes M16 (refine its tasks first, workflow "Starting a milestone").
+- **Milestone:** M16 — Theme switch in the top bar, branch `m16-theme-toggle`; ready for review ([reviews/M16.md](reviews/M16.md)).
+- **Next action:** the user reviews M16; on approval merge into `main` and close it.
+- **Full e2e:** on 2026-12-04 `npm run e2e` stopped at M4's benchmark because onvista answered 429; the M14/M16 theme scenario passed on its own. Rerun the full scenario before closing M16.
 - **Repositories (D37):** one history on `gitea` and `github`, every push checked by the pre-push hook (`.githooks/pre-push`). `main` restarted on 2026-12-04 on top of the public GitHub history; the old history is only on gitea, branch `archive/pre-public`.
 
 Task-level state is in [plan.md](plan.md).
@@ -23,6 +24,7 @@ None.
 
 ## Assumptions to confirm at the next review
 
+- M16: the switch sits in each page's top bar (scrolls with the page, not fixed), before "Movimento", and is not on iPhone.
 - M5-T18: the order number on the PDF is the CSV's "Riferimento ordine" (same format; no CSV yet covers 1 December). If not, the next CSV would propose those orders again.
 
 ## Milestone history

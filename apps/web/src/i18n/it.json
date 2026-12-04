@@ -1323,5 +1323,11 @@
       "boughtOnly": "Comprati {{bought}} (prima del piano)",
       "open": "Apri {{month}}"
     }
+  },
+  "theme": {
+    "switchTo": {
+      "light": "Passa al tema chiaro",
+      "dark": "Passa al tema scuro"
+    }
   }
 }
