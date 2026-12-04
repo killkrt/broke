@@ -20,6 +20,9 @@ const decimals = (v: string, places = 2) =>
     minimumFractionDigits: places,
     maximumFractionDigits: places,
   }).format(Number(v));
+/** A flat line has no height, which Playwright calls hidden: being in the page is enough. */
+const DRAWN = { state: "attached" } as const;
+
 /** Spaces as the page writes them or as Intl does: the same for a comparison. */
 const plain = (s: string | null) => (s ?? "").replace(/\s/g, " ");
 
@@ -112,7 +115,7 @@ async function run(browser: Browser, viewport: { width: number; height: number }
   const chart = (await get(page, `/positions/chart?assetId=${largest.assetId}&horizon=max`)).chart;
   assert.ok(chart && chart.points.length > 1, `${label}: the position has a price chart`);
   const priceCard = page.getByRole("region", { name: /^Prezzo del titolo nel tempo/ });
-  await priceCard.locator(".chart-wrap svg path").first().waitFor();
+  await priceCard.locator(".chart-wrap svg path").first().waitFor(DRAWN);
   assert.equal(
     await priceCard.locator("circle.line-marker").count(),
     chart.trades.length,
@@ -171,7 +174,7 @@ async function run(browser: Browser, viewport: { width: number; height: number }
     .getByRole("region", { name: worthLabel })
     .locator(".chart-wrap svg path")
     .first()
-    .waitFor();
+    .waitFor(DRAWN);
   const worthTip = await lastTip(page, worthLabel);
   assert.ok(
     worthTip.includes(plain(euro(today.total))),
@@ -249,7 +252,7 @@ async function run(browser: Browser, viewport: { width: number; height: number }
   assert.ok(st.risk.sharpe !== null, `${label}: a Sharpe ratio on the review data`);
   const rolling = page.getByRole("region", { name: "Rendimento mobile a 12 mesi" });
   if (st.rolling.length > 1) {
-    await rolling.locator(".chart-wrap svg path").first().waitFor();
+    await rolling.locator(".chart-wrap svg path").first().waitFor(DRAWN);
   } else {
     await rolling.getByText("Serve almeno un anno di storia").waitFor();
   }
