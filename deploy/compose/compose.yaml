@@ -1,0 +1,14 @@
+# broke on any computer with Docker: put this file in a folder, then `docker compose up -d`
+# and open http://localhost:8080. Guide (Italian): docs/install.md, section 9.
+services:
+  broke:
+    image: killkrt/broke:latest
+    container_name: broke
+    ports:
+      - "8080:3000"
+    volumes:
+      - broke-data:/data
+    restart: unless-stopped
+
+volumes:
+  broke-data:
