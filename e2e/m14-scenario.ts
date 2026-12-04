@@ -1,7 +1,8 @@
 // The M14 review scenario: the theme chosen on this device (D35). On a dark system the app opens
 // dark; Impostazioni picks Chiaro, which applies at once, is there before the app's own code runs
 // (no flash of the other theme), and lasts across a reload and a sign-out. On a light system
-// Scuro wins; Sistema follows the system again.
+// Scuro wins; Sistema follows the system again. The switch in the top bar (M16) flips between
+// light and dark from any page, Impostazioni stays in step, and it is not there on iPhone.
 //   BASE_URL=... [SHOTS=dir] node e2e/m14-scenario.ts
 import assert from "node:assert/strict";
 import { chromium, type Page } from "playwright";
@@ -103,6 +104,23 @@ try {
   await expectTheme(page, "light");
   await page.emulateMedia({ colorScheme: "dark" });
   await expectTheme(page, "dark");
+
+  // The switch in the top bar: from the dark system to Chiaro and back, on any page.
+  await page.getByRole("link", { name: "Movimenti" }).first().click();
+  await page.getByRole("button", { name: "Passa al tema chiaro" }).click();
+  await expectTheme(page, "light");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/m16-switch-light.png` });
+  await page.getByRole("button", { name: "Passa al tema scuro" }).click();
+  await expectTheme(page, "dark");
+  // On Impostazioni the card follows the switch at once.
+  await page.getByRole("link", { name: "Impostazioni" }).first().click();
+  await page.getByRole("button", { name: "Passa al tema chiaro" }).click();
+  await expectTheme(page, "light");
+  const light = page.getByRole("group", { name: "Tema" }).getByRole("button", { name: "Chiaro" });
+  assert.equal(await light.getAttribute("aria-pressed"), "true");
+  // iPhone: no switch, the theme is chosen in Impostazioni.
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.getByRole("button", { name: "Passa al tema scuro" }).isVisible(), false);
 
   assert.deepEqual(errors, []);
   await context.close();

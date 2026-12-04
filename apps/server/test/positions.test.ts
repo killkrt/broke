@@ -118,7 +118,7 @@ describe("positions", () => {
 
   const chart = async (q: string, as = anna) =>
     (await as({ method: "GET", url: `/api/positions/chart?${q}` })).json().chart;
-  const r4 = (v: string | null) => (v === null ? null : round(v, 4));
+  const r8 = (v: string | null) => (v === null ? null : round(v, 8));
 
   it("price, average cost and trades of ETF A, as in the golden example", async () => {
     const got = await chart(`assetId=${a}&portfolioId=${one}&horizon=max`);
@@ -127,13 +127,13 @@ describe("positions", () => {
       golden.A.points.map(
         (p: { date: string; price: string; average: string; stale: boolean }) => ({
           ...p,
-          price: r4(p.price),
-          average: r4(p.average),
+          price: r8(p.price),
+          average: r8(p.average),
         }),
       ),
     );
     expect(got.trades).toEqual(
-      golden.A.trades.map((t: { price: string }) => ({ ...t, price: r4(t.price) })),
+      golden.A.trades.map((t: { price: string }) => ({ ...t, price: r8(t.price) })),
     );
     // The Total has it in one portfolio only: the same chart.
     expect(await chart(`assetId=${a}&horizon=max`)).toEqual(got);

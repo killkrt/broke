@@ -1397,5 +1397,11 @@
       "boughtOnly": "Bought {{bought}} (before the plan)",
       "open": "Open {{month}}"
     }
+  },
+  "theme": {
+    "switchTo": {
+      "light": "Switch to light theme",
+      "dark": "Switch to dark theme"
+    }
   }
 }

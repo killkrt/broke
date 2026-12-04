@@ -13,6 +13,8 @@ const USERNAME = process.env.USERNAME_E2E ?? "anna";
 const PASSWORD = process.env.PASSWORD_E2E ?? "password-di-prova";
 const SHOTS = process.env.SHOTS ?? "";
 const checkOnly = process.argv[2] === "check";
+/** Set by e2e/run.sh when onvista, the only source of the indices, refuses this address (429). */
+const SKIP_BENCHMARK = process.env.SKIP_BENCHMARK === "1";
 
 /**
  * Expected invested capital after the scenario: ETF (domain.md example A, then a 2:1 split that
@@ -86,7 +88,7 @@ async function screenshots(browser: Browser) {
       await login(page);
       await page.getByText(EXPECTED_INVESTED).first().waitFor();
       await page.getByRole("button", { name: "Rendimento", exact: true }).click();
-      await page.locator("path.line-compare").waitFor();
+      if (!SKIP_BENCHMARK) await page.locator("path.line-compare").waitFor();
       await page.screenshot({
         path: path.join(SHOTS, `totale-${device}-${scheme}.png`),
         fullPage: true,
@@ -339,6 +341,37 @@ async function m3(page: Page) {
   await page.getByText("· ultimo anno").waitFor();
 }
 
+/** Benchmark: an index, then a security found by search, then none. Leaves the Total open. */
+async function benchmark(page: Page) {
+  const card = page.getByRole("region", { name: "Grafici" });
+  await card.getByRole("button", { name: "1A", exact: true }).click();
+  await card.locator(".bench-btn").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: /^EURO STOXX 50/ }).click();
+  await card.locator("path.line-compare").waitFor({ timeout: 30_000 });
+  await card
+    .getByText(/EURO STOXX 50/)
+    .first()
+    .waitFor();
+  const tip = nbsp(
+    (await card.getByRole("slider", { name: /TWR/ }).getAttribute("aria-valuetext")) ?? "",
+  );
+  assert.match(tip, /EURO STOXX 50[^,]* [+−]?\d+,\d{2}%/, "the tooltip compares");
+  await page.getByRole("link", { name: "Reddito", exact: true }).first().click();
+  // Another portfolio has its own: none yet on the first run.
+  await card.locator(".bench-btn").click();
+  await dialog.getByLabel(/Cerca un indice/).fill("SWDA");
+  await dialog
+    .getByRole("button", { name: /MSCI World/ })
+    .first()
+    .click({ timeout: 30_000 });
+  await card.locator(".bench-btn").filter({ hasText: "MSCI World" }).waitFor({ timeout: 30_000 });
+  await card.locator("path.line-compare").waitFor();
+  await page.goto(BASE);
+  await card.locator(".bench-btn").filter({ hasText: "EURO STOXX 50" }).waitFor();
+  await card.locator("path.line-compare").waitFor();
+}
+
 /** M4: allocation, benchmark, calendar and latent tax. */
 async function m4(page: Page) {
   const main = async () => nbsp((await page.locator("main").textContent()) ?? "");
@@ -369,7 +402,7 @@ async function m4(page: Page) {
 
   // Calendar: coupons of the next 12 months, maturities, income per year.
   await page.goto(`${BASE}/calendario`);
-  await page.getByText("Prossimi 12 mesi").waitFor();
+  await page.getByRole("heading", { name: "Prossimi 12 mesi" }).waitFor();
   const calendar = await api("/calendar");
   assert.ok(calendar.receipts.some((e: { kind: string }) => e.kind === "coupon"));
   assert.deepEqual(
@@ -389,35 +422,9 @@ async function m4(page: Page) {
     .getByText("giu 2029")
     .waitFor();
 
-  // Benchmark: an index, then a security found by search, then none.
   await page.goto(BASE);
-  const card = page.getByRole("region", { name: "Grafici" });
-  await card.getByRole("button", { name: "1A", exact: true }).click();
-  await card.locator(".bench-btn").click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: /^EURO STOXX 50/ }).click();
-  await card.locator("path.line-compare").waitFor({ timeout: 30_000 });
-  await card
-    .getByText(/EURO STOXX 50/)
-    .first()
-    .waitFor();
-  const tip = nbsp(
-    (await card.getByRole("slider", { name: /TWR/ }).getAttribute("aria-valuetext")) ?? "",
-  );
-  assert.match(tip, /EURO STOXX 50[^,]* [+−]?\d+,\d{2}%/, "the tooltip compares");
-  await page.getByRole("link", { name: "Reddito", exact: true }).first().click();
-  // Another portfolio has its own: none yet on the first run.
-  await card.locator(".bench-btn").click();
-  await dialog.getByLabel(/Cerca un indice/).fill("SWDA");
-  await dialog
-    .getByRole("button", { name: /MSCI World/ })
-    .first()
-    .click({ timeout: 30_000 });
-  await card.locator(".bench-btn").filter({ hasText: "MSCI World" }).waitFor({ timeout: 30_000 });
-  await card.locator("path.line-compare").waitFor();
-  await page.goto(BASE);
-  await card.locator(".bench-btn").filter({ hasText: "EURO STOXX 50" }).waitFor();
-  await card.locator("path.line-compare").waitFor();
+  if (SKIP_BENCHMARK) console.log("SKIPPED: benchmark (onvista answers 429)");
+  else await benchmark(page);
 
   // Latent tax and the cards beside the chart.
   const latent = page.getByRole("region", { name: "Tasse latenti" });

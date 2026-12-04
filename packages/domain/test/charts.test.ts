@@ -61,6 +61,57 @@ describe("price and purchases of a security", () => {
     expect(chart?.trades).toHaveLength(4);
   });
 
+  it("a split recorded only in another portfolio: the closed position is in today's units too", () => {
+    const buy = (id: string, date: string, quantity: string, price: string) => ({
+      id,
+      type: "buy" as const,
+      date,
+      quantity,
+      price,
+      fees: "0",
+      fxRate: "1",
+    });
+    const split = {
+      id: "s",
+      type: "split" as const,
+      date: "2025-03-03",
+      splitNew: "2",
+      splitOld: "1",
+    };
+    const closes = [
+      { date: "2024-01-02", price: "100" },
+      { date: "2024-06-03", price: "110" },
+      { date: "2025-03-03", price: "56" },
+    ];
+    const base = { type: "stock" as const, prices: closes, restatable: false, rates: null };
+    const b = [buy("b1", "2024-09-02", "5", "110"), split];
+    // Portfolio A sold everything before the split: it holds nothing to split, B records it.
+    const a = {
+      ...base,
+      movements: [
+        buy("a1", "2024-01-02", "10", "100"),
+        { ...buy("a2", "2024-06-03", "10", "110"), type: "sell" as const },
+      ],
+      otherSplits: [split],
+      tradePrices: [],
+      tradeRates: [],
+    };
+    const other = { ...base, movements: b, tradePrices: [], tradeRates: [] };
+    const alone = priceChart([a], null, "2025-03-10", "2025-03-10");
+    expect(alone?.points[0]).toMatchObject({ date: "2024-01-02", price: "50", average: "50" });
+    expect(alone?.trades).toEqual([
+      { date: "2024-01-02", type: "buy", quantity: "20", price: "50" },
+      { date: "2024-06-03", type: "sell", quantity: "20", price: "55" },
+    ]);
+    const total = priceChart([a, other], null, "2025-03-10", "2025-03-10");
+    expect(total?.trades.map((t) => [t.quantity, t.price])).toEqual([
+      ["20", "50"],
+      ["20", "55"],
+      ["10", "55"],
+    ]);
+    expect(total?.points.at(-1)).toMatchObject({ price: "56", average: "55" });
+  });
+
   it("no average while nothing is held", () => {
     const closed = {
       ...exampleQ.A,

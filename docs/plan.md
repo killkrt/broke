@@ -25,7 +25,7 @@ These hold across the whole project. Breaking one needs an entry in [decisions.m
 
 ## Closed milestones
 
-M0–M15 are in [plan-archive.md](plan-archive.md), which is not read at the start of a session. When a milestone is approved and closed, move its section there.
+M0–M16 are in [plan-archive.md](plan-archive.md), which is not read at the start of a session. When a milestone is approved and closed, move its section there.
 
 ---
 
@@ -44,6 +44,8 @@ M0–M15 are in [plan-archive.md](plan-archive.md), which is not read at the sta
 - [x] **M17-T4 Receipts by month and maturities per year.** Engine: income by month, expected yield on cost and on value, maturities per year (Example N continued). `GET /api/calendar` extended. Calendario: card "Entrate per mese" (stacked bars: a stacked mode of the bar chart) with the three figures; bars per year in "Scadenze" from two maturities.
 - [x] **M17-T5 Risk and rolling return.** Migration: table of the €STR; the ECB provider fetches it with the exchange rates (recorded fixture, no network in tests). Engine: Sharpe, Sortino, mean risk-free rate, beta and correlation with the benchmark, rolling twelve-month return with the benchmark's (Example V; fixture by a sub-agent). `GET /api/statistics` extended. Statistiche: cards "Rischio e rendimento" and "Rendimento mobile a 12 mesi".
 - [x] **M17-T6 Correlation between securities.** Engine: sample, volatilities, correlation matrix, average correlation, weights and shares of the risk (Example V). `GET /api/statistics` extended (provider-priced securities, the 15 largest). Statistiche: card "Correlazione tra titoli" with the matrix and "Peso e rischio"; readable on the iPhone.
-- [ ] **M17-T7 Review scenario and note.** `e2e/m17-scenario.ts` covers the seven on the review data; upgrade from the previous image; Italian and English strings; scoped code review; `docs/reviews/M17.md`.
+- [x] **M17-T7 Review scenario and note.** `e2e/m17-scenario.ts` covers the seven on the review data; upgrade from the previous image; Italian and English strings; scoped code review; `docs/reviews/M17.md`.
+
+- [x] **M17-T8 Fixes from the milestone code review.** Price and purchases: a position closed before a split recorded only in another portfolio is drawn in today's units like its price; prices keep eight decimals (a crypto-asset under a cent). Review scenarios: selectors that the new cards made ambiguous are exact; the old image's scenario also skips the benchmark when onvista answers 429.
 
 **Exit criteria:** every number of the seven agrees with its example in domain.md; each chart works on desktop, iPad and iPhone, in both themes and both languages, and offline in the installed app; `npm run check` and the review scenario pass; the user approves.

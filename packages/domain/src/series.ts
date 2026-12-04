@@ -99,7 +99,7 @@ const SAME_SPLIT_DAYS = 30;
  * The splits that concern the prices of a position: its own, and those recorded in the owner's
  * other portfolios while this one held nothing.
  */
-function priceSplits(
+export function priceSplits(
   position: Pick<SeriesPosition, "type" | "movements" | "otherSplits">,
 ): SplitAt[] {
   const own = splitsOf(position.movements);
