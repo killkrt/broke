@@ -32,6 +32,7 @@ import {
   useOverview,
   usePerformance,
   usePortfolios,
+  usePositionsMap,
   useRefreshPrices,
 } from "../queries.ts";
 import { TopBar } from "../Shell.tsx";
@@ -77,7 +78,11 @@ function Updated({ at, className }: { at: string | null; className?: string }) {
   );
 }
 
-function PositionRow({ p, portfolioId }: { p: PositionView; portfolioId: number | null }) {
+/** The change a row shows: gain/loss on cost, or change and return over a horizon. */
+type RowDelta = { amount: string; percent: string } | null;
+
+function PositionRow(props: { p: PositionView; portfolioId: number | null; delta: RowDelta }) {
+  const { p, portfolioId, delta } = props;
   const { t } = useTranslation();
   const navigate = useNavigate();
   const href = `/posizioni/${p.assetId}${portfolioId === null ? "" : `?portafoglio=${portfolioId}`}`;
@@ -87,7 +92,7 @@ function PositionRow({ p, portfolioId }: { p: PositionView; portfolioId: number 
   const qty = bond
     ? t("overview.nominal", { q: formatQuantity(p.quantity) })
     : `×${formatQuantity(p.quantity)}`;
-  const up = isGain(p.gain);
+  const up = delta !== null && isGain(delta.amount);
   return (
     <tr className="clickable" onClick={() => navigate(href)}>
       <td className="grow">
@@ -129,17 +134,24 @@ function PositionRow({ p, portfolioId }: { p: PositionView; portfolioId: number 
           <span>{price}</span>
         </div>
         <div className="two num show-phone" style={{ marginTop: 2 }}>
-          <Delta amount={p.gain} percent={p.gainPercent} />
+          {delta ? <Delta amount={delta.amount} percent={delta.percent} /> : <span>—</span>}
         </div>
       </td>
       <td className="hide-phone">
-        <div className={`two num ${up ? "gain" : "loss"}`}>
-          <span>{formatSignedEuro(p.gain)}</span>
-          <span className={`delta ${up ? "gain" : "loss"}`} style={{ justifyContent: "flex-end" }}>
-            <Icon name={up ? "up" : "down"} />
-            {formatSignedPercent(p.gainPercent)}
-          </span>
-        </div>
+        {delta === null ? (
+          <div className="two num faint">—</div>
+        ) : (
+          <div className={`two num ${up ? "gain" : "loss"}`}>
+            <span>{formatSignedEuro(delta.amount)}</span>
+            <span
+              className={`delta ${up ? "gain" : "loss"}`}
+              style={{ justifyContent: "flex-end" }}
+            >
+              <Icon name={up ? "up" : "down"} />
+              {formatSignedPercent(delta.percent)}
+            </span>
+          </div>
+        )}
       </td>
     </tr>
   );
@@ -166,6 +178,64 @@ function Named({ of }: { of: Figure }) {
   return (
     <>
       {label} <InfoTip label={label} text={t(`overview.hints.${of}`)} />
+    </>
+  );
+}
+
+/** Horizons of the list: gain/loss on cost ("all"), or change over one of the map's horizons. */
+const LIST_HORIZONS = ["all", "1d", "1w", "1m", "ytd", "1y"] as const;
+type ListHorizon = (typeof LIST_HORIZONS)[number];
+const isListHorizon = (v: unknown): v is ListHorizon => LIST_HORIZONS.includes(v as ListHorizon);
+
+/** The positions table, with the horizon of its gain/loss column (design.md "Positions table"). */
+function PositionsList(props: { positions: readonly PositionView[]; portfolioId: number | null }) {
+  const { t } = useTranslation();
+  const [horizon, setHorizon] = usePreference<ListHorizon>(
+    "broke.positions.listHorizon",
+    "all",
+    isListHorizon,
+  );
+  const over = horizon === "all" ? null : horizon;
+  // The map's figures over the same horizon: change and return of each security.
+  const q = usePositionsMap(props.portfolioId, over ?? "1d", over !== null);
+  const cells = new Map(q.data?.cells.map((c) => [c.assetId, c]));
+  const delta = (p: PositionView): RowDelta => {
+    if (over === null) return { amount: p.gain, percent: p.gainPercent };
+    const c = cells.get(p.assetId);
+    return c ? { amount: c.contribution, percent: c.return } : null;
+  };
+  const loading = over !== null && (q.isPlaceholderData || q.isPending);
+  return (
+    <>
+      <div className="filters">
+        <Segmented
+          label={t("overview.listHorizon")}
+          options={LIST_HORIZONS}
+          value={horizon}
+          text={(h) => (h === "all" ? t("overview.sinceStart") : t(`charts.h.${h}`))}
+          onChange={setHorizon}
+        />
+      </div>
+      <ErrorAlert error={over === null ? null : q.error} shown={q.data !== undefined} />
+      <table className={`table ${loading ? "chart-loading" : ""}`}>
+        <thead>
+          <tr>
+            <th>{t("overview.colAsset")}</th>
+            <th className="hide-phone">{t("overview.colCost")}</th>
+            <th>{t("overview.colValue")}</th>
+            <th className="hide-phone">
+              {over === null
+                ? t("overview.colGain")
+                : t("overview.colChange", { h: t(`charts.h.${over}`) })}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {props.positions.map((p) => (
+            <PositionRow key={p.assetId} p={p} portfolioId={props.portfolioId} delta={delta(p)} />
+          ))}
+        </tbody>
+      </table>
     </>
   );
 }
@@ -424,21 +494,7 @@ export function OverviewPage() {
               ) : view === "map" ? (
                 <PositionsMap portfolioId={portfolioId} />
               ) : (
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>{t("overview.colAsset")}</th>
-                      <th className="hide-phone">{t("overview.colCost")}</th>
-                      <th>{t("overview.colValue")}</th>
-                      <th className="hide-phone">{t("overview.colGain")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.positions.map((p) => (
-                      <PositionRow key={p.assetId} p={p} portfolioId={portfolioId} />
-                    ))}
-                  </tbody>
-                </table>
+                <PositionsList positions={data.positions} portfolioId={portfolioId} />
               )}
               {data.closedPositions.length > 0 && (
                 <details style={{ marginTop: 16 }}>

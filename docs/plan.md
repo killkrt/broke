@@ -29,4 +29,11 @@ M0–M17 are in [plan-archive.md](plan-archive.md), which is not read at the sta
 
 ---
 
-No milestone is open. The next one starts from the user's next request.
+## M18 — Horizon of the positions list
+
+Request (2026-12-07): in the positions list, a way to choose the horizon of the gain/loss column (since always, day, week, month, …).
+
+Exit criteria: the list of Totale and of a portfolio has a horizon switch `Sempre · 1G · 1S · 1M · YTD · 1A`, kept on the device; `Sempre` shows the gain/loss on cost as today; any other shows, per security, its change in EUR and its return (TWR) over the horizon, the same figures as the map; on iPhone the figures under the value follow the same choice.
+
+- [x] M18-T1: horizon switch on the positions list (web only, data from `/api/positions/map`); design.md; e2e step.
+- [x] M18-T2: close: `npm run check`, `npm run e2e`, manual check, review note.
