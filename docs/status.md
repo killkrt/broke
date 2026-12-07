@@ -4,7 +4,7 @@ Updated: 2026-12-07
 
 ## Now
 
-- **Release:** `2026.12.04-c304199` (M17), also `latest` on Docker Hub; tags `m0`–`m15` point into the old history (gitea only), `m16` onwards into the public one.
+- **Release:** `2026.12.07-94c68a0` (M18), also `latest` on Docker Hub; tags `m0`–`m15` point into the old history (gitea only), `m16` onwards into the public one.
 - **Milestone:** none open. M18 approved by the user on 2026-12-07, merged into `main`, tagged `m18`, released and pushed to `gitea` and `github`.
 - **Next action:** wait for the user's next request; it becomes M19 (refine its tasks first, workflow "Starting a milestone").
 - **Benchmark e2e owed:** on 2026-12-04 onvista answered 429 (rate limit) to this address all day, so `npm run e2e` now asks onvista first and, on a 429, skips only M4's benchmark step, saying so at the start and at the end. Everything else passed on 2026-12-04 and again on 2026-12-07 (M18); rerun when onvista answers again to cover the benchmark. In M17 the skipped step also leaves beta, the correlation with the benchmark and the benchmark's rolling line checked by the engine and API tests only, not in the browser.
