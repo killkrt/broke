@@ -132,6 +132,15 @@ async function run(browser: Browser, viewport: { width: number; height: number }
     if (!phone) await list.getByRole("columnheader", { name: "Guadagno/perdita" }).waitFor();
     await list.getByRole("button", { name: "Mappa" }).click();
     await list.locator(".posmap-tile").first().waitFor();
+    // M18: two of the new charts, for the screenshots; the review scenario checks their numbers.
+    const charts = page.getByRole("region", { name: "Grafici" });
+    await charts.getByRole("button", { name: "Versato", exact: true }).click();
+    await charts.getByRole("slider", { name: "Valore e versato netto nel tempo" }).waitFor();
+    await shot("chart-deposited");
+    await charts.getByRole("button", { name: "Guadagno", exact: true }).click();
+    await charts.getByRole("slider", { name: "Guadagno totale nel tempo" }).waitFor();
+    await shot("chart-gain");
+    await charts.getByRole("button", { name: "Valore", exact: true }).click();
   }
 
   // 2. Price and purchases, on the position the largest tile opens.

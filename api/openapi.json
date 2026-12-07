@@ -3229,6 +3229,21 @@
           "gainPercent": {
             "$ref": "#/components/schemas/DecimalInput"
           },
+          "totalGain": {
+            "description": "Value − net deposits + income received, EUR",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "totalGainPercent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Total gain over net deposits; null when they are 0 or less"
+          },
           "realisedGain": {
             "$ref": "#/components/schemas/DecimalInput"
           },
@@ -3322,6 +3337,8 @@
           "netDeposits",
           "gain",
           "gainPercent",
+          "totalGain",
+          "totalGainPercent",
           "realisedGain",
           "incomeReceived",
           "incomeThisYear",
@@ -3397,13 +3414,40 @@
                     }
                   ],
                   "description": "Date of the oldest price in use, when prices older than five trading days make up most of the value"
+                },
+                "deposited": {
+                  "description": "Net deposits since the first movement, EUR",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "gain": {
+                  "description": "Total gain since the first movement: value − net deposits + income, EUR",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "simple": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DecimalInput"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Total gain over net deposits; null when they are 0 or less"
+                },
+                "drawdown": {
+                  "description": "Below the highest TWR of the horizon so far; −0.05 is −5%",
+                  "$ref": "#/components/schemas/DecimalInput"
                 }
               },
               "required": [
                 "date",
                 "value",
                 "twr",
-                "staleSince"
+                "staleSince",
+                "deposited",
+                "gain",
+                "simple",
+                "drawdown"
               ]
             },
             "description": "One per calendar day, rounded for display"
@@ -9305,6 +9349,21 @@
           "gainPercent": {
             "$ref": "#/components/schemas/Decimal"
           },
+          "totalGain": {
+            "description": "Value − net deposits + income received, EUR",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "totalGainPercent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Total gain over net deposits; null when they are 0 or less"
+          },
           "realisedGain": {
             "$ref": "#/components/schemas/Decimal"
           },
@@ -9399,6 +9458,8 @@
           "netDeposits",
           "gain",
           "gainPercent",
+          "totalGain",
+          "totalGainPercent",
           "realisedGain",
           "incomeReceived",
           "incomeThisYear",
@@ -9475,13 +9536,40 @@
                     }
                   ],
                   "description": "Date of the oldest price in use, when prices older than five trading days make up most of the value"
+                },
+                "deposited": {
+                  "description": "Net deposits since the first movement, EUR",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "gain": {
+                  "description": "Total gain since the first movement: value − net deposits + income, EUR",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "simple": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Decimal"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Total gain over net deposits; null when they are 0 or less"
+                },
+                "drawdown": {
+                  "description": "Below the highest TWR of the horizon so far; −0.05 is −5%",
+                  "$ref": "#/components/schemas/Decimal"
                 }
               },
               "required": [
                 "date",
                 "value",
                 "twr",
-                "staleSince"
+                "staleSince",
+                "deposited",
+                "gain",
+                "simple",
+                "drawdown"
               ],
               "additionalProperties": false
             },

@@ -110,6 +110,10 @@ describe("overview", () => {
       pricesAsOf: "2026-11-27T16:35:00.000Z",
     });
     expect(o.gainPercent.slice(0, 8)).toBe("0.201923");
+    // Total gain: the unrealised 189 plus the realised 91, on net deposits 845.
+    expect(o.incomeReceived).toBe("0");
+    expect(o.totalGain).toBe("280");
+    expect(o.totalGainPercent.slice(0, 8)).toBe("0.331360");
     expect(o.positions).toEqual([
       expect.objectContaining({
         quantity: "9",

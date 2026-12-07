@@ -44,6 +44,10 @@ const Overview = z
     netDeposits: Decimal,
     gain: Decimal,
     gainPercent: Decimal,
+    totalGain: Decimal.describe("Value − net deposits + income received, EUR"),
+    totalGainPercent: Decimal.nullable().describe(
+      "Total gain over net deposits; null when they are 0 or less",
+    ),
     realisedGain: Decimal,
     incomeReceived: Decimal.describe("Net dividends and coupons plus accrued interest, EUR"),
     incomeThisYear: Decimal.describe("Income received in the current calendar year, EUR"),

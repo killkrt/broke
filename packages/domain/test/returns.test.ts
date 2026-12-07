@@ -10,7 +10,7 @@ import {
   xirr,
 } from "../src/returns.ts";
 import { valuationSeries } from "../src/series.ts";
-import { exampleE, exampleI, exampleJ } from "./series-examples.ts";
+import { exampleE, exampleE4, exampleI, exampleJ } from "./series-examples.ts";
 
 /** Golden examples E, F, I, J, K, computed independently from domain.md. */
 const golden = JSON.parse(
@@ -80,6 +80,76 @@ describe("returns: golden examples", () => {
       ),
     ).toBe(golden.xirr.K1);
     expect(at10(xirr(flows(["2024-01-01", "-1000"], ["2025-06-01", "600"])))).toBe(golden.xirr.K2);
+  });
+});
+
+describe("total gain, simple return and drawdown (Example E, continued)", () => {
+  const days = valuationSeries(exampleE4, "2025-01-10");
+  const at6 = (v: DecimalString | null) => (v === null ? null : round(v, 6));
+  const view = (p: ReturnType<typeof performance>) =>
+    p?.points.map((x) => ({
+      date: x.date,
+      deposited: at6(x.deposited),
+      gain: at6(x.gain),
+      simple: at6(x.simple),
+      drawdown: at6(x.drawdown),
+    }));
+
+  it("over the whole series", () => {
+    expect(view(performance(days, null, "2025-01-10"))).toEqual([
+      { date: "2025-01-06", deposited: "1000", gain: "0", simple: "0", drawdown: "0" },
+      { date: "2025-01-07", deposited: "1000", gain: "100", simple: "0.1", drawdown: "0" },
+      {
+        date: "2025-01-08",
+        deposited: "2100",
+        gain: "-120",
+        simple: "-0.057143",
+        drawdown: "-0.1",
+      },
+      { date: "2025-01-09", deposited: "1575", gain: "0", simple: "0", drawdown: "-0.045455" },
+      {
+        date: "2025-01-10",
+        deposited: "1575",
+        gain: "30",
+        simple: "0.019048",
+        drawdown: "-0.027273",
+      },
+    ]);
+  });
+
+  it("over (1, 4]: N, C and G from the first movement, the drawdown from the start", () => {
+    const p = view(performance(days, "2025-01-07", "2025-01-10"));
+    expect(p?.map((x) => x.drawdown)).toEqual(["0", "-0.1", "-0.045455", "-0.027273"]);
+    expect(p?.map((x) => x.gain)).toEqual(["100", "-120", "0", "30"]);
+    expect(p?.[0]?.deposited).toBe("1000");
+  });
+
+  it("has no simple return once more was taken out than put in", () => {
+    const sold = [
+      {
+        ...(exampleE[0] as (typeof exampleE)[number]),
+        movements: [
+          ...(exampleE[0] as (typeof exampleE)[number]).movements,
+          {
+            id: "sell-all",
+            type: "sell" as const,
+            date: "2025-01-10",
+            quantity: "15",
+            price: "200",
+            fees: "0",
+            fxRate: "1",
+          },
+        ],
+      },
+    ];
+    const p = performance(valuationSeries(sold, "2025-01-10"), null, "2025-01-10");
+    const last = p?.points.at(-1);
+    // N = 1 575 − 3 000 = −1 425; G = 0 + 1 425 = +1 425.
+    expect({ deposited: last?.deposited, gain: last?.gain, simple: last?.simple }).toEqual({
+      deposited: "-1425",
+      gain: "1425",
+      simple: null,
+    });
   });
 });
 

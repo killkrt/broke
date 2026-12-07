@@ -1586,6 +1586,21 @@ dialog.modal .card {
   }
 }
 
+/* Seven kinds of chart (M18): a row of their own, wrapping when the card is narrower than them;
+   the note and the benchmark button go under it. */
+.chart-head {
+  flex-wrap: wrap;
+}
+
+.chart-head .segmented {
+  flex-basis: 100%;
+  flex-wrap: wrap;
+}
+
+.chart-head .segmented button {
+  white-space: nowrap;
+}
+
 @media (max-width: 699px) {
   .chart-head {
     flex-wrap: wrap;

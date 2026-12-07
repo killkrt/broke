@@ -29,8 +29,10 @@ import { LineChart } from "./charts/LineChart.tsx";
 import { ErrorAlert } from "./ErrorText.tsx";
 import { Segmented } from "./Segmented.tsx";
 
-export type ChartKind = "value" | "twr" | "bars";
-const CHARTS = ["value", "twr", "bars"] as const;
+export const CHARTS = ["value", "deposited", "gain", "twr", "simple", "bars", "drawdown"] as const;
+export type ChartKind = (typeof CHARTS)[number];
+/** Charts made of daily points that one day cannot fill: "1G" shows the last month for them. */
+const MONTH_ON_DAY: readonly ChartKind[] = ["deposited", "gain", "simple", "bars", "drawdown"];
 
 type Points = Performance["points"];
 
@@ -106,8 +108,8 @@ export function PerformanceCard(props: {
   const [choosing, setChoosing] = useState(false);
   const benchmark = useBenchmark(props.portfolioId).data?.benchmark ?? null;
   const main = usePerformance(props.portfolioId, horizon);
-  // One day has a single bar: "1G" shows the daily changes of the last month instead.
-  const dayBars = horizon.kind === "1d" && chart === "bars";
+  // One day has a single bar or point: "1G" shows the days of the last month instead.
+  const dayBars = horizon.kind === "1d" && MONTH_ON_DAY.includes(chart);
   const month = usePerformance(props.portfolioId, { kind: "1m" }, dayBars);
   const q = dayBars ? month : main;
   const p = q.data?.performance ?? null;
@@ -129,10 +131,114 @@ export function PerformanceCard(props: {
     if (q.isError && !q.data) return <ErrorAlert error={q.error} />;
     if (!q.data) return <div className="chart-wrap" aria-busy="true" />;
     if (!p) return <p className="empty muted">{t("charts.empty")}</p>;
-    if (chart === "bars") return bars(p);
+    switch (chart) {
+      case "bars":
+        return bars(p);
+      case "deposited":
+        return deposited(p.points);
+      case "gain":
+        return gain(p.points);
+      case "simple":
+        return simple(p.points);
+      case "drawdown":
+        return drawdown(p.points);
+    }
     if (horizon.kind === "1d") return day();
     return chart === "value" ? value(p.points) : twr(p.points);
   };
+
+  const deposited = (points: Points) => (
+    <LineChart
+      label={t("charts.depositedLabel")}
+      base={null}
+      compare={points.map((x) => Number(x.deposited))}
+      compareSteps
+      formatTick={formatAxisEuro}
+      points={points.map((x) => ({
+        y: Number(x.value),
+        dashed: x.staleSince !== null,
+        axis: axisDate(x.date, points.length),
+        tip: {
+          title: formatEuro(x.value),
+          lines: [
+            t("charts.depositedTip", { amount: formatEuro(x.deposited) }),
+            formatDate(x.date),
+            ...staleLine(x.staleSince),
+          ],
+        },
+      }))}
+    />
+  );
+
+  const gain = (points: Points) => (
+    <LineChart
+      label={t("charts.gainLabel")}
+      base={0}
+      formatTick={(v, step) => formatAxisEuro(v, step, true)}
+      points={points.map((x) => ({
+        y: Number(x.gain),
+        dashed: x.staleSince !== null,
+        axis: axisDate(x.date, points.length),
+        tip: {
+          title: formatSignedEuro(x.gain),
+          lines: [
+            ...(x.simple === null
+              ? []
+              : [t("charts.onDeposited", { pct: formatSignedPercent(x.simple) })]),
+            formatDate(x.date),
+            ...staleLine(x.staleSince),
+          ],
+        },
+      }))}
+    />
+  );
+
+  const simple = (all: Points) => {
+    // No simple return while more was taken out than put in.
+    const points = all.filter((x) => x.simple !== null);
+    if (points.length === 0) return <p className="empty muted">{t("charts.noSimple")}</p>;
+    return (
+      <LineChart
+        label={t("charts.simpleLabel")}
+        base={0}
+        formatTick={formatAxisPercent}
+        points={points.map((x) => ({
+          y: Number(x.simple) * 100,
+          dashed: x.staleSince !== null,
+          axis: axisDate(x.date, points.length),
+          tip: {
+            title: formatSignedPercent(x.simple ?? "0"),
+            lines: [
+              t("charts.simpleTip", {
+                gain: formatSignedEuro(x.gain),
+                deposited: formatEuro(x.deposited),
+              }),
+              formatDate(x.date),
+              ...staleLine(x.staleSince),
+            ],
+          },
+        }))}
+      />
+    );
+  };
+
+  const drawdown = (points: Points) => (
+    <LineChart
+      label={t("charts.drawdownLabel")}
+      base={0}
+      plain
+      formatTick={formatAxisPercent}
+      points={points.map((x) => ({
+        y: Number(x.drawdown) * 100,
+        dashed: x.staleSince !== null,
+        axis: axisDate(x.date, points.length),
+        tip: {
+          title: formatSignedPercent(x.drawdown),
+          lines: [formatDate(x.date), ...staleLine(x.staleSince)],
+        },
+      }))}
+    />
+  );
 
   const value = (points: Points) => (
     <LineChart
@@ -222,14 +328,16 @@ export function PerformanceCard(props: {
       ? dayBars
         ? t("charts.barsLastMonth")
         : p && t(`charts.barsBy.${p.barUnit}`)
-      : horizon.kind === "1d" && session
-        ? t("charts.session", { date: formatDate(session.date) })
-        : horizon.kind === "custom"
-          ? t("charts.period", {
-              from: formatDateShort(horizon.from),
-              to: formatDateShort(horizon.to),
-            })
-          : null;
+      : dayBars
+        ? t("charts.lastMonth")
+        : horizon.kind === "1d" && session
+          ? t("charts.session", { date: formatDate(session.date) })
+          : horizon.kind === "custom"
+            ? t("charts.period", {
+                from: formatDateShort(horizon.from),
+                to: formatDateShort(horizon.to),
+              })
+            : null;
 
   return (
     <section className="card" aria-label={t("charts.title")}>
@@ -279,6 +387,19 @@ export function PerformanceCard(props: {
             <Icon name="calendar" />
           </button>
         </Segmented>
+        {chart === "deposited" && p && (
+          <div className="legends">
+            <span className="legend">
+              <i style={{ background: "var(--chart-line)" }} />
+              {t("charts.value")} <b className="num">{formatEuro(p.endValue)}</b>
+            </span>
+            <span className="legend">
+              <i style={{ background: "var(--series-1)" }} />
+              {t("charts.depositedNet")}{" "}
+              <b className="num">{formatEuro(p.points.at(-1)?.deposited ?? "0")}</b>
+            </span>
+          </div>
+        )}
         {chart === "twr" && benchmark && p && (
           <div className="legends">
             <span className="legend">

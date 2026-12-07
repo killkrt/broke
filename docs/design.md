@@ -15,7 +15,7 @@ If the reference is ambiguous or contradicts the concept, ask the user rather th
 - Simple to use; modern and pleasant look.
 - Italian or English interface (per account); numbers and dates in the language's format: `1.234,56 €` and Italian dates, or `€1,234.56` and British dates.
 - Three form factors: desktop browser, iPhone, iPad. Same visual language, navigation adapted to each.
-- The headline of every portfolio screen is current value and invested capital, then the charts.
+- The headline of every portfolio screen is current value, invested capital and total gain (M18), then the charts.
 - Prices are delayed; the time of the last update is always visible.
 - The latent tax figure is an estimate and must look like one.
 
@@ -115,6 +115,12 @@ Tokens are defined once in [design/mockups/tokens.css](design/mockups/tokens.css
 - **Value**: line with a soft gradient fill in `gain`; dotted baseline at the horizon's starting value; current point marked; y axis on the right.
 - **Return (TWR)**: percentage line from 0% at the horizon start; benchmark as a dashed `bench` line with a legend; picking the benchmark is the button at the top right of the chart (each portfolio and the Total have their own; picking one switches to this chart).
 - **Change per period**: bars in `gain` / `loss` around zero; days up to a month, weeks up to about four months, months beyond.
+- **Chart kinds** (M18): `Valore · Versato · Guadagno · Rendimento · Rend. semplice · Variazioni · Drawdown`; the switch scrolls sideways when narrower than the card. On `1G` the kinds made of daily points (Versato, Guadagno, Rend. semplice, Variazioni, Drawdown) show the last month, saying so.
+- **Value and deposited** ("Versato"): the value line with its gain fill, net deposits as a stepped line in `series-1` (as in the plan's chart); legend under the chart with both amounts today; the tooltip adds "versato netto".
+- **Total gain** ("Guadagno"): the gain since the first movement in euro, a dotted zero line; the tooltip adds the percent on net deposits.
+- **Simple return** ("Rend. semplice"): total gain over net deposits in percent, dotted zero; days with net deposits at 0 or less are left out (none at all: one sentence says why). No benchmark: it is not comparable.
+- **Drawdown** (portfolio chart): how far the TWR is below its highest point in the horizon, a line from 0 without the gain fill; the same as Statistiche over the same horizon.
+- **Total gain figure** (headline, M18): "Guadagno totale" after the invested capital, signed and in `gain` / `loss`, "+4,10% sul versato netto" under it; (i) explains it.
 - **Allocation**: ring with gaps between segments, total in the middle, a list with amount and percent next to it; grouping by type, currency, security, area (countries under each area on the page). More than six groups: the sixth colour stands for all the others.
 - **Horizons**: `1G`, `1S`, `1M`, `YTD`, `1A`, `Max`, and a calendar button for a custom range. `1G` shows the last session minute by minute against the previous close (dotted line).
 - **Heat map** (Statistiche): months × years, each cell tinted `gain` or `loss` with strength proportional to the return (capped at ±5%), the number always written in the cell; the year total in its own column, the benchmark and the difference under it.
