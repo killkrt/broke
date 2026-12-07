@@ -411,6 +411,7 @@ export function PerformanceCard(props: {
           options={CHARTS}
           value={chart}
           text={(c) => t(`charts.${c}`)}
+          hint={(c) => t(`charts.hint.${c}`)}
           onChange={props.onChart}
         />
         <div className="spacer" />
@@ -434,6 +435,7 @@ export function PerformanceCard(props: {
             options={GAIN_BASES}
             value={basis}
             text={(b) => t(b === "onCost" ? "charts.onCostBasis" : "charts.totalBasis")}
+            hint={(b) => t(`charts.hint.${b}`)}
             onChange={setBasis}
           />
           <Segmented
@@ -441,6 +443,7 @@ export function PerformanceCard(props: {
             options={GAIN_UNITS}
             value={unit}
             text={(u) => (u === "eur" ? "€" : "%")}
+            hint={(u) => t(`charts.hint.${u}`)}
             onChange={setUnit}
           />
         </div>

@@ -541,6 +541,18 @@
     "chartStale": "prezzo non aggiornato"
   },
   "charts": {
+    "hint": {
+      "value": "Quanto valgono i titoli giorno per giorno.",
+      "deposited": "Il valore e quanto hai versato netto (acquisti − vendite): la distanza tra le due linee è il guadagno, cedole escluse.",
+      "gain": "Quanto stai guadagnando: sul carico dei titoli in mano, o in totale con cedole e vendite; in euro o in percentuale.",
+      "twr": "Rendimento TWR: misura come sono andati gli investimenti senza l'effetto di quando e quanto hai versato. È quello da confrontare con un benchmark.",
+      "bars": "Quanto hai guadagnato o perso in ogni giorno, settimana o mese, senza contare versamenti e prelievi.",
+      "drawdown": "Quanto sei sotto il punto più alto raggiunto nel periodo, sul rendimento TWR.",
+      "onCost": "Valore − carico dei titoli che hai in mano (come Getquin e il Guadagno/perdita in alto).",
+      "total": "Valore − versato netto + cedole e dividendi incassati: tutto quello che hai guadagnato dall'inizio.",
+      "eur": "In euro.",
+      "pct": "In percentuale: sul carico, o sul versato netto per il totale."
+    },
     "gainBasis": "Base del guadagno",
     "onCostBasis": "Sul carico",
     "totalBasis": "Totale",

@@ -541,6 +541,18 @@
     "chartStale": "price not updated"
   },
   "charts": {
+    "hint": {
+      "value": "What the assets are worth, day by day.",
+      "deposited": "The value and your net deposits (buys − sells): the gap between the two lines is the gain, income excluded.",
+      "gain": "What you are gaining: on the cost of what you hold, or in total with income and sales; in euros or in percent.",
+      "twr": "TWR: how the investments did, without the effect of when and how much you deposited. The one to compare with a benchmark.",
+      "bars": "What you gained or lost each day, week or month, not counting deposits and withdrawals.",
+      "drawdown": "How far below the highest point of the period you are, on the TWR.",
+      "onCost": "Value − cost of what you hold (as Getquin and the Gain/loss above).",
+      "total": "Value − net deposits + income received: everything you have earned since the start.",
+      "eur": "In euros.",
+      "pct": "In percent: on cost, or on net deposits for the total."
+    },
     "gainBasis": "Gain basis",
     "onCostBasis": "On cost",
     "totalBasis": "Total",

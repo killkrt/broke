@@ -172,6 +172,20 @@ function daysBetween(from: string | undefined, to: string): number {
   return from === undefined ? 0 : (Date.parse(to) - Date.parse(from)) / 86_400_000;
 }
 
+/** A sentence with a signed percentage in it, the percentage in `gain` or `loss` (design.md). */
+function WithPercent({ of, pct }: { of: string; pct: string }) {
+  const { t } = useTranslation();
+  const MARK = "\u0001";
+  const [before = "", after = ""] = t(of, { pct: MARK }).split(MARK);
+  return (
+    <>
+      {before}
+      <span className={isGain(pct) ? "gain" : "loss"}>{formatSignedPercent(pct)}</span>
+      {after}
+    </>
+  );
+}
+
 /** A figure's name with its explanation. */
 function Named({ of }: { of: Figure }) {
   const { t } = useTranslation();
@@ -371,9 +385,7 @@ export function OverviewPage() {
                   </div>
                   {data.totalGainPercent !== null && (
                     <div className="faint num" style={{ marginTop: 10, fontSize: 13 }}>
-                      {t("overview.totalGainSub", {
-                        pct: formatSignedPercent(data.totalGainPercent),
-                      })}
+                      <WithPercent of="overview.totalGainSub" pct={data.totalGainPercent} />
                     </div>
                   )}
                 </div>
@@ -389,7 +401,7 @@ export function OverviewPage() {
                     {formatSignedEuro(data.gain)}
                   </div>
                   <div className="kpi-sub num">
-                    {t("overview.gainSub", { pct: formatSignedPercent(data.gainPercent) })}
+                    <WithPercent of="overview.gainSub" pct={data.gainPercent} />
                   </div>
                 </div>
                 <div className={loading}>
@@ -418,11 +430,11 @@ export function OverviewPage() {
                   </div>
                   <div className="kpi-value num">{formatSignedEuro(data.realisedGain)}</div>
                   <div className="kpi-sub num">
-                    {data.realisedPercent === null
-                      ? t("overview.realisedSub")
-                      : t("overview.realisedPct", {
-                          pct: formatSignedPercent(data.realisedPercent),
-                        })}
+                    {data.realisedPercent === null ? (
+                      t("overview.realisedSub")
+                    ) : (
+                      <WithPercent of="overview.realisedPct" pct={data.realisedPercent} />
+                    )}
                   </div>
                 </div>
                 <div>
