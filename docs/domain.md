@@ -186,7 +186,7 @@ What the investment has earned in all, asked by the user on 2026-12-07 ("how is 
 
 - **Net deposits** `N_d = Σ_{k ≤ d} (B_k − S_k)`;
 - **Income to date** `C_d = Σ_{k ≤ d} I_k`;
-- **Total gain** `G_d = V_d − N_d + C_d`: prices, realised gains, income net of withholding, fees; before capital gains tax and stamp duty, like every return. It equals the sum of the daily changes up to `d` (Change per period);
+- **Total gain** `G_d = V_d − N_d + C_d`: prices, realised gains, income net of withholding, fees; before capital gains tax and stamp duty, like every return (confirmed by the user on 2026-12-07). It equals the sum of the daily changes up to `d` (Change per period);
 - **Simple return** `G_d / N_d`, the gain on the net deposits (the "simple return" of brokers and trackers); none when `N_d ≤ 0`.
 
 Headline: **total gain** `V − net deposits + income received`, the same as `G` today, and its percent on the net deposits (none when they are 0 or less).
