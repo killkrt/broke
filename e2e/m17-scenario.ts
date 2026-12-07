@@ -105,6 +105,35 @@ async function run(browser: Browser, viewport: { width: number; height: number }
     .first()
     .waitFor();
 
+  // 1b (M18). The list's horizon: the gain/loss column shows each security's change over 1M, the
+  // map's figure; the column (on iPhone, the line under the value) follows; back to Sempre.
+  {
+    const list = page.getByRole("region", { name: "Posizioni", exact: true });
+    await list.getByRole("button", { name: "Lista" }).click();
+    await list.getByRole("button", { name: "1M" }).click();
+    const month = await get(page, "/positions/map?horizon=1m");
+    const first = month.cells[0];
+    const row = list.locator("tbody tr", { hasText: first.name });
+    const change = euro(String(Math.abs(Number(first.contribution))));
+    await page.waitForFunction(
+      ([name, text]) =>
+        [...document.querySelectorAll("tbody tr")].some(
+          (r) =>
+            r.textContent?.includes(name) &&
+            r.textContent.replace(/\s/g, " ").includes(text.replace(/\s/g, " ")) &&
+            !r.closest(".chart-loading"),
+        ),
+      [first.name, change] as const,
+    );
+    if (!phone) await list.getByRole("columnheader", { name: "Variazione · 1M" }).waitFor();
+    assert.ok(plain(await row.textContent()).includes(plain(change)), `${label}: 1M change`);
+    await shot("list-1m");
+    await list.getByRole("button", { name: "Sempre" }).click();
+    if (!phone) await list.getByRole("columnheader", { name: "Guadagno/perdita" }).waitFor();
+    await list.getByRole("button", { name: "Mappa" }).click();
+    await list.locator(".posmap-tile").first().waitFor();
+  }
+
   // 2. Price and purchases, on the position the largest tile opens.
   await page
     .getByRole("region", { name: "Posizioni", exact: true })

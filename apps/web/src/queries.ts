@@ -472,9 +472,14 @@ export function useStatistics(portfolioId: number | null, horizon: StatsHorizon)
   });
 }
 
-export function usePositionsMap(portfolioId: number | null, horizon: (typeof HORIZONS)[number]) {
+export function usePositionsMap(
+  portfolioId: number | null,
+  horizon: (typeof HORIZONS)[number],
+  enabled = true,
+) {
   return useQuery({
     ...positionsMapQuery(portfolioId, horizon),
+    enabled,
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[1] === (portfolioId ?? "total") ? previous : undefined,
   });
