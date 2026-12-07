@@ -1586,6 +1586,24 @@ dialog.modal .card {
   }
 }
 
+/* Seven kinds of chart (M18): they scroll sideways when the card is narrower than them. */
+.chart-head .segmented {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chart-head .segmented button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 1279px) {
+  .chart-head {
+    flex-wrap: wrap;
+  }
+}
+
 @media (max-width: 699px) {
   .chart-head {
     flex-wrap: wrap;

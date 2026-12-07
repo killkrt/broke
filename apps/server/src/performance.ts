@@ -123,7 +123,15 @@ export function performanceOf(series: OwnerSeries, horizon: Horizon) {
   // Points and bars are only drawn: display precision keeps the answer small.
   return {
     ...p,
-    points: p.points.map((x) => ({ ...x, value: round(x.value, 2), twr: round(x.twr, 6) })),
+    points: p.points.map((x) => ({
+      ...x,
+      value: round(x.value, 2),
+      twr: round(x.twr, 6),
+      deposited: round(x.deposited, 2),
+      gain: round(x.gain, 2),
+      simple: x.simple === null ? null : round(x.simple, 6),
+      drawdown: round(x.drawdown, 6),
+    })),
     bars: p.bars.map((b) => ({ ...b, change: round(b.change, 2) })),
   };
 }

@@ -55,6 +55,31 @@ export const exampleE = [
   }),
 ];
 
+/** Example E, continued (domain.md "Total gain and simple return"): a dividend of 30.00 on day 4. */
+export const exampleE4 = [
+  position({
+    type: "etf",
+    movements: [
+      ...((exampleE[0] as SeriesPosition).movements as AssetMovement[]),
+      {
+        id: "dividend",
+        type: "dividend",
+        date: "2025-01-10",
+        grossAmount: "30",
+        taxWithheld: "0",
+        fxRate: "1",
+      },
+    ],
+    prices: prices(
+      ["2025-01-06", "100"],
+      ["2025-01-07", "110"],
+      ["2025-01-08", "99"],
+      ["2025-01-09", "105"],
+      ["2025-01-10", "105"],
+    ),
+  }),
+];
+
 export const exampleI = [
   position({
     type: "stock",

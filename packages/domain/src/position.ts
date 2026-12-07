@@ -284,6 +284,10 @@ export interface Totals {
   readonly incomeReceived: DecimalString;
   /** Tax movements + tax withheld on income. */
   readonly taxesPaid: DecimalString;
+  /** V − net deposits + income received (domain.md "Total gain and simple return"). */
+  readonly totalGain: DecimalString;
+  /** Total gain over net deposits; null when they are 0 or less. */
+  readonly totalGainPercent: DecimalString | null;
 }
 
 /** Headline numbers summed over positions (domain.md, "Headline numbers"). */
@@ -307,6 +311,7 @@ export function totals(
   }
   for (const t of taxes) taxesPaid = taxesPaid.plus(dec(t.amount));
   const gain = value.minus(invested);
+  const total = value.minus(deposits).plus(income);
   return {
     value: toDecimalString(value),
     investedCapital: toDecimalString(invested),
@@ -316,5 +321,7 @@ export function totals(
     realisedGain: toDecimalString(realised),
     incomeReceived: toDecimalString(income),
     taxesPaid: toDecimalString(taxesPaid),
+    totalGain: toDecimalString(total),
+    totalGainPercent: deposits.greaterThan(0) ? toDecimalString(total.div(deposits)) : null,
   };
 }

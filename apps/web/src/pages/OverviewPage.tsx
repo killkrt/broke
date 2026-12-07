@@ -6,7 +6,7 @@ import { EditLink } from "../components/Editing.tsx";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import { InfoTip } from "../components/InfoTip.tsx";
 import { LatentTaxCard } from "../components/LatentTaxCard.tsx";
-import { type ChartKind, PerformanceCard } from "../components/PerformanceCard.tsx";
+import { CHARTS, type ChartKind, PerformanceCard } from "../components/PerformanceCard.tsx";
 import { PositionsMap } from "../components/PositionsMap.tsx";
 import { PlanCard } from "../components/plan/PlanCard.tsx";
 import { Segmented } from "../components/Segmented.tsx";
@@ -60,6 +60,7 @@ type Figure =
   | "netDeposits"
   | "change"
   | "gain"
+  | "totalGain"
   | "twr"
   | "xirr"
   | "realised"
@@ -165,7 +166,7 @@ function isHorizon(v: unknown): v is HorizonState {
   return (HORIZONS as readonly unknown[]).includes(h.kind);
 }
 
-const isChart = (v: unknown): v is ChartKind => v === "value" || v === "twr" || v === "bars";
+const isChart = (v: unknown): v is ChartKind => CHARTS.includes(v as ChartKind);
 
 function daysBetween(from: string | undefined, to: string): number {
   return from === undefined ? 0 : (Date.parse(to) - Date.parse(from)) / 86_400_000;
@@ -357,6 +358,24 @@ export function OverviewPage() {
                     <Named of="netDeposits" />{" "}
                     <span className="num">{formatEuro(data.netDeposits)}</span>
                   </div>
+                </div>
+                <div>
+                  <div className="muted" style={{ marginBottom: 8 }}>
+                    <Named of="totalGain" />
+                  </div>
+                  <div
+                    className={`num ${isGain(data.totalGain) ? "gain" : "loss"}`}
+                    style={{ fontSize: 28, fontWeight: 500, letterSpacing: "-0.02em" }}
+                  >
+                    {formatSignedEuro(data.totalGain)}
+                  </div>
+                  {data.totalGainPercent !== null && (
+                    <div className="faint num" style={{ marginTop: 10, fontSize: 13 }}>
+                      {t("overview.totalGainSub", {
+                        pct: formatSignedPercent(data.totalGainPercent),
+                      })}
+                    </div>
+                  )}
                 </div>
                 <div style={{ flex: 1 }} />
                 <Updated at={data.pricesAsOf} className="hide-phone" />

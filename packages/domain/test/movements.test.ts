@@ -78,7 +78,14 @@ describe("engine part 1: golden examples", () => {
       const sum = totals([{ state: position.state, valuation }], ex.taxes);
       const s = ex.summary ?? {};
       expect(
-        Object.fromEntries(Object.keys(s).map((k) => [k, at10(sum[k as keyof typeof sum])])),
+        Object.fromEntries(
+          Object.keys(s).map((k) => [
+            k,
+            (sum[k as keyof typeof sum] ?? null) === null
+              ? null
+              : at10(sum[k as keyof typeof sum] as string),
+          ]),
+        ),
       ).toEqual(s);
     });
   }
