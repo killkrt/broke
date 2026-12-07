@@ -121,9 +121,9 @@ async function verify(page: Page) {
   // Every headline figure explains itself when its (i) is pressed, one at a time (M5-T13).
   const infos = page.locator(".info-btn:visible");
   // The last one arrives with the returns.
-  await infos.nth(10).waitFor({ timeout: 30_000 });
-  assert.equal(await infos.count(), 11);
-  for (let i = 0; i < 11; i++) {
+  await infos.nth(11).waitFor({ timeout: 30_000 });
+  assert.equal(await infos.count(), 12, "11 figures and, from M18, the total gain");
+  for (let i = 0; i < 12; i++) {
     await infos.nth(i).click();
     const open = page.locator(".info-tip:popover-open");
     await open.waitFor();
