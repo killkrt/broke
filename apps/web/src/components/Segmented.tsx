@@ -6,6 +6,8 @@ export function Segmented<T extends string>(props: {
   options: readonly T[];
   value: T;
   text: (option: T) => string;
+  /** What an option shows, as the browser's tooltip on pointing at it. */
+  hint?: (option: T) => string;
   onChange: (option: T) => void;
   children?: ReactNode;
 }) {
@@ -17,6 +19,7 @@ export function Segmented<T extends string>(props: {
           key={o}
           type="button"
           aria-pressed={props.value === o}
+          title={props.hint?.(o)}
           onClick={() => props.onChange(o)}
         >
           {props.text(o)}
