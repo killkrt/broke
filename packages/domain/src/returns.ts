@@ -91,6 +91,12 @@ export interface PerformancePoint {
   readonly gain: DecimalString;
   /** G_d / N_d; null when N_d ≤ 0. */
   readonly simple: DecimalString | null;
+  /** K_d: invested capital, the cost of what is held. */
+  readonly cost: DecimalString;
+  /** V_d − K_d: gain/loss on cost of what is held, EUR. */
+  readonly onCost: DecimalString;
+  /** (V_d − K_d) / K_d; null when K_d is 0. */
+  readonly onCostPercent: DecimalString | null;
   /** W_d / max W − 1 over the horizon, on the TWR: 0 or negative. */
   readonly drawdown: DecimalString;
 }
@@ -167,6 +173,9 @@ export function performance(
       deposited: toDecimalString(netDeposits),
       gain: toDecimalString(gain),
       simple: netDeposits.greaterThan(ZERO) ? toDecimalString(gain.div(netDeposits)) : null,
+      cost: toDecimalString(d.cost),
+      onCost: toDecimalString(d.value.minus(d.cost)),
+      onCostPercent: d.cost.isZero() ? null : toDecimalString(d.value.minus(d.cost).div(d.cost)),
       drawdown: toDecimalString(growth.div(peak).minus(ONE)),
     });
   };

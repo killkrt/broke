@@ -39,3 +39,4 @@ Exit criteria: the list of Totale and of a portfolio has a horizon switch `Sempr
 - [x] M18-T2: close: `npm run check`, `npm run e2e`, manual check, review note.
 - [x] M18-T3 (asked on 2026-12-07, chosen by the user): "Guadagno totale" in the headline (value − net deposits + income, % on net deposits); four more portfolio charts: Versato (value and net deposits), Guadagno, Rend. semplice, Drawdown; domain.md "Total gain and simple return" with Example E continued; e2e steps.
 - [x] M18-T4: close again: check, e2e, review note, test image; `e2e/run.sh --only` (asked by the user: the full run takes about 25 minutes).
+- [x] M18-T5 (asked on 2026-12-07): gain/loss on cost over time (the figure of Getquin); "Guadagno" becomes one chart with `Sul carico · Totale` and `€ · %` ("Rend. semplice" folded into it, chosen by the user); realised gains as a percent of the cost of what was sold.

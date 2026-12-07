@@ -70,6 +70,8 @@ export interface PositionState {
   /** K / q for shares, K / q × 100 for bonds; 0 when nothing is held. EUR. */
   readonly averagePrice: DecimalString;
   readonly realisedGain: DecimalString;
+  /** Σ cost released by sells and redemptions (k): what was sold had cost this, EUR. */
+  readonly costReleased: DecimalString;
   /** Buy costs (fees included) minus sell and redemption proceeds (net of fees). */
   readonly netDeposits: DecimalString;
   /** Σ (gross − withheld) / rate of dividends and coupons, EUR. */
@@ -171,6 +173,7 @@ export function computePosition(type: AssetType, movements: readonly AssetMoveme
   let q = dec("0");
   let k = dec("0");
   let realised = dec("0");
+  let releasedTotal = dec("0");
   let deposits = dec("0");
   let netIncome = dec("0");
   let accrued = dec("0");
@@ -182,6 +185,7 @@ export function computePosition(type: AssetType, movements: readonly AssetMoveme
     totalCost: toDecimalString(k),
     averagePrice: toDecimalString(q.isZero() ? q : k.div(q).div(f)),
     realisedGain: toDecimalString(realised),
+    costReleased: toDecimalString(releasedTotal),
     netDeposits: toDecimalString(deposits),
     netIncome: toDecimalString(netIncome),
     accruedIncome: toDecimalString(accrued),
@@ -218,6 +222,7 @@ export function computePosition(type: AssetType, movements: readonly AssetMoveme
         // Closing the whole position releases all of K, so no rounding residue is left behind.
         const released = n.equals(q) ? k : k.div(q).times(n);
         realised = realised.plus(proceeds.minus(released));
+        releasedTotal = releasedTotal.plus(released);
         k = k.minus(released);
         q = q.minus(n);
         deposits = deposits.minus(proceeds);
@@ -288,6 +293,8 @@ export interface Totals {
   readonly totalGain: DecimalString;
   /** Total gain over net deposits; null when they are 0 or less. */
   readonly totalGainPercent: DecimalString | null;
+  /** Realised gain over the cost of what was sold; null when nothing was sold. */
+  readonly realisedPercent: DecimalString | null;
 }
 
 /** Headline numbers summed over positions (domain.md, "Headline numbers"). */
@@ -299,6 +306,7 @@ export function totals(
   let invested = dec("0");
   let deposits = dec("0");
   let realised = dec("0");
+  let released = dec("0");
   let income = dec("0");
   let taxesPaid = dec("0");
   for (const p of positions) {
@@ -306,6 +314,7 @@ export function totals(
     invested = invested.plus(dec(p.state.totalCost));
     deposits = deposits.plus(dec(p.state.netDeposits));
     realised = realised.plus(dec(p.state.realisedGain));
+    released = released.plus(dec(p.state.costReleased));
     income = income.plus(dec(p.state.netIncome)).plus(dec(p.state.accruedIncome));
     taxesPaid = taxesPaid.plus(dec(p.state.taxWithheld));
   }
@@ -323,5 +332,6 @@ export function totals(
     taxesPaid: toDecimalString(taxesPaid),
     totalGain: toDecimalString(total),
     totalGainPercent: deposits.greaterThan(0) ? toDecimalString(total.div(deposits)) : null,
+    realisedPercent: released.isZero() ? null : toDecimalString(realised.div(released)),
   };
 }

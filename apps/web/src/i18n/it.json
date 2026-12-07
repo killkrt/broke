@@ -424,6 +424,7 @@
     "down": "in calo"
   },
   "overview": {
+    "realisedPct": "{{pct}} sul costo del venduto, al lordo delle tasse",
     "value": "Valore attuale",
     "investedCapital": "Capitale investito",
     "netDeposits": "Depositi netti",
@@ -540,6 +541,15 @@
     "chartStale": "prezzo non aggiornato"
   },
   "charts": {
+    "gainBasis": "Base del guadagno",
+    "onCostBasis": "Sul carico",
+    "totalBasis": "Totale",
+    "gainUnit": "Unità",
+    "onCostLabel": "Guadagno/perdita sul carico nel tempo",
+    "onCostPctLabel": "Guadagno/perdita sul carico in percentuale nel tempo",
+    "onCostTip": "{{pct}} su un carico di {{cost}}",
+    "costTip": "carico {{cost}}",
+    "noOnCost": "Nel periodo non avevi titoli in mano.",
     "title": "Grafici",
     "kind": "Tipo di grafico",
     "value": "Valore",
@@ -547,7 +557,6 @@
     "bars": "Variazioni",
     "deposited": "Versato",
     "gain": "Guadagno",
-    "simple": "Rend. semplice",
     "drawdown": "Drawdown",
     "depositedLabel": "Valore e versato netto nel tempo",
     "gainLabel": "Guadagno totale nel tempo",

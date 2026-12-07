@@ -634,6 +634,7 @@ export function combineSeries(list: readonly (readonly SeriesDay[])[]): SeriesDa
               deposits: known.deposits.plus(d.deposits),
               withdrawals: known.withdrawals.plus(d.withdrawals),
               income: known.income.plus(d.income),
+              cost: known.cost.plus(d.cost),
               staleSince: null,
             }
           : d,
