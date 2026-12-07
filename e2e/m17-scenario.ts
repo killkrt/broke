@@ -138,7 +138,7 @@ async function run(browser: Browser, viewport: { width: number; height: number }
     await charts.getByRole("slider", { name: "Valore e versato netto nel tempo" }).waitFor();
     await shot("chart-deposited");
     await charts.getByRole("button", { name: "Guadagno", exact: true }).click();
-    await charts.getByRole("slider", { name: "Guadagno totale nel tempo" }).waitFor();
+    await charts.getByRole("slider", { name: "Guadagno/perdita sul carico nel tempo" }).waitFor();
     await shot("chart-gain");
     await charts.getByRole("button", { name: "Valore", exact: true }).click();
   }
