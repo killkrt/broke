@@ -112,6 +112,7 @@ describe("totals", () => {
       taxesPaid: "0",
       totalGain: "0",
       totalGainPercent: "0",
+      realisedPercent: null,
     });
   });
 });

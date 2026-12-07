@@ -331,15 +331,27 @@ async function m3(page: Page) {
   assert.ok((await main()).includes(signed(overview.totalGain)), "headline");
   for (const [tab, slider] of [
     ["Versato", "Valore e versato netto nel tempo"],
-    ["Guadagno", "Guadagno totale nel tempo"],
-    ["Rend. semplice", /^Rendimento semplice nel tempo/],
     ["Drawdown", /^Drawdown nel tempo/],
+    ["Guadagno", "Guadagno/perdita sul carico nel tempo"],
   ] as const) {
     await card.getByRole("button", { name: tab, exact: true }).click();
     await page.getByRole("slider", { name: slider }).waitFor();
   }
-  await card.getByRole("button", { name: "Guadagno", exact: true }).click();
+  // Gain on cost ends at the headline gain/loss; the total one at the total gain.
+  assert.ok(
+    (await tip()).startsWith(signed(overview.gain)),
+    "the gain on cost ends at the headline",
+  );
+  await card.getByRole("button", { name: "%", exact: true }).click();
+  await page
+    .getByRole("slider", { name: /^Guadagno\/perdita sul carico in percentuale/ })
+    .waitFor();
+  await card.getByRole("button", { name: "Totale", exact: true }).click();
+  await page.getByRole("slider", { name: /^Rendimento semplice nel tempo/ }).waitFor();
+  await card.getByRole("button", { name: "€", exact: true }).click();
+  await page.getByRole("slider", { name: "Guadagno totale nel tempo" }).waitFor();
   assert.ok((await tip()).startsWith(signed(lastPoint.gain)), "the gain chart ends at the total");
+  assert.ok(Math.abs(Number(lastPoint.onCost) - Number(overview.gain)) < 0.01, "gain on cost");
 
   await card.getByRole("button", { name: "Rendimento", exact: true }).click();
   await page.getByRole("slider", { name: "Rendimento TWR nel tempo" }).waitFor();

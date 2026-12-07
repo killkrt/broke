@@ -114,6 +114,8 @@ describe("overview", () => {
     expect(o.incomeReceived).toBe("0");
     expect(o.totalGain).toBe("280");
     expect(o.totalGainPercent.slice(0, 8)).toBe("0.331360");
+    // Realised: 91 on the 624 the 6 sold units had cost (domain.md Example A).
+    expect(o.realisedPercent.slice(0, 8)).toBe("0.145833");
     expect(o.positions).toEqual([
       expect.objectContaining({
         quantity: "9",

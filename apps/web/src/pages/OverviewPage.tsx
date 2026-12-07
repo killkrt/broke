@@ -417,7 +417,13 @@ export function OverviewPage() {
                     <Named of="realised" />
                   </div>
                   <div className="kpi-value num">{formatSignedEuro(data.realisedGain)}</div>
-                  <div className="kpi-sub">{t("overview.realisedSub")}</div>
+                  <div className="kpi-sub num">
+                    {data.realisedPercent === null
+                      ? t("overview.realisedSub")
+                      : t("overview.realisedPct", {
+                          pct: formatSignedPercent(data.realisedPercent),
+                        })}
+                  </div>
                 </div>
                 <div>
                   <div className="kpi-label">

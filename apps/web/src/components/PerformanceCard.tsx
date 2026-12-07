@@ -28,11 +28,19 @@ import { BarChart } from "./charts/BarChart.tsx";
 import { LineChart } from "./charts/LineChart.tsx";
 import { ErrorAlert } from "./ErrorText.tsx";
 import { Segmented } from "./Segmented.tsx";
+import { usePreference } from "./usePreference.ts";
 
-export const CHARTS = ["value", "deposited", "gain", "twr", "simple", "bars", "drawdown"] as const;
+export const CHARTS = ["value", "deposited", "gain", "twr", "bars", "drawdown"] as const;
 export type ChartKind = (typeof CHARTS)[number];
 /** Charts made of daily points that one day cannot fill: "1G" shows the last month for them. */
-const MONTH_ON_DAY: readonly ChartKind[] = ["deposited", "gain", "simple", "bars", "drawdown"];
+const MONTH_ON_DAY: readonly ChartKind[] = ["deposited", "gain", "bars", "drawdown"];
+/** The gain chart: on the cost of what is held (as Getquin) or in all, in euro or in percent. */
+const GAIN_BASES = ["onCost", "total"] as const;
+type GainBasis = (typeof GAIN_BASES)[number];
+const GAIN_UNITS = ["eur", "pct"] as const;
+type GainUnit = (typeof GAIN_UNITS)[number];
+const isBasis = (v: unknown): v is GainBasis => GAIN_BASES.includes(v as GainBasis);
+const isUnit = (v: unknown): v is GainUnit => GAIN_UNITS.includes(v as GainUnit);
 
 type Points = Performance["points"];
 
@@ -106,6 +114,8 @@ export function PerformanceCard(props: {
   const offline = useOffline();
   const [picking, setPicking] = useState(false);
   const [choosing, setChoosing] = useState(false);
+  const [basis, setBasis] = usePreference<GainBasis>("broke.chart.gainBasis", "onCost", isBasis);
+  const [unit, setUnit] = usePreference<GainUnit>("broke.chart.gainUnit", "eur", isUnit);
   const benchmark = useBenchmark(props.portfolioId).data?.benchmark ?? null;
   const main = usePerformance(props.portfolioId, horizon);
   // One day has a single bar or point: "1G" shows the days of the last month instead.
@@ -137,9 +147,8 @@ export function PerformanceCard(props: {
       case "deposited":
         return deposited(p.points);
       case "gain":
-        return gain(p.points);
-      case "simple":
-        return simple(p.points);
+        if (basis === "total") return unit === "eur" ? gain(p.points) : simple(p.points);
+        return unit === "eur" ? onCost(p.points) : onCostPct(p.points);
       case "drawdown":
         return drawdown(p.points);
     }
@@ -192,6 +201,61 @@ export function PerformanceCard(props: {
       }))}
     />
   );
+
+  const onCost = (points: Points) => (
+    <LineChart
+      label={t("charts.onCostLabel")}
+      base={0}
+      formatTick={(v, step) => formatAxisEuro(v, step, true)}
+      points={points.map((x) => ({
+        y: Number(x.onCost),
+        dashed: x.staleSince !== null,
+        axis: axisDate(x.date, points.length),
+        tip: {
+          title: formatSignedEuro(x.onCost),
+          lines: [
+            x.onCostPercent === null
+              ? t("charts.costTip", { cost: formatEuro(x.cost) })
+              : t("charts.onCostTip", {
+                  pct: formatSignedPercent(x.onCostPercent),
+                  cost: formatEuro(x.cost),
+                }),
+            formatDate(x.date),
+            ...staleLine(x.staleSince),
+          ],
+        },
+      }))}
+    />
+  );
+
+  const onCostPct = (all: Points) => {
+    // Nothing held: no percentage.
+    const points = all.filter((x) => x.onCostPercent !== null);
+    if (points.length === 0) return <p className="empty muted">{t("charts.noOnCost")}</p>;
+    return (
+      <LineChart
+        label={t("charts.onCostPctLabel")}
+        base={0}
+        formatTick={formatAxisPercent}
+        points={points.map((x) => ({
+          y: Number(x.onCostPercent) * 100,
+          dashed: x.staleSince !== null,
+          axis: axisDate(x.date, points.length),
+          tip: {
+            title: formatSignedPercent(x.onCostPercent ?? "0"),
+            lines: [
+              t("charts.onCostTip", {
+                pct: formatSignedEuro(x.onCost),
+                cost: formatEuro(x.cost),
+              }),
+              formatDate(x.date),
+              ...staleLine(x.staleSince),
+            ],
+          },
+        }))}
+      />
+    );
+  };
 
   const simple = (all: Points) => {
     // No simple return while more was taken out than put in.
@@ -363,6 +427,24 @@ export function PerformanceCard(props: {
           <span>{benchmark?.name ?? t("benchmark.compare")}</span>
         </button>
       </div>
+      {chart === "gain" && (
+        <div className="filters">
+          <Segmented
+            label={t("charts.gainBasis")}
+            options={GAIN_BASES}
+            value={basis}
+            text={(b) => t(b === "onCost" ? "charts.onCostBasis" : "charts.totalBasis")}
+            onChange={setBasis}
+          />
+          <Segmented
+            label={t("charts.gainUnit")}
+            options={GAIN_UNITS}
+            value={unit}
+            text={(u) => (u === "eur" ? "€" : "%")}
+            onChange={setUnit}
+          />
+        </div>
+      )}
       <div className={q.isPlaceholderData ? "chart-loading" : undefined}>{body()}</div>
       <div className="chart-foot">
         <Segmented

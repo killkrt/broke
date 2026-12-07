@@ -95,7 +95,7 @@ The app shows these measures:
 Added on 2026-12-07 (asked by the user: "indicators that tell me how my investment is really going"):
 
 5. **Total gain**: value − net deposits + income received, in euro, with its percent on net deposits (the "simple return" of brokers and of Getquin); a headline figure next to the gain/loss, which stays.
-6. **More charts** beside value, TWR and changes: value and net deposits, total gain, simple return, drawdown.
+6. **More charts** beside value, TWR and changes: value and net deposits; gain, on cost (as the headline gain/loss) or total, in euro or percent (the total in percent is the simple return); drawdown. Realised gains also as a percent of the cost of what was sold.
 
 The chart horizons are: day, week, month, year to date, year, max, custom.
 

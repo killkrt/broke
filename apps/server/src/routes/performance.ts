@@ -44,6 +44,9 @@ const Performance = z
             "Total gain over net deposits; null when they are 0 or less",
           ),
           drawdown: Decimal.describe("Below the highest TWR of the horizon so far; −0.05 is −5%"),
+          cost: Decimal.describe("Invested capital: the cost of what is held, EUR"),
+          onCost: Decimal.describe("Gain/loss on cost of what is held: value − cost, EUR"),
+          onCostPercent: Decimal.nullable().describe("onCost over cost; null when nothing is held"),
         }),
       )
       .describe("One per calendar day, rounded for display"),

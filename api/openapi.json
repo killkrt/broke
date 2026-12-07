@@ -3247,6 +3247,17 @@
           "realisedGain": {
             "$ref": "#/components/schemas/DecimalInput"
           },
+          "realisedPercent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Realised gain over the cost of what was sold; null when nothing was sold"
+          },
           "incomeReceived": {
             "description": "Net dividends and coupons plus accrued interest, EUR",
             "$ref": "#/components/schemas/DecimalInput"
@@ -3340,6 +3351,7 @@
           "totalGain",
           "totalGainPercent",
           "realisedGain",
+          "realisedPercent",
           "incomeReceived",
           "incomeThisYear",
           "taxesPaid",
@@ -3437,6 +3449,25 @@
                 "drawdown": {
                   "description": "Below the highest TWR of the horizon so far; −0.05 is −5%",
                   "$ref": "#/components/schemas/DecimalInput"
+                },
+                "cost": {
+                  "description": "Invested capital: the cost of what is held, EUR",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "onCost": {
+                  "description": "Gain/loss on cost of what is held: value − cost, EUR",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "onCostPercent": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DecimalInput"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "onCost over cost; null when nothing is held"
                 }
               },
               "required": [
@@ -3447,7 +3478,10 @@
                 "deposited",
                 "gain",
                 "simple",
-                "drawdown"
+                "drawdown",
+                "cost",
+                "onCost",
+                "onCostPercent"
               ]
             },
             "description": "One per calendar day, rounded for display"
@@ -9367,6 +9401,17 @@
           "realisedGain": {
             "$ref": "#/components/schemas/Decimal"
           },
+          "realisedPercent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Realised gain over the cost of what was sold; null when nothing was sold"
+          },
           "incomeReceived": {
             "description": "Net dividends and coupons plus accrued interest, EUR",
             "$ref": "#/components/schemas/Decimal"
@@ -9461,6 +9506,7 @@
           "totalGain",
           "totalGainPercent",
           "realisedGain",
+          "realisedPercent",
           "incomeReceived",
           "incomeThisYear",
           "taxesPaid",
@@ -9559,6 +9605,25 @@
                 "drawdown": {
                   "description": "Below the highest TWR of the horizon so far; −0.05 is −5%",
                   "$ref": "#/components/schemas/Decimal"
+                },
+                "cost": {
+                  "description": "Invested capital: the cost of what is held, EUR",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "onCost": {
+                  "description": "Gain/loss on cost of what is held: value − cost, EUR",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "onCostPercent": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Decimal"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "onCost over cost; null when nothing is held"
                 }
               },
               "required": [
@@ -9569,7 +9634,10 @@
                 "deposited",
                 "gain",
                 "simple",
-                "drawdown"
+                "drawdown",
+                "cost",
+                "onCost",
+                "onCostPercent"
               ],
               "additionalProperties": false
             },

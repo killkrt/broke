@@ -424,6 +424,7 @@
     "down": "down"
   },
   "overview": {
+    "realisedPct": "{{pct}} on the cost of what was sold, before tax",
     "value": "Current value",
     "investedCapital": "Invested capital",
     "netDeposits": "Net deposits",
@@ -540,6 +541,15 @@
     "chartStale": "price not updated"
   },
   "charts": {
+    "gainBasis": "Gain basis",
+    "onCostBasis": "On cost",
+    "totalBasis": "Total",
+    "gainUnit": "Unit",
+    "onCostLabel": "Gain/loss on cost over time",
+    "onCostPctLabel": "Gain/loss on cost in percent over time",
+    "onCostTip": "{{pct}} on a cost of {{cost}}",
+    "costTip": "cost {{cost}}",
+    "noOnCost": "You held nothing in this period.",
     "title": "Charts",
     "kind": "Chart type",
     "value": "Value",
@@ -547,7 +557,6 @@
     "bars": "Changes",
     "deposited": "Deposited",
     "gain": "Gain",
-    "simple": "Simple return",
     "drawdown": "Drawdown",
     "depositedLabel": "Value and net deposits over time",
     "gainLabel": "Total gain over time",
