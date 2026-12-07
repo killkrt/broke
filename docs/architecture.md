@@ -69,7 +69,7 @@ All state is the SQLite file plus nothing else. Backup is a consistent copy of t
 | Develop | `npm run dev`: server on :3000 with reload, web on :5173 proxying `/api` |
 | Check everything | `npm run check` |
 | Regenerate the contract and web client after changing a route | `npm run contract` |
-| Review scenario in the Docker image (real browser, real price sources; `--upgrade-from main` first runs the previous image's own scenario, upgrades the volume and checks the data is unchanged through `e2e/snapshot.ts`) | `npm run e2e` or `./e2e/run.sh --upgrade-from main`; `E2E_NAME` and `E2E_PORT` give it its own container, volume, images and port, for two runs at once |
+| Review scenario in the Docker image (real browser, real price sources; `--upgrade-from main` first runs the previous image's own scenario, upgrades the volume and checks the data is unchanged through `e2e/snapshot.ts`) | `npm run e2e` or `./e2e/run.sh --upgrade-from main`; `./e2e/run.sh --only m17[,m5,…]` runs the review scenario and only those after it, to check one change quickly (a milestone closes on a full run); `E2E_NAME` and `E2E_PORT` give it its own container, volume, images and port, for two runs at once |
 | Re-record price provider fixtures (only when a provider changes) | `node apps/server/scripts/record-price-fixtures.ts` |
 | Run as in production | `docker compose up --build`, then http://localhost:8080 (data in the `broke-data` volume) |
 | Run without Docker, for someone who is not a developer | `run-broke.bat` (Windows, double-click) or `node deploy/local/start.ts`: installs, builds when the code changed, creates the first user, starts the server on :3000 and opens the browser; data in `%LOCALAPPDATA%\broke` or `~/.broke` ([install.md](install.md) §8) |

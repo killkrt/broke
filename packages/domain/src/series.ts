@@ -55,6 +55,8 @@ export interface SeriesDay {
   readonly withdrawals: Decimal;
   /** I: net income and accrued interest. */
   readonly income: Decimal;
+  /** K: invested capital, the cost of what is held after the movements of the day. */
+  readonly cost: Decimal;
   /** Date of the oldest price in use, when stale prices make up most of the value. */
   readonly staleSince: string | null;
 }
@@ -424,6 +426,26 @@ export function isStale(priceDate: string, date: string): boolean {
   return weekdaysBetween(dayNumber(priceDate), dayNumber(date)) > STALE_AFTER_WEEKDAYS;
 }
 
+/** K of one position on a day: its total cost after the movements dated up to it. Days ascending. */
+function coster(position: SeriesPosition): (day: number) => Decimal {
+  const ordered = processingOrder(position.movements);
+  const { steps } = computePosition(position.type, ordered);
+  const byDay: { day: number; cost: Decimal }[] = [];
+  for (const [i, m] of ordered.entries()) {
+    const step = steps[i];
+    if (!step) continue;
+    const day = dayNumber(m.date);
+    const lastStep = byDay.at(-1);
+    if (lastStep?.day === day) byDay[byDay.length - 1] = { day, cost: dec(step.totalCost) };
+    else byDay.push({ day, cost: dec(step.totalCost) });
+  }
+  let k = -1;
+  return (day) => {
+    while (k + 1 < byDay.length && (byDay[k + 1] as { day: number }).day <= day) k++;
+    return byDay[k]?.cost ?? ZERO;
+  };
+}
+
 /**
  * One point per calendar day from the first movement to `to` (included). Empty without movements.
  */
@@ -441,9 +463,11 @@ export function valuationSeries(positions: readonly SeriesPosition[], to: string
   if (first === null || first > last) return [];
 
   const valuers = positions.map(valuer);
+  const costs = positions.map(coster);
   const out: SeriesDay[] = [];
   for (let day = first; day <= last; day++) {
     let total = ZERO;
+    const cost = costs.reduce((a, c) => a.plus(c(day)), ZERO);
     let stale = ZERO;
     let oldest: number | null = null;
     for (const v of valuers) {
@@ -462,6 +486,7 @@ export function valuationSeries(positions: readonly SeriesPosition[], to: string
       deposits: f?.deposits ?? ZERO,
       withdrawals: f?.withdrawals ?? ZERO,
       income: f?.income ?? ZERO,
+      cost,
       staleSince: oldest !== null && stale.times(2).greaterThan(total) ? dateOf(oldest) : null,
     });
   }

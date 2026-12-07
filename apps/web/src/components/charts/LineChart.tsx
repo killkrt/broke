@@ -24,6 +24,8 @@ export function LineChart(props: {
   base: number | null;
   /** A second line to compare with, one value per point; null where it has none. */
   compare?: readonly (number | null)[] | null;
+  /** The second line is a balance (net deposits): solid steps in `series-1`, not a dashed benchmark. */
+  compareSteps?: boolean;
   formatTick: (value: number, step: number) => string;
   /** A value that holds until the next point (a balance): drawn as steps, without the gain fill. */
   stepped?: boolean;
@@ -78,7 +80,12 @@ export function LineChart(props: {
             gap = true;
             continue;
           }
-          comparePath += `${gap ? "M" : "L"}${xOf(i, box).toFixed(1)},${y(v).toFixed(1)}`;
+          const x = xOf(i, box).toFixed(1);
+          const before = compare?.[i - 1];
+          if (props.compareSteps && !gap && before != null) {
+            comparePath += `L${x},${y(before).toFixed(1)}`;
+          }
+          comparePath += `${gap ? "M" : "L"}${x},${y(v).toFixed(1)}`;
           gap = false;
         }
         const ticks = niceTicks(min, max);
@@ -132,10 +139,10 @@ export function LineChart(props: {
                 className="line-compare"
                 d={comparePath}
                 fill="none"
-                stroke="var(--bench)"
-                strokeWidth="1.6"
+                stroke={props.compareSteps ? "var(--series-1)" : "var(--bench)"}
+                strokeWidth={props.compareSteps ? "2" : "1.6"}
                 strokeLinejoin="round"
-                strokeDasharray="5 4"
+                strokeDasharray={props.compareSteps ? undefined : "5 4"}
               />
             )}
             {(props.markers ?? []).map((m) => (

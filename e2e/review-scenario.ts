@@ -121,9 +121,9 @@ async function verify(page: Page) {
   // Every headline figure explains itself when its (i) is pressed, one at a time (M5-T13).
   const infos = page.locator(".info-btn:visible");
   // The last one arrives with the returns.
-  await infos.nth(10).waitFor({ timeout: 30_000 });
-  assert.equal(await infos.count(), 11);
-  for (let i = 0; i < 11; i++) {
+  await infos.nth(11).waitFor({ timeout: 30_000 });
+  assert.equal(await infos.count(), 12, "11 figures and, from M18, the total gain");
+  for (let i = 0; i < 12; i++) {
     await infos.nth(i).click();
     const open = page.locator(".info-tip:popover-open");
     await open.waitFor();
@@ -310,6 +310,48 @@ async function m3(page: Page) {
   for (let i = 1; i < twr.length; i++) {
     assert.ok(Math.abs(twr[i] / twr[i - 1] - 1) < 0.25, `jump on ${points[i].date}`);
   }
+
+  // M18: total gain in the headline and its charts (domain.md "Total gain and simple return").
+  assert.ok(Math.abs(Number(overview.totalGain) - expected) < 0.01, "total gain");
+  const lastPoint = max.performance.points.at(-1);
+  assert.ok(Math.abs(Number(lastPoint.gain) - expected) < 0.01, "the gain line ends there");
+  assert.equal(Number(lastPoint.deposited).toFixed(2), Number(overview.netDeposits).toFixed(2));
+  assert.ok(
+    max.performance.points.every((p: { drawdown: string }) => Number(p.drawdown) <= 0),
+    "drawdown never above 0",
+  );
+  const signed = (v: string) =>
+    `${Number(v) < 0 ? "−" : "+"}${nbsp(
+      new Intl.NumberFormat("it-IT", {
+        style: "currency",
+        currency: "EUR",
+        useGrouping: "always",
+      }).format(Math.abs(Number(v))),
+    )}`;
+  assert.ok((await main()).includes(signed(overview.totalGain)), "headline");
+  for (const [tab, slider] of [
+    ["Versato", "Valore e versato netto nel tempo"],
+    ["Drawdown", /^Drawdown nel tempo/],
+    ["Guadagno", "Guadagno/perdita sul carico nel tempo"],
+  ] as const) {
+    await card.getByRole("button", { name: tab, exact: true }).click();
+    await page.getByRole("slider", { name: slider }).waitFor();
+  }
+  // Gain on cost ends at the headline gain/loss; the total one at the total gain.
+  assert.ok(
+    (await tip()).startsWith(signed(overview.gain)),
+    "the gain on cost ends at the headline",
+  );
+  await card.getByRole("button", { name: "%", exact: true }).click();
+  await page
+    .getByRole("slider", { name: /^Guadagno\/perdita sul carico in percentuale/ })
+    .waitFor();
+  await card.getByRole("button", { name: "Totale", exact: true }).click();
+  await page.getByRole("slider", { name: /^Rendimento semplice nel tempo/ }).waitFor();
+  await card.getByRole("button", { name: "€", exact: true }).click();
+  await page.getByRole("slider", { name: "Guadagno totale nel tempo" }).waitFor();
+  assert.ok((await tip()).startsWith(signed(lastPoint.gain)), "the gain chart ends at the total");
+  assert.ok(Math.abs(Number(lastPoint.onCost) - Number(overview.gain)) < 0.01, "gain on cost");
 
   await card.getByRole("button", { name: "Rendimento", exact: true }).click();
   await page.getByRole("slider", { name: "Rendimento TWR nel tempo" }).waitFor();

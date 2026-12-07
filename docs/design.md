@@ -15,7 +15,7 @@ If the reference is ambiguous or contradicts the concept, ask the user rather th
 - Simple to use; modern and pleasant look.
 - Italian or English interface (per account); numbers and dates in the language's format: `1.234,56 €` and Italian dates, or `€1,234.56` and British dates.
 - Three form factors: desktop browser, iPhone, iPad. Same visual language, navigation adapted to each.
-- The headline of every portfolio screen is current value and invested capital, then the charts.
+- The headline of every portfolio screen is current value, invested capital and total gain (M18), then the charts.
 - Prices are delayed; the time of the last update is always visible.
 - The latent tax figure is an estimate and must look like one.
 
@@ -89,7 +89,7 @@ Tokens are defined once in [design/mockups/tokens.css](design/mockups/tokens.css
 - **Segmented control**: text buttons, the selected one on `surface-2`. Used for horizons, chart type and allocation grouping.
 - **Portfolio tabs**: "Totale" plus one tab per portfolio, under the page title, as in getquin.
 - **Portfolio order**: chosen in Portafogli by dragging the grip handle at the left of a row (mouse or finger; arrows up and down from the keyboard), saved on drop; it is the order of the tabs, the sidebar, the pickers and the filters. On a phone the row's Rinomina and Elimina show their icon only.
-- **Positions table**: two-line cells (amount above, unit value below). Columns: security (logo, name, ticker, quantity chip), cost and average price, value and price, gain/loss in euro and percent. Bonds show nominal and prices as % of nominal. On iPhone the cost column is dropped and gain/loss moves under the value.
+- **Positions table**: two-line cells (amount above, unit value below). Columns: security (logo, name, ticker, quantity chip), cost and average price, value and price, gain/loss in euro and percent. Bonds show nominal and prices as % of nominal. On iPhone the cost column is dropped and gain/loss moves under the value. Above the table (M18) a horizon switch `Sempre · 1G · 1S · 1M · YTD · 1A`, kept on the device apart from the map's: `Sempre` (the default) shows the gain/loss on cost; the others show each security's change in EUR and its return over the horizon, the figures of the map, and the column is named "Variazione · 1M" and so on; a security without them shows "—".
 - **Estimate**: dashed border in `estimate`, an "≈" before the amount and a "STIMA" tag. Used for latent tax and expected dividends.
 - **Last update**: a small dot and "Aggiornato ven 27 nov, 17:35 · ritardo ~15 min" near the headline, always visible.
 - **Explanation**: an (i) button after the name of every headline figure opens a short text (press, not hover, so it works on touch); one open at a time (user's review of M5, 2026-11-30).
@@ -115,6 +115,14 @@ Tokens are defined once in [design/mockups/tokens.css](design/mockups/tokens.css
 - **Value**: line with a soft gradient fill in `gain`; dotted baseline at the horizon's starting value; current point marked; y axis on the right.
 - **Return (TWR)**: percentage line from 0% at the horizon start; benchmark as a dashed `bench` line with a legend; picking the benchmark is the button at the top right of the chart (each portfolio and the Total have their own; picking one switches to this chart).
 - **Change per period**: bars in `gain` / `loss` around zero; days up to a month, weeks up to about four months, months beyond.
+- **Chart kinds** (M18): `Valore · Versato · Guadagno · Rendimento · Variazioni · Drawdown`, on a row of their own that wraps when narrower than the card. On `1G` the kinds made of daily points (Versato, Guadagno, Variazioni, Drawdown) show the last month, saying so.
+- **Value and deposited** ("Versato"): the value line with its gain fill, net deposits as a stepped line in `series-1` (as in the plan's chart); legend under the chart with both amounts today; the tooltip adds "versato netto".
+- **Gain** ("Guadagno"): two switches above the chart, kept on the device: `Sul carico · Totale` (default Sul carico) and `€ · %` (default €). Sul carico: value − invested capital of what is held (the headline gain/loss, and Getquin's figure), in euro or in percent of that cost; days with nothing held have no percent. Totale: the total gain since the first movement in euro, or the simple return (total gain over net deposits) in percent; days with net deposits at 0 or less have no percent. A dotted zero line; none of them has a benchmark.
+- **Drawdown** (portfolio chart): how far the TWR is below its highest point in the horizon, a line from 0 without the gain fill; the same as Statistiche over the same horizon.
+- **Percent under a figure** (M18): in gain/loss, total gain and realised gains the signed percentage in the sentence under the amount is in `gain` or `loss`, the rest of the sentence muted.
+- **Chart kinds' tooltips** (M18): each kind of chart, and each choice of the gain chart, says what it shows in the browser's tooltip on pointing at it (`title`); nothing on touch.
+- **Realised gains figure** (M18): under the amount, "+14,58% sul costo del venduto, al lordo delle tasse"; without sales, "dalle vendite, al lordo delle tasse" as before.
+- **Total gain figure** (headline, M18): "Guadagno totale" after the invested capital, signed and in `gain` / `loss`, "+4,10% sul versato netto" under it; (i) explains it.
 - **Allocation**: ring with gaps between segments, total in the middle, a list with amount and percent next to it; grouping by type, currency, security, area (countries under each area on the page). More than six groups: the sixth colour stands for all the others.
 - **Horizons**: `1G`, `1S`, `1M`, `YTD`, `1A`, `Max`, and a calendar button for a custom range. `1G` shows the last session minute by minute against the previous close (dotted line).
 - **Heat map** (Statistiche): months × years, each cell tinted `gain` or `loss` with strength proportional to the return (capped at ±5%), the number always written in the cell; the year total in its own column, the benchmark and the difference under it.

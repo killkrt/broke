@@ -68,7 +68,13 @@ export interface Overview {
   readonly netDeposits: string;
   readonly gain: string;
   readonly gainPercent: string;
+  /** Value − net deposits + income received. */
+  readonly totalGain: string;
+  /** Total gain over net deposits; null when they are 0 or less. */
+  readonly totalGainPercent: string | null;
   readonly realisedGain: string;
+  /** Realised gain over the cost of what was sold; null when nothing was sold. */
+  readonly realisedPercent: string | null;
   /** Net dividends and coupons plus accrued interest, since the first movement. */
   readonly incomeReceived: string;
   /** The same, for movements dated in the current calendar year (Rome). */
@@ -231,6 +237,9 @@ export async function overview(
     netDeposits: total.netDeposits,
     gain: total.gain,
     gainPercent: total.gainPercent,
+    totalGain: total.totalGain,
+    totalGainPercent: total.totalGainPercent,
+    realisedPercent: total.realisedPercent,
     realisedGain: total.realisedGain,
     incomeReceived: total.incomeReceived,
     incomeThisYear,

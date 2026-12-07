@@ -85,12 +85,17 @@ Left out: automatic recording of coupons, yield to maturity, duration, and infla
 
 ### Return measures
 
-The app shows four measures:
+The app shows these measures:
 
 1. **TWR % over time**: percentage return that neutralises deposits and withdrawals. It is the main curve and the one comparable with a benchmark.
 2. **Gain/loss**: current value minus invested capital, in euro and in percent.
 3. **Change per period**: bars with the change of each day, week or month, net of deposits.
 4. **Personal annual return (XIRR)**: annualised return that takes into account when the deposits happened.
+
+Added on 2026-12-07 (asked by the user: "indicators that tell me how my investment is really going"):
+
+5. **Total gain**: value − net deposits + income received, in euro, with its percent on net deposits (the "simple return" of brokers and of Getquin); a headline figure next to the gain/loss, which stays.
+6. **More charts** beside value, TWR and changes: value and net deposits; gain, on cost (as the headline gain/loss) or total, in euro or percent (the total in percent is the simple return); drawdown. Realised gains also as a percent of the cost of what was sold.
 
 The chart horizons are: day, week, month, year to date, year, max, custom.
 

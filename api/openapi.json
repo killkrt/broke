@@ -3229,8 +3229,34 @@
           "gainPercent": {
             "$ref": "#/components/schemas/DecimalInput"
           },
+          "totalGain": {
+            "description": "Value − net deposits + income received, EUR",
+            "$ref": "#/components/schemas/DecimalInput"
+          },
+          "totalGainPercent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Total gain over net deposits; null when they are 0 or less"
+          },
           "realisedGain": {
             "$ref": "#/components/schemas/DecimalInput"
+          },
+          "realisedPercent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Realised gain over the cost of what was sold; null when nothing was sold"
           },
           "incomeReceived": {
             "description": "Net dividends and coupons plus accrued interest, EUR",
@@ -3322,7 +3348,10 @@
           "netDeposits",
           "gain",
           "gainPercent",
+          "totalGain",
+          "totalGainPercent",
           "realisedGain",
+          "realisedPercent",
           "incomeReceived",
           "incomeThisYear",
           "taxesPaid",
@@ -3397,13 +3426,62 @@
                     }
                   ],
                   "description": "Date of the oldest price in use, when prices older than five trading days make up most of the value"
+                },
+                "deposited": {
+                  "description": "Net deposits since the first movement, EUR",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "gain": {
+                  "description": "Total gain since the first movement: value − net deposits + income, EUR",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "simple": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DecimalInput"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Total gain over net deposits; null when they are 0 or less"
+                },
+                "drawdown": {
+                  "description": "Below the highest TWR of the horizon so far; −0.05 is −5%",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "cost": {
+                  "description": "Invested capital: the cost of what is held, EUR",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "onCost": {
+                  "description": "Gain/loss on cost of what is held: value − cost, EUR",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "onCostPercent": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DecimalInput"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "onCost over cost; null when nothing is held"
                 }
               },
               "required": [
                 "date",
                 "value",
                 "twr",
-                "staleSince"
+                "staleSince",
+                "deposited",
+                "gain",
+                "simple",
+                "drawdown",
+                "cost",
+                "onCost",
+                "onCostPercent"
               ]
             },
             "description": "One per calendar day, rounded for display"
@@ -9305,8 +9383,34 @@
           "gainPercent": {
             "$ref": "#/components/schemas/Decimal"
           },
+          "totalGain": {
+            "description": "Value − net deposits + income received, EUR",
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "totalGainPercent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Total gain over net deposits; null when they are 0 or less"
+          },
           "realisedGain": {
             "$ref": "#/components/schemas/Decimal"
+          },
+          "realisedPercent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Realised gain over the cost of what was sold; null when nothing was sold"
           },
           "incomeReceived": {
             "description": "Net dividends and coupons plus accrued interest, EUR",
@@ -9399,7 +9503,10 @@
           "netDeposits",
           "gain",
           "gainPercent",
+          "totalGain",
+          "totalGainPercent",
           "realisedGain",
+          "realisedPercent",
           "incomeReceived",
           "incomeThisYear",
           "taxesPaid",
@@ -9475,13 +9582,62 @@
                     }
                   ],
                   "description": "Date of the oldest price in use, when prices older than five trading days make up most of the value"
+                },
+                "deposited": {
+                  "description": "Net deposits since the first movement, EUR",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "gain": {
+                  "description": "Total gain since the first movement: value − net deposits + income, EUR",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "simple": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Decimal"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Total gain over net deposits; null when they are 0 or less"
+                },
+                "drawdown": {
+                  "description": "Below the highest TWR of the horizon so far; −0.05 is −5%",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "cost": {
+                  "description": "Invested capital: the cost of what is held, EUR",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "onCost": {
+                  "description": "Gain/loss on cost of what is held: value − cost, EUR",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "onCostPercent": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Decimal"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "onCost over cost; null when nothing is held"
                 }
               },
               "required": [
                 "date",
                 "value",
                 "twr",
-                "staleSince"
+                "staleSince",
+                "deposited",
+                "gain",
+                "simple",
+                "drawdown",
+                "cost",
+                "onCost",
+                "onCostPercent"
               ],
               "additionalProperties": false
             },

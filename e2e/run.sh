@@ -2,6 +2,9 @@
 # Runs the review scenario against the Docker image, from a clean install, then checks that the
 # data survives a restart. With --upgrade-from <git-ref>, the volume is first created by the image
 # built from that ref (e.g. main = M0) and then upgraded to the current image.
+# With --only m17[,m5,...] only those scenarios run after the review scenario (which builds the
+# data every other one uses): for checking one change quickly; a milestone closes on a full run.
+# m17 brings m11 (its cash), m6 brings m5 (its data).
 # Uses its own container, volume and port; never touches the broke-data volume. Two runs at the
 # same time (two worktrees) need different ones: E2E_NAME names container, volume and images,
 # E2E_PORT the port.
@@ -14,7 +17,18 @@ VOLUME=$NAME-data
 IMAGE=broke:${NAME#broke-}
 SHOTS=${SHOTS:-}
 FROM_REF=""
-[[ "${1:-}" == "--upgrade-from" ]] && FROM_REF=${2:?git ref}
+ONLY=""
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --upgrade-from) FROM_REF=${2:?git ref}; shift 2 ;;
+    --only) ONLY=",${2:?scenarios, e.g. m17,m5},"; shift 2 ;;
+    *) echo "Unknown option $1" >&2; exit 2 ;;
+  esac
+done
+[[ $ONLY == *,m17,* ]] && ONLY="$ONLY"m11,
+[[ $ONLY == *,m6,* ]] && ONLY="$ONLY"m5,
+# True when the scenario runs: always without --only.
+want() { [[ -z "$ONLY" || $ONLY == *,$1,* ]]; }
 
 cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
@@ -85,20 +99,21 @@ docker restart "$NAME" >/dev/null
 wait_healthy
 BASE_URL="http://localhost:$PORT" node e2e/review-scenario.ts check
 # M9: portfolios reordered, on the review scenario's portfolios; their order is put back.
-BASE_URL="http://localhost:$PORT" node e2e/m9-scenario.ts
+want m9 && BASE_URL="http://localhost:$PORT" node e2e/m9-scenario.ts
 # M10: the Statistiche page, on the same data.
-BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m10-scenario.ts
+want m10 && BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m10-scenario.ts
 # M11: Liquidità, following Example R through the forms; net worth over the same portfolios.
-BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m11-scenario.ts
+want m11 && BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m11-scenario.ts
 # M13: the interface in English, chosen in Settings; an Italian browser still sees Italian.
-BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m13-scenario.ts
+want m13 && BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m13-scenario.ts
 # M14: the theme chosen on this device, applied before the first paint.
-BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m14-scenario.ts
+want m14 && BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m14-scenario.ts
 # M15: a savings plan, domain.md Example S, built through the forms; kept for the backup below.
-BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m15-scenario.ts
+want m15 && BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m15-scenario.ts
 # M17: the seven new charts and statistics, on the same data.
-BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m17-scenario.ts
+want m17 && BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m17-scenario.ts
 
+if want m5; then
 # M5: import, export, accounts, backup; then the backup restored on a second, empty server
 # (the cash of M11 and the plans of M15 included: snapshot.ts compares them too).
 BACKUP=$(mktemp -d)/backup.sqlite
@@ -113,7 +128,9 @@ BASE_URL="http://localhost:$PORT" BACKUP="$BACKUP" node e2e/m5-scenario.ts resto
 [[ "$ANNA" == "$(BASE_URL="http://localhost:$PORT" node e2e/snapshot.ts)" ]] || { echo "restore changed anna's data"; exit 1; }
 [[ "$BRUNO" == "$(BASE_URL="http://localhost:$PORT" USERNAME_E2E=bruno node e2e/snapshot.ts)" ]] || { echo "restore changed bruno's data"; exit 1; }
 echo "second machine: data unchanged"
+fi
 
+if want m6; then
 # M6: the installed app, on the same data. The "next" version differs by its page title only.
 docker build -q -t "$IMAGE-next" - >/dev/null <<DOCKERFILE
 FROM $IMAGE
@@ -123,9 +140,11 @@ USER node
 DOCKERFILE
 NEXT="docker rm -f $NAME; docker run -d --name $NAME -p $PORT:3000 -v $VOLUME:/data --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges $IMAGE-next"
 BASE_URL="http://localhost:$PORT" NAME="$NAME" START_NEXT="$NEXT" node e2e/m6-scenario.ts
-rm -f "$BACKUP"
+fi
+rm -f "${BACKUP:-}"
 docker rm -f "$NAME" >/dev/null
 docker volume rm "$VOLUME" >/dev/null 2>&1 || true
+[[ -n "$ONLY" ]] && echo "ONLY these scenarios ran, besides the review scenario:${ONLY//,/ }"
 if [[ -n "$SKIP_BENCHMARK" ]]; then
   echo "e2e: ok EXCEPT the benchmark step of M4, skipped because onvista answered 429; run again later"
 else

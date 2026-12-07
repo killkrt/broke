@@ -95,7 +95,7 @@ All in EUR, for a portfolio; for the Total view, summed over the user's portfoli
 | **Invested capital** (headline) | Σ `K` over open positions. |
 | **Net deposits** (detail) | Σ buy costs (fees included) − Σ sell proceeds (net of fees). |
 | **Gain/loss** | `V − invested capital`; percent = gain / invested capital. Unrealised only, as in the concept. |
-| **Realised gain** (position detail) | Σ realised gains of sells. |
+| **Realised gain** (position detail) | Σ realised gains of sells. Its percent (M18, asked by the user on 2026-12-07): realised gain ÷ Σ cost released `k` of the sells and redemptions; none when that cost is 0 (nothing sold, or only units that cost nothing). Example A: `91 / 624` = **+14.58%** (14.5833…). |
 | **Income received** | Σ net income (gross − withheld) + Σ accrued received on sells − Σ accrued paid on buys, converted at each movement's rate. |
 | **Taxes paid** | Σ `tax` movements + Σ tax withheld on income. |
 
@@ -179,6 +179,35 @@ Shown only for horizons of at least 365 days; for shorter horizons the annualise
 Two or more flows with no sign change (everything lost, or nothing invested) have no XIRR: "—". The length of the horizon is counted from its first non-zero flow (`s` when `V_s` is not 0).
 
 **Example K.** `−5 000` on 2024-03-15 (value at the start), `−1 000` on 2024-09-02, `+300` on 2025-01-20, `+700` on 2025-06-30, `+5 600` on 2025-11-28. And a loss: `−1 000` on 2024-01-01, `+600` on 2025-06-01.
+
+### 5. Total gain and simple return (M18)
+
+What the investment has earned in all, asked by the user on 2026-12-07 ("how is it really going"). For each day `d` of the series, counted from the first movement (not from the start of a horizon):
+
+- **Net deposits** `N_d = Σ_{k ≤ d} (B_k − S_k)`;
+- **Income to date** `C_d = Σ_{k ≤ d} I_k`;
+- **Total gain** `G_d = V_d − N_d + C_d`: prices, realised gains, income net of withholding, fees; before capital gains tax and stamp duty, like every return (confirmed by the user on 2026-12-07). It equals the sum of the daily changes up to `d` (Change per period);
+- **Simple return** `G_d / N_d`, the gain on the net deposits (the "simple return" of brokers and trackers); none when `N_d ≤ 0`.
+
+- **Gain/loss on cost** (asked by the user on 2026-12-07, the figure of Getquin): `V_d − K_d`, with `K_d` the invested capital (Σ `K` of the positions after the movements dated up to `d`); percent `(V_d − K_d) / K_d`, none when `K_d` is 0. Today it is the headline gain/loss.
+
+Headline: **total gain** `V − net deposits + income received`, the same as `G` today, and its percent on the net deposits (none when they are 0 or less).
+
+**Drawdown of the chart**: over a horizon `(s, e]`, `W_d / max(W_k, s ≤ k ≤ d) − 1` with `W` the TWR growth from `s` (`W_s = 1`): the drawdown of Statistics, one value per point.
+
+**Example E, continued.** Day 4: dividend net 30.00, close 105, `V = 1 575`.
+
+| Day | `N_d` | `C_d` | `G_d` | Simple | TWR growth | Drawdown (max) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 1 000 | 0 | 0 | 0 | 1 | 0 |
+| 1 | 1 000 | 0 | +100 | +10.00% | 1.10 | 0 |
+| 2 | 2 100 | 0 | −120 | −5.7142…% (`−120 / 2 100`) | 0.99 | −10.00% |
+| 3 | 1 575 | 0 | 0 | 0 | 1.05 | −4.5454…% (`1.05 / 1.10 − 1`) |
+| 4 | 1 575 | 30 | +30 | +1.9047…% (`30 / 1 575`) | 1.07 (`r_4 = 30 / 1 575`) | −2.7272…% (`1.07 / 1.10 − 1`) |
+
+Invested capital `K_d`: 1 000, 1 000, 2 100, then the sell of 5 at the average 105 leaves `15 × 105 = 1 575`, and 1 575 on day 4. Gain/loss on cost: 0, **+100** (+10.00%), **−120** (−5.7142…%), **0**, **0**: on day 4 the dividend is in the total gain (+30) but not on cost.
+
+Headline on day 4: total gain **+30.00**, **+1.9047…%**. Over `(1, 4]`: the drawdown is 0 on day 1, then −10.00%, −4.5454…%, −2.7272…% (the peak is day 1); `N`, `C`, `G` and the simple return are the same as over the max horizon.
 
 ### Examples over a series
 

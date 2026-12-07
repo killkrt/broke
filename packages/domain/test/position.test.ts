@@ -110,6 +110,9 @@ describe("totals", () => {
       realisedGain: "0",
       incomeReceived: "0",
       taxesPaid: "0",
+      totalGain: "0",
+      totalGainPercent: "0",
+      realisedPercent: null,
     });
   });
 });

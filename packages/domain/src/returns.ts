@@ -85,6 +85,20 @@ export interface PerformancePoint {
   /** Cumulative TWR from the start of the horizon, as a fraction. */
   readonly twr: DecimalString;
   readonly staleSince: string | null;
+  /** N_d: net deposits since the first movement (domain.md "Total gain and simple return"). */
+  readonly deposited: DecimalString;
+  /** G_d = V_d − N_d + C_d: total gain since the first movement, EUR. */
+  readonly gain: DecimalString;
+  /** G_d / N_d; null when N_d ≤ 0. */
+  readonly simple: DecimalString | null;
+  /** K_d: invested capital, the cost of what is held. */
+  readonly cost: DecimalString;
+  /** V_d − K_d: gain/loss on cost of what is held, EUR. */
+  readonly onCost: DecimalString;
+  /** (V_d − K_d) / K_d; null when K_d is 0. */
+  readonly onCostPercent: DecimalString | null;
+  /** W_d / max W − 1 over the horizon, on the TWR: 0 or negative. */
+  readonly drawdown: DecimalString;
 }
 
 export interface Performance {
@@ -137,23 +151,43 @@ export function performance(
   let change = ZERO;
   let deposits = ZERO;
   let growth = ONE;
+  let peak = ONE;
+  // N and C from the first movement, whatever the horizon.
+  let netDeposits = ZERO;
+  let income = ZERO;
+  const accrue = (d: SeriesDay) => {
+    netDeposits = netDeposits.plus(d.deposits).minus(d.withdrawals);
+    income = income.plus(d.income);
+  };
+  for (let i = 0; i <= is; i++) accrue(days[i] as SeriesDay);
   const points: PerformancePoint[] = [];
   const point = (i: number) => {
     if (!detail) return;
     const d = days[i] as SeriesDay;
+    const gain = d.value.minus(netDeposits).plus(income);
     points.push({
       date: d.date,
       value: toDecimalString(d.value),
       twr: toDecimalString(growth.minus(ONE)),
       staleSince: d.staleSince,
+      deposited: toDecimalString(netDeposits),
+      gain: toDecimalString(gain),
+      simple: netDeposits.greaterThan(ZERO) ? toDecimalString(gain.div(netDeposits)) : null,
+      cost: toDecimalString(d.cost),
+      onCost: toDecimalString(d.value.minus(d.cost)),
+      onCostPercent: d.cost.isZero() ? null : toDecimalString(d.value.minus(d.cost).div(d.cost)),
+      drawdown: toDecimalString(growth.div(peak).minus(ONE)),
     });
   };
   if (is >= 0) point(is);
   for (let i = is + 1; i <= ie; i++) {
+    const d = days[i] as SeriesDay;
     change = change.plus(changes[i] as Decimal);
-    deposits = deposits.plus((days[i] as SeriesDay).deposits);
+    deposits = deposits.plus(d.deposits);
+    accrue(d);
     const r = returns[i] as Decimal;
     if (!r.isZero()) growth = growth.times(ONE.plus(r));
+    if (growth.greaterThan(peak)) peak = growth;
     point(i);
   }
 

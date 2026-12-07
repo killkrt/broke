@@ -36,6 +36,17 @@ const Performance = z
           staleSince: CalendarDate.nullable().describe(
             "Date of the oldest price in use, when prices older than five trading days make up most of the value",
           ),
+          deposited: Decimal.describe("Net deposits since the first movement, EUR"),
+          gain: Decimal.describe(
+            "Total gain since the first movement: value − net deposits + income, EUR",
+          ),
+          simple: Decimal.nullable().describe(
+            "Total gain over net deposits; null when they are 0 or less",
+          ),
+          drawdown: Decimal.describe("Below the highest TWR of the horizon so far; −0.05 is −5%"),
+          cost: Decimal.describe("Invested capital: the cost of what is held, EUR"),
+          onCost: Decimal.describe("Gain/loss on cost of what is held: value − cost, EUR"),
+          onCostPercent: Decimal.nullable().describe("onCost over cost; null when nothing is held"),
         }),
       )
       .describe("One per calendar day, rounded for display"),

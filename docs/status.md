@@ -1,13 +1,13 @@
 # broke — Status
 
-Updated: 2026-12-04
+Updated: 2026-12-07
 
 ## Now
 
 - **Release:** `2026.12.04-c304199` (M17), also `latest` on Docker Hub; tags `m0`–`m15` point into the old history (gitea only), `m16` onwards into the public one.
-- **Milestone:** none open. M17 approved by the user on 2026-12-04, merged into `main`, tagged `m17`, released and pushed to `gitea` and `github`.
-- **Next action:** wait for the user's next request; it becomes M18 (refine its tasks first, workflow "Starting a milestone").
-- **Benchmark e2e owed:** on 2026-12-04 onvista answered 429 (rate limit) to this address all day, so `npm run e2e` now asks onvista first and, on a 429, skips only M4's benchmark step, saying so at the start and at the end. Everything else passed on 2026-12-04; rerun when onvista answers again to cover the benchmark. In M17 the skipped step also leaves beta, the correlation with the benchmark and the benchmark's rolling line checked by the engine and API tests only, not in the browser.
+- **Milestone:** none open. M18 approved by the user on 2026-12-07, merged into `main`, tagged `m18`, released and pushed to `gitea` and `github`.
+- **Next action:** wait for the user's next request; it becomes M19 (refine its tasks first, workflow "Starting a milestone").
+- **Benchmark e2e owed:** on 2026-12-04 onvista answered 429 (rate limit) to this address all day, so `npm run e2e` now asks onvista first and, on a 429, skips only M4's benchmark step, saying so at the start and at the end. Everything else passed on 2026-12-04 and again on 2026-12-07 (M18); rerun when onvista answers again to cover the benchmark. In M17 the skipped step also leaves beta, the correlation with the benchmark and the benchmark's rolling line checked by the engine and API tests only, not in the browser.
 - **Docker on a PC (2026-12-04, outside milestones):** [deploy/compose/compose.yaml](../deploy/compose/compose.yaml) runs the public `killkrt/broke:latest` image on any computer with Docker (port 8080, named volume `broke-data`); guide in [install.md](install.md) section 9. The file downloads from GitHub's raw URL, since the repository is public. Image not yet started through this file.
 - **Repositories (D37):** one history on `gitea` and `github`, every push checked by the pre-push hook (`.githooks/pre-push`). `main` restarted on 2026-12-04 on top of the public GitHub history; the old history is only on gitea, branch `archive/pre-public`.
 
@@ -49,3 +49,4 @@ None.
 | M15 — Savings plan (PAC) | [reviews/M15.md](reviews/M15.md) | approved | 2026-12-04 |
 | M16 — Theme switch in the top bar | [reviews/M16.md](reviews/M16.md) | approved | 2026-12-04 |
 | M17 — More charts and statistics | [reviews/M17.md](reviews/M17.md) | approved | 2026-12-04 |
+| M18 — List horizon, total gain and more charts | [reviews/M18.md](reviews/M18.md) | approved | 2026-12-07 |
