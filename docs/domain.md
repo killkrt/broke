@@ -95,7 +95,7 @@ All in EUR, for a portfolio; for the Total view, summed over the user's portfoli
 | **Invested capital** (headline) | Σ `K` over open positions. |
 | **Net deposits** (detail) | Σ buy costs (fees included) − Σ sell proceeds (net of fees). |
 | **Gain/loss** | `V − invested capital`; percent = gain / invested capital. Unrealised only, as in the concept. |
-| **Realised gain** (position detail) | Σ realised gains of sells. Its percent (M18, asked by the user on 2026-12-07): realised gain ÷ Σ cost released `k` of the sells and redemptions; none when nothing was sold. Example A: `91 / 624` = **+14.58%** (14.5833…). |
+| **Realised gain** (position detail) | Σ realised gains of sells. Its percent (M18, asked by the user on 2026-12-07): realised gain ÷ Σ cost released `k` of the sells and redemptions; none when that cost is 0 (nothing sold, or only units that cost nothing). Example A: `91 / 624` = **+14.58%** (14.5833…). |
 | **Income received** | Σ net income (gross − withheld) + Σ accrued received on sells − Σ accrued paid on buys, converted at each movement's rate. |
 | **Taxes paid** | Σ `tax` movements + Σ tax withheld on income. |
 

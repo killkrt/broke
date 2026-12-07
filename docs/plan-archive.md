@@ -392,3 +392,17 @@ Exit criteria: on every page of desktop and iPad the switch flips the theme at o
 - [x] **M17-T8 Fixes from the milestone code review.** Price and purchases: a position closed before a split recorded only in another portfolio is drawn in today's units like its price; prices keep eight decimals (a crypto-asset under a cent). Review scenarios: selectors that the new cards made ambiguous are exact; the old image's scenario also skips the benchmark when onvista answers 429.
 
 **Exit criteria:** every number of the seven agrees with its example in domain.md; each chart works on desktop, iPad and iPhone, in both themes and both languages, and offline in the installed app; `npm run check` and the review scenario pass; the user approves.
+
+## M18 — Horizon of the positions list, total gain and more charts
+
+Request (2026-12-07): in the positions list, a way to choose the horizon of the gain/loss column (since always, day, week, month, …).
+
+Exit criteria: the list of Totale and of a portfolio has a horizon switch `Sempre · 1G · 1S · 1M · YTD · 1A`, kept on the device; `Sempre` shows the gain/loss on cost as today; any other shows, per security, its change in EUR and its return (TWR) over the horizon, the same figures as the map; on iPhone the figures under the value follow the same choice.
+
+- [x] M18-T1: horizon switch on the positions list (web only, data from `/api/positions/map`); design.md; e2e step.
+- [x] M18-T2: close: `npm run check`, `npm run e2e`, manual check, review note.
+- [x] M18-T3 (asked on 2026-12-07, chosen by the user): "Guadagno totale" in the headline (value − net deposits + income, % on net deposits); four more portfolio charts: Versato (value and net deposits), Guadagno, Rend. semplice, Drawdown; domain.md "Total gain and simple return" with Example E continued; e2e steps.
+- [x] M18-T4: close again: check, e2e, review note, test image; `e2e/run.sh --only` (asked by the user: the full run takes about 25 minutes).
+- [x] M18-T5 (asked on 2026-12-07): gain/loss on cost over time (the figure of Getquin); "Guadagno" becomes one chart with `Sul carico · Totale` and `€ · %` ("Rend. semplice" folded into it, chosen by the user); realised gains as a percent of the cost of what was sold.
+- [x] M18-T6 (asked on 2026-12-07): the percentage under gain/loss, total gain and realised gains in `gain` / `loss`; a tooltip on each chart kind and gain choice saying what it shows.
+- [x] M18-T7: close: full e2e, scoped code review (no defects; the realised percent's wording fixed in domain.md); approved by the user on 2026-12-07.
