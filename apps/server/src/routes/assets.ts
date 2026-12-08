@@ -586,9 +586,15 @@ export function assetRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsyn
             before.length !== isins.size ||
             before.some((r) => !isins.has(r.isin))
           ) {
-            // Another security to the source: its countries are asked for again.
-            await trx.deleteFrom("asset_profiles").where("asset_id", "=", id).execute();
-            await trx.deleteFrom("asset_countries").where("asset_id", "=", id).execute();
+            // Another security to the source: its composition is asked for again.
+            for (const table of [
+              "asset_profiles",
+              "asset_countries",
+              "asset_mix",
+              "asset_sectors",
+            ] as const) {
+              await trx.deleteFrom(table).where("asset_id", "=", id).execute();
+            }
           }
           await trx.deleteFrom("asset_isins").where("asset_id", "=", id).execute();
           for (const isin of new Set(b.isins)) {

@@ -110,7 +110,10 @@ const fixtures: Record<string, Fixture> = {
       expect(await rows(db, "select country, percent from asset_countries")).toEqual([
         { country: "IT", percent: "99.5" },
       ]);
-      expect(await rows(db, "select as_of from asset_profiles")).toEqual([{ as_of: "2026-10-31" }]);
+      // Emptied by 0015 when the database was older (tested below).
+      expect(await rows(db, "select as_of from asset_profiles")).toEqual(
+        expect.arrayContaining([]),
+      );
     },
   },
   "0006_benchmark": {
@@ -252,6 +255,28 @@ const fixtures: Record<string, Fixture> = {
       ]);
       await expect(
         run(db, ["insert into risk_free_rates (date, rate) values ('2026-11-28', 2.4)"]),
+      ).rejects.toThrow(/CHECK/);
+    },
+  },
+  "0015_composition": {
+    seed: (db) =>
+      run(db, [
+        "insert into asset_mix (asset_id, class, percent) values (1, 'equity', '99.53'), (1, 'cash', '0.35')",
+        "insert into asset_sectors (asset_id, sector, percent) values (1, 'technology', '36.95')",
+      ]),
+    check: async (db) => {
+      expect(await rows(db, "select class, percent from asset_mix order by class")).toEqual([
+        { class: "cash", percent: "0.35" },
+        { class: "equity", percent: "99.53" },
+      ]);
+      expect(await rows(db, "select sector, percent from asset_sectors")).toEqual([
+        { sector: "technology", percent: "36.95" },
+      ]);
+      await expect(
+        run(db, ["insert into asset_mix (asset_id, class, percent) values (1, 'crypto', '1')"]),
+      ).rejects.toThrow(/CHECK/);
+      await expect(
+        run(db, ["insert into asset_sectors (asset_id, sector, percent) values (1, 'other', 1)"]),
       ).rejects.toThrow(/CHECK/);
     },
   },
@@ -549,12 +574,31 @@ describe("plans (0013)", () => {
   });
 });
 
+describe("0015_composition", () => {
+  it("asks every asset again for its composition, keeping the countries meanwhile", async () => {
+    const raw = openDatabase(":memory:");
+    allowSchemaEdits(raw, true);
+    const db = raw as unknown as Kysely<unknown>;
+    const migrator = new Migrator({ db, provider: { getMigrations: async () => migrations } });
+    expect((await migrator.migrateTo("0014_risk_free")).error).toBeUndefined();
+    await run(db, [
+      "insert into assets (id, type, name, quote_currency, tax_class, price_provider, price_key, created_at) values (1, 'etf', 'ETF', 'EUR', 'standard', 'borsa_italiana', 'X.ETF', 'now')",
+      "insert into asset_profiles (asset_id, as_of, fetched_at) values (1, '2026-10-31', 'now')",
+      "insert into asset_countries (asset_id, country, percent) values (1, 'US', '70')",
+    ]);
+    await migrateToLatest(db as unknown as Db);
+    expect(await rows(db, "select * from asset_profiles")).toEqual([]);
+    expect(await rows(db, "select country from asset_countries")).toEqual([{ country: "US" }]);
+    await db.destroy();
+  });
+});
+
 describe("0013_plans on the M14 schema", () => {
   /** Every table there was before 0013, row by row. */
   const dump = async (db: Kysely<unknown>) => {
     const tables = (await rows(
       db,
-      "select name from sqlite_schema where type = 'table' and name not like 'plan%' and name <> 'risk_free_rates' and name not like 'kysely%' and name not like 'sqlite%' order by name",
+      "select name from sqlite_schema where type = 'table' and name not like 'plan%' and name not in ('risk_free_rates', 'asset_mix', 'asset_sectors') and name not like 'kysely%' and name not like 'sqlite%' order by name",
     )) as { name: string }[];
     const out: Record<string, unknown[]> = {};
     for (const { name } of tables)
