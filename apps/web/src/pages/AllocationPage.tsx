@@ -9,7 +9,7 @@ import { TopBar } from "../Shell.tsx";
 export function AllocationPage() {
   const { t } = useTranslation();
   const [portfolioId, setPortfolioId] = usePortfolioParam();
-  const [by, setBy] = usePreference<Grouping>("broke.allocation", "type", isGrouping);
+  const [by, setBy] = usePreference<Grouping>("broke.allocation", "class", isGrouping);
   const q = useAllocation(portfolioId);
   return (
     <>

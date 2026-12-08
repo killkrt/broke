@@ -615,6 +615,7 @@
     "title": "Allocation",
     "open": "Open allocation",
     "by": "Group by",
+    "class": "Class",
     "type": "Type",
     "currency": "Currency",
     "security": "Asset",
@@ -625,6 +626,15 @@
       "etc_etn": "ETCs/ETNs",
       "bond": "Bonds",
       "crypto": "Crypto"
+    },
+    "classes": {
+      "equity": "Equities",
+      "bond": "Bonds",
+      "commodity": "Commodities",
+      "crypto": "Crypto",
+      "cash": "Cash",
+      "other": "Other",
+      "unassigned": "Unassigned"
     },
     "areas": {
       "north_america": "North America",
@@ -642,7 +652,8 @@
     "empty": "No open positions to break down.",
     "currencyHint": "Currency the asset is traded in, not that of what an ETF holds.",
     "areaHint": "Countries of the holdings in ETFs (monthly data from the source), of the company for stocks, of the issuer for bonds. Unassigned: ETCs/ETNs and assets without data.",
-    "chart": "Breakdown by {{by}}"
+    "chart": "Breakdown by {{by}}",
+    "classHint": "ETFs are split by what they hold (monthly data from the source), other assets by their type: stocks, bonds, ETCs/ETNs as commodities, crypto. Unassigned: ETFs whose source does not publish what they hold. You change an asset's class from its page."
   },
   "benchmark": {
     "title": "Choose the benchmark",

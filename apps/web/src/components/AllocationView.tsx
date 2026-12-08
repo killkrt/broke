@@ -3,9 +3,10 @@ import { Link } from "react-router";
 import { countryName, formatEuro, formatPercent } from "../format.ts";
 import type { Allocation } from "../queries.ts";
 import { Ring } from "./charts/Ring.tsx";
+import { InfoTip } from "./InfoTip.tsx";
 import { Segmented } from "./Segmented.tsx";
 
-export const GROUPINGS = ["type", "currency", "security", "area"] as const;
+export const GROUPINGS = ["class", "type", "currency", "security", "area"] as const;
 export type Grouping = (typeof GROUPINGS)[number];
 
 export const isGrouping = (v: unknown): v is Grouping =>
@@ -40,17 +41,22 @@ export function AllocationView(props: {
   }
 
   const groups: Group[] =
-    by === "type"
-      ? data.byType.map((g) => ({ ...g, label: t(`allocation.types.${g.key}`) }))
-      : by === "currency"
-        ? data.byCurrency.map((g) => ({ ...g, label: g.key }))
-        : by === "security"
-          ? data.bySecurity.map((g) => ({
-              ...g,
-              label: compact ? (g.ticker ?? g.name) : g.name,
-              href: `/posizioni/${g.assetId}${props.portfolioId === null ? "" : `?portafoglio=${props.portfolioId}`}`,
-            }))
-          : data.byArea.map((g) => ({ ...g, label: t(`allocation.areas.${g.key}`) }));
+    by === "class"
+      ? // Unassigned last, whatever its weight: it is what is not known.
+        [...data.byClass]
+          .sort((a, b) => Number(a.key === "unassigned") - Number(b.key === "unassigned"))
+          .map((g) => ({ ...g, label: t(`allocation.classes.${g.key}`) }))
+      : by === "type"
+        ? data.byType.map((g) => ({ ...g, label: t(`allocation.types.${g.key}`) }))
+        : by === "currency"
+          ? data.byCurrency.map((g) => ({ ...g, label: g.key }))
+          : by === "security"
+            ? data.bySecurity.map((g) => ({
+                ...g,
+                label: compact ? (g.ticker ?? g.name) : g.name,
+                href: `/posizioni/${g.assetId}${props.portfolioId === null ? "" : `?portafoglio=${props.portfolioId}`}`,
+              }))
+            : data.byArea.map((g) => ({ ...g, label: t(`allocation.areas.${g.key}`) }));
 
   const folded = groups.length > COLORS;
   const rest = groups.slice(COLORS - 1);
@@ -66,13 +72,18 @@ export function AllocationView(props: {
 
   return (
     <>
-      <Segmented
-        label={t("allocation.by")}
-        options={GROUPINGS}
-        value={by}
-        text={(g) => t(`allocation.${g}`)}
-        onChange={props.onBy}
-      />
+      <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
+        <Segmented
+          label={t("allocation.by")}
+          options={GROUPINGS}
+          value={by}
+          text={(g) => t(`allocation.${g}`)}
+          onChange={props.onBy}
+        />
+        {by === "class" && (
+          <InfoTip label={t("allocation.class")} text={t("allocation.classHint")} />
+        )}
+      </div>
       <div className={compact ? undefined : "alloc-full"}>
         <div className="donut-wrap">
           <Ring

@@ -25,7 +25,7 @@ const pageLink = (page: string, portfolioId: number | null) =>
 
 export function AllocationCard({ portfolioId }: { portfolioId: number | null }) {
   const { t } = useTranslation();
-  const [by, setBy] = usePreference<Grouping>("broke.allocation", "type", isGrouping);
+  const [by, setBy] = usePreference<Grouping>("broke.allocation", "class", isGrouping);
   const q = useAllocation(portfolioId);
   return (
     <section className="card" aria-label={t("allocation.title")}>
