@@ -122,8 +122,12 @@ async function verify(page: Page) {
   const infos = page.locator(".info-btn:visible");
   // The last one arrives with the returns.
   await infos.nth(11).waitFor({ timeout: 30_000 });
-  assert.equal(await infos.count(), 12, "11 figures and, from M18, the total gain");
-  for (let i = 0; i < 12; i++) {
+  assert.equal(
+    await infos.count(),
+    13,
+    "11 figures, from M18 the total gain, from M19 the class of the allocation card",
+  );
+  for (let i = 0; i < 13; i++) {
     await infos.nth(i).click();
     const open = page.locator(".info-tip:popover-open");
     await open.waitFor();
