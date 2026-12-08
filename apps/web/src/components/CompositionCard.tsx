@@ -59,7 +59,7 @@ export function CompositionCard({ asset }: { asset: Asset }) {
         <div className="composition">
           <Editing>
             <div className="field composition-choice">
-              <label htmlFor="composition-class">{t("composition.class")}</label>
+              <label htmlFor="composition-class">{t("composition.choiceLabel")}</label>
               <select
                 id="composition-class"
                 className="input-field"

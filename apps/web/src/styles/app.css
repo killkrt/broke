@@ -2464,7 +2464,7 @@ label.btn:has(input:disabled),
   border: 0;
   padding: 0;
   color: inherit;
-  font: inherit;
+  font-family: inherit;
   text-align: left;
   cursor: pointer;
 }

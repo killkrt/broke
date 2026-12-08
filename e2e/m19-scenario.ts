@@ -129,10 +129,10 @@ async function composition(page: Page) {
         0,
     );
   const before = await bondOf();
-  await card.getByLabel("Classe").selectOption({ label: "Obbligazioni" });
+  await card.getByLabel("Classe nelle tue allocazioni").selectOption({ label: "Obbligazioni" });
   await card.getByText("Scelta da te: vale in ogni tua allocazione.", { exact: false }).waitFor();
   assert.ok((await bondOf()) > before, "the choice moves the allocation");
-  await card.getByLabel("Classe").selectOption({ label: "Automatica" });
+  await card.getByLabel("Classe nelle tue allocazioni").selectOption({ label: "Automatica" });
   await card.getByText("Da ciò che l'ETF contiene, secondo la fonte.").waitFor();
   assert.equal(await bondOf(), before);
 

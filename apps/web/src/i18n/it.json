@@ -658,7 +658,6 @@
   "composition": {
     "title": "Composizione",
     "asOf": "Dati al {{date}}",
-    "class": "Classe",
     "automatic": "Automatica",
     "chosenHint": "Scelta da te: vale in ogni tua allocazione. «Automatica» torna a ciò che dicono tipo e fonte.",
     "source": {
@@ -684,7 +683,8 @@
     },
     "notPublished": "La fonte non pubblica la composizione di ETC/ETN e cripto.",
     "unknown": "La fonte non pubblica la composizione di questo ETF.",
-    "notYet": "Composizione non ancora chiesta alla fonte: arriva entro qualche minuto."
+    "notYet": "Composizione non ancora chiesta alla fonte: arriva entro qualche minuto.",
+    "choiceLabel": "Classe nelle tue allocazioni"
   },
   "benchmark": {
     "title": "Scegli il benchmark",
