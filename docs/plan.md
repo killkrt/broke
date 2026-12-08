@@ -50,7 +50,7 @@ Guardrails that matter here: 3 (recorded fixtures, onvista included), 4 (API cha
 
 Order: T1 stands alone. T2 → T3 → T4 and T5 (in parallel: disjoint files once the API of T3 is fixed) → T6.
 
-- [ ] **M19-T1 Bonds bought at issue.** Search finds a government bond by its placement ISIN.
+- [x] **M19-T1 Bonds bought at issue.** Search finds a government bond by its placement ISIN.
   - `prices/search.ts`: when an ISIN starting with `IT` resolves to nothing at all, try its two neighbours (national number ± 1, check digit recomputed) as `<ISIN>.MOT`. A neighbour is accepted only when Borsa has a price for it and OpenFIGI says `marketSector = Govt`; otherwise the answer stays "not found". The candidate is the trading security (name, coupon, maturity, price key of the neighbour) with both ISINs, the trading one first.
   - ISIN check digit (Luhn on the letters expanded to digits) as a pure function in `packages/domain`, with tests on real ISINs.
   - `POST /assets`: the identity rebuilt on the server keeps the placement ISIN (today it is rebuilt from a search by the first ISIN, which would lose it). When the trading security already exists as a shared asset, the server adds the placement ISIN to it itself: it comes from the sources, not from the client, so it does not break D15.

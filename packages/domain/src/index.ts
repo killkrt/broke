@@ -111,6 +111,7 @@ export {
   orderReference,
 } from "./import.ts";
 export { DIRECTA, guessMapping, mappingFits, TRADE_REPUBLIC } from "./import-presets.ts";
+export { ISIN_PATTERN, isinCheckDigit, isinNeighbours, isValidIsin } from "./isin.ts";
 export {
   lastDayOf,
   monthOf,

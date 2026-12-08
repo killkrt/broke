@@ -1,0 +1,11 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://api.onvista.de/api/v1/instruments/search/facet?searchValue=IT0005594491",
+    "headers": {}
+  },
+  "response": {
+    "status": 200,
+    "body": "{\"expires\":1796724359934,\"searchValue\":\"IT0005594491\",\"facets\":[{\"type\":\"STOCK\",\"label\":\"Aktien\",\"totalAmount\":0,\"finderPath\":\"/aktien/finder/\",\"results\":null},{\"type\":\"INDEX\",\"label\":\"Indizes\",\"totalAmount\":0,\"finderPath\":\"/index/finder\",\"results\":null},{\"type\":\"FUND\",\"label\":\"Fonds\",\"totalAmount\":0,\"finderPath\":\"/fonds/finder\",\"results\":null},{\"type\":\"ETF\",\"label\":\"ETF\",\"totalAmount\":0,\"finderPath\":\"/etf/finder\",\"results\":null},{\"type\":\"BOND\",\"label\":\"Anleihen\",\"totalAmount\":0,\"finderPath\":\"/anleihen/finder\",\"results\":null},{\"type\":\"CURRENCY\",\"label\":\"Devisen\",\"totalAmount\":0,\"finderPath\":\"/devisen/finder/\",\"results\":null},{\"type\":\"CRYPTO\",\"label\":\"Kryptowährungen\",\"totalAmount\":0,\"finderPath\":null,\"results\":null},{\"type\":\"COMMODITY\",\"label\":\"Rohstoffe\",\"totalAmount\":0,\"finderPath\":null,\"results\":null},{\"type\":\"FUTURE\",\"label\":\"Futures\",\"totalAmount\":0,\"finderPath\":null,\"results\":null}]}"
+  }
+}

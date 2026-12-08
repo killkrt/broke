@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://charts.borsaitaliana.it/charts/services/ChartWService.asmx/GetPricesWithVolume",
+    "body": "{\"request\":{\"SampleTime\":\"1mm\",\"TimeFrame\":\"1d\",\"RequestedDataSetType\":\"ohlc\",\"ChartPriceType\":\"price\",\"Key\":\"IT0005672024.MOT\",\"OffSet\":0,\"FromDate\":null,\"ToDate\":null,\"UseDelay\":true,\"KeyType\":\"Topic\",\"KeyType2\":\"Topic\",\"Language\":\"it-IT\"}}",
+    "headers": {}
+  },
+  "response": {
+    "status": 200,
+    "body": "{\"d\":[[1796720460000,96.3768,96.38,96.38,96.35,96.35,47000],[1796720820000,96.34,96.34,96.34,96.34,96.34,100000],[1796721600000,96.38,96.38,96.38,96.38,96.38,1000],[1796722620000,96.4,96.4,96.4,96.4,96.4,15000],[1796723040000,96.39,96.39,96.39,96.39,96.39,20000],[1796723940000,96.36,96.36,96.36,96.36,96.36,42000],[1796724180000,96.41,96.41,96.41,96.41,96.41,10000]]}"
+  }
+}

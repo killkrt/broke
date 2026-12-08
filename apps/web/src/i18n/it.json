@@ -281,6 +281,7 @@
     "editTitle": "Modifica titolo",
     "sourceFound": "Prezzi da {{provider}} ({{exchange}}), con circa 10 anni di storico.",
     "sourceNone": "Nessuna fonte di prezzi trovata: il titolo verrà creato senza prezzo automatico.",
+    "foundUnder": "Trovato con il suo ISIN di negoziazione {{trading}}: l'ISIN cercato, {{searched}}, resta associato al titolo.",
     "manualNotice": "Senza una fonte di prezzi il valore usa il prezzo dell'ultimo movimento. L'inserimento manuale del prezzo arriva più avanti.",
     "invalidIsin": "Un ISIN non è valido: 12 caratteri, due lettere iniziali e una cifra finale.",
     "bondFieldsRequired": "Per un'obbligazione servono scadenza, cedola annua e frequenza.",

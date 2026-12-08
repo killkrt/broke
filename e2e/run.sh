@@ -112,6 +112,8 @@ want m14 && BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m14-scenar
 want m15 && BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m15-scenario.ts
 # M17: the seven new charts and statistics, on the same data.
 want m17 && BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m17-scenario.ts
+# M19: a BTP Valore found by its placement ISIN; composition and asset classes.
+want m19 && BASE_URL="http://localhost:$PORT" SHOTS="$SHOTS" node e2e/m19-scenario.ts
 
 if want m5; then
 # M5: import, export, accounts, backup; then the backup restored on a second, empty server

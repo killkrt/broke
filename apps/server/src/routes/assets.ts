@@ -178,7 +178,45 @@ export function assetRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsyn
     return null;
   }
 
+  /**
+   * A shared listing gains the ISINs the sources found for it, such as the placement ISIN of a
+   * bond bought at issue (D39). They come from the sources, never from the client (D15).
+   */
+  async function addSourceIsins(
+    assetId: number,
+    provider: string | null,
+    priceKey: string | null,
+    isins: readonly string[],
+  ) {
+    if (!provider || !priceKey || isins.length === 0) return;
+    const shared = await db
+      .selectFrom("assets")
+      .select("id")
+      .where("id", "=", assetId)
+      .where("owner_id", "is", null)
+      .where("price_provider", "=", provider as "borsa_italiana")
+      .where("price_key", "=", priceKey)
+      .executeTakeFirst();
+    if (!shared) return;
+    const have = await db
+      .selectFrom("asset_isins")
+      .select("isin")
+      .where("asset_id", "=", assetId)
+      .execute();
+    const missing = isins.filter((i) => !have.some((h) => h.isin === i));
+    if (missing.length === 0 || have.length + missing.length > 5) return;
+    await db
+      .insertInto("asset_isins")
+      .values(missing.map((isin) => ({ asset_id: assetId, isin })))
+      .onConflict((oc) => oc.doNothing())
+      .execute();
+  }
+
   async function toCandidate(ownerId: number, c: AssetCandidate) {
+    const existingAssetId = await findExisting(ownerId, c);
+    if (existingAssetId !== null && c.isins.length > 1) {
+      await addSourceIsins(existingAssetId, c.provider, c.priceKey, c.isins);
+    }
     const { bond, ...rest } = c;
     return {
       ...rest,
@@ -187,7 +225,7 @@ export function assetRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsyn
       maturityDate: bond?.maturityDate ?? null,
       couponRate: bond?.couponRate ?? null,
       couponFrequency: bond?.couponFrequency ?? null,
-      existingAssetId: await findExisting(ownerId, c),
+      existingAssetId,
     };
   }
 
@@ -363,14 +401,20 @@ export function assetRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsyn
           currency: b.currency,
         };
         if (bound) {
-          const query = b.isins[0] ?? b.ticker;
-          const found =
-            deps.prices.search.recent(b.provider as string, b.priceKey as string) ??
-            (query
-              ? (await deps.prices.search.search(query).catch(() => [])).find(
-                  (c) => c.provider === b.provider && c.priceKey === b.priceKey,
-                )
-              : undefined);
+          const provider = b.provider as string;
+          const priceKey = b.priceKey as string;
+          let found = deps.prices.search.recent(provider, priceKey);
+          if (!found) {
+            // Every ISIN is asked: a bond bought at issue is found by its placement ISIN too, and
+            // the search keeps what each finds for this listing (D39).
+            const queries = b.isins.length > 0 ? [...new Set(b.isins)] : b.ticker ? [b.ticker] : [];
+            for (const query of queries) {
+              const hit = (await deps.prices.search.search(query).catch(() => [])).find(
+                (c) => c.provider === provider && c.priceKey === priceKey,
+              );
+              if (hit) found = deps.prices.search.recent(provider, priceKey) ?? hit;
+            }
+          }
           if (!found) return reply.code(422).send({ error: "price_source_unavailable" });
           identity = {
             isins: [...found.isins],
@@ -386,6 +430,7 @@ export function assetRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsyn
           isins: identity.isins,
         });
         if (existing !== null) {
+          if (bound) await addSourceIsins(existing, b.provider, b.priceKey, identity.isins);
           return reply.code(200).send(await loadOne(ownerId, existing));
         }
 

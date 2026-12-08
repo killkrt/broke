@@ -1,3 +1,4 @@
+import { ISIN_PATTERN, isinNeighbours } from "@broke/domain";
 import type { AssetType, TaxClass } from "../db/schema.ts";
 import { HttpError } from "./http.ts";
 import type { OnvistaClient, OnvistaListing, OnvistaSearchResult } from "./onvista.ts";
@@ -5,7 +6,7 @@ import { onvistaKey } from "./onvista.ts";
 import type { OpenFigiClient } from "./openfigi.ts";
 import type { AssetCandidate, PriceProvider } from "./types.ts";
 
-export const ISIN_PATTERN = /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
+export { ISIN_PATTERN };
 
 /**
  * Finds assets by ISIN, ticker or name and decides where their prices come from, in the D13
@@ -79,13 +80,17 @@ export function assetSearch(deps: {
   function remember(c: AssetCandidate | null): AssetCandidate | null {
     if (c?.provider && c.priceKey) {
       if (resolved.size > 1000) resolved.clear();
-      resolved.set(`${c.provider}|${c.priceKey}`, { candidate: c, at: Date.now() });
+      const key = `${c.provider}|${c.priceKey}`;
+      // The same listing found by its placement ISIN and by its trading one: keep both.
+      const before = recent(c.provider, c.priceKey)?.isins ?? [];
+      const isins = [...new Set([...c.isins, ...before])];
+      resolved.set(key, { candidate: { ...c, isins }, at: Date.now() });
     }
     return c;
   }
 
   async function resolveIsin(isin: string): Promise<AssetCandidate | null> {
-    return remember(await resolveNow(isin));
+    return remember((await resolveNow(isin)) ?? (await byPlacementIsin(isin)));
   }
 
   function recent(provider: string, priceKey: string): AssetCandidate | null {
@@ -93,40 +98,70 @@ export function assetSearch(deps: {
     return hit && Date.now() - hit.at < RECENT_MS ? hit.candidate : null;
   }
 
+  /** A bond quoted on MOT under this ISIN, priced by Borsa: its last price, or its last close. */
+  async function motCandidate(
+    isin: string,
+    onv: OnvistaSearchResult | undefined,
+  ): Promise<AssetCandidate | null> {
+    const key = `${isin}.MOT`;
+    const lastPrice = (await borsaQuote(key))?.price ?? (await borsaLastClose(key));
+    if (!lastPrice) return null;
+    const figiBond = await figi.bondByIsin(isin).catch(() => null);
+    return {
+      name: onv?.name ?? figiBond?.description ?? isin,
+      type: "bond",
+      bond: {
+        government: figiBond?.government ?? false,
+        couponRate: figiBond?.couponRate ?? null,
+        maturityDate: figiBond?.maturityDate ?? null,
+        // Italian BTPs pay twice a year; zero-coupon bills once (at maturity). BTP Valore (four times or
+        // two, by issue) and others: ask.
+        couponFrequency:
+          figiBond?.couponRate === "0"
+            ? 1
+            : !figiBond?.retail && /^BTPS?\b/.test(figiBond?.description ?? "")
+              ? 2
+              : null,
+      },
+      isins: [isin],
+      ticker: null,
+      exchange: "MOT",
+      currency: "EUR",
+      provider: "borsa_italiana",
+      priceKey: key,
+      lastPrice,
+    };
+  }
+
+  /**
+   * An Italian government bond bought at issue has a placement ISIN that no source knows; its
+   * trading ISIN has the national number next to it (D39). A neighbour counts only when it is
+   * quoted on MOT and OpenFIGI calls it a government bond; when both do, only a single retail
+   * issue (BTP Valore) is taken, else nothing is guessed. Both ISINs stay, the trading one first.
+   */
+  async function byPlacementIsin(isin: string): Promise<AssetCandidate | null> {
+    if (!isin.startsWith("IT")) return null;
+    const found: { candidate: AssetCandidate; retail: boolean }[] = [];
+    for (const next of isinNeighbours(isin)) {
+      const hit = await motCandidate(next, undefined);
+      if (hit?.bond?.government) {
+        const retail = (await figi.bondByIsin(next).catch(() => null))?.retail ?? false;
+        found.push({ candidate: hit, retail });
+      }
+    }
+    const retail = found.filter((f) => f.retail);
+    const pick = found.length === 1 ? found[0] : retail.length === 1 ? retail[0] : undefined;
+    if (!pick) return null;
+    const trading = pick.candidate.isins[0] as string;
+    const onv = await onvistaByIsin(trading);
+    return { ...pick.candidate, name: onv?.name ?? pick.candidate.name, isins: [trading, isin] };
+  }
+
   async function resolveNow(isin: string): Promise<AssetCandidate | null> {
     const onv = await onvistaByIsin(isin);
     // Italian shares have ISINs that start like those of government bonds.
     const isBond = onv ? onv.entityType === "BOND" : /^IT000/.test(isin);
-    const onMot = async (): Promise<AssetCandidate | null> => {
-      const key = `${isin}.MOT`;
-      const lastPrice = (await borsaQuote(key))?.price ?? (await borsaLastClose(key));
-      if (!lastPrice) return null;
-      const figiBond = await figi.bondByIsin(isin).catch(() => null);
-      return {
-        name: onv?.name ?? figiBond?.description ?? isin,
-        type: "bond",
-        bond: {
-          government: figiBond?.government ?? false,
-          couponRate: figiBond?.couponRate ?? null,
-          maturityDate: figiBond?.maturityDate ?? null,
-          // Italian BTPs pay twice a year; zero-coupon bills once (at maturity). BTP Valore (four times or
-          // two, by issue) and others: ask.
-          couponFrequency:
-            figiBond?.couponRate === "0"
-              ? 1
-              : !figiBond?.retail && /^BTPS?\b/.test(figiBond?.description ?? "")
-                ? 2
-                : null,
-        },
-        isins: [isin],
-        ticker: null,
-        exchange: "MOT",
-        currency: "EUR",
-        provider: "borsa_italiana",
-        priceKey: key,
-        lastPrice,
-      };
-    };
+    const onMot = () => motCandidate(isin, onv);
 
     if (isBond) {
       const hit = await onMot();
