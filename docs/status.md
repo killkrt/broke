@@ -25,7 +25,7 @@ None.
 
 ## Assumptions to confirm at the next review
 
-- M19 (defaults taken while refining, easy to change): classes are fixed (Azioni, Obbligazioni, Commodities, Crypto, Liquidità, Altro), no free labels; an ETF is split by what it holds, so an equity ETF also shows the fraction of cash it keeps; every ETC/ETN starts as Commodities, a crypto ETP included, until the user sets its class; the choice of a class is per user; "Classe" is the first grouping of Allocazione and "Tipo" stays; sectors only for ETFs, not for single stocks; the market of an ETF stays Milan first (point 1 of the feedback, left out).
+- M19 (defaults taken while refining, easy to change): an ETF is split by what it holds, so an equity ETF also shows the fraction of cash it keeps; the choice of a class is per user; sectors only for ETFs, not for single stocks; the market of an ETF stays Milan first (point 1 of the feedback, left out). Confirmed by the user on 2026-12-08: fixed classes, no free labels; every ETC/ETN (a crypto ETP included) is Commodities until the user chooses; "Classe" first and the default grouping, "Tipo" stays.
 - M5-T18: the order number on the PDF is the CSV's "Riferimento ordine" (same format; no CSV yet covers 1 December). If not, the next CSV would propose those orders again.
 
 ## Milestone history
