@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { countryCode, countryService } from "../src/prices/countries.ts";
+import { compositionService, countryCode } from "../src/prices/composition.ts";
 import { fixtureHttp } from "../src/prices/http.ts";
 import { FIXTURES, setup, type TestContext, userAgent } from "./helpers.ts";
 import { clients, RECORDED_AT, scenarios } from "./price-scenarios.ts";
 
-describe("country data (recorded fixtures)", () => {
+describe("composition data (recorded fixtures)", () => {
   const c = clients(fixtureHttp(FIXTURES));
 
   it("reads a fund's breakdown, a company's and an issuer's country", async () => {
@@ -16,10 +16,49 @@ describe("country data (recorded fixtures)", () => {
     expect(await scenarios.countryStock(c)).toEqual({
       asOf: null,
       weights: [{ country: "IT", percent: "100" }],
+      mix: [],
+      sectors: [],
+      unknown: [],
     });
     expect((await scenarios.countryBond(c))?.weights[0]?.country).toBe("RO");
     expect(await scenarios.countryUnknown(c)).toBeNull();
-    expect(await c.countries("etc_etn", "IE00B579F325")).toBeNull();
+    expect(await c.composition("etc_etn", "IE00B579F325")).toBeNull();
+  });
+
+  it("reads what a fund holds and its sectors from the same answer", async () => {
+    const swda = await scenarios.countriesSwda(c);
+    expect(swda?.mix).toEqual([
+      { class: "equity", percent: "99.53" },
+      { class: "cash", percent: "0.35" },
+      { class: "other", percent: "0.12" },
+    ]);
+    expect(swda?.sectors).toContainEqual({ sector: "technology", percent: "36.95" });
+    expect(swda?.sectors).toContainEqual({ sector: "cash", percent: "0.35" });
+    expect(swda?.unknown).toEqual([]);
+
+    const bonds = await scenarios.compositionBondEtf(c);
+    expect(bonds?.mix).toEqual([
+      { class: "bond", percent: "99.88" },
+      { class: "cash", percent: "0.12" },
+    ]);
+    // Banks and insurers are both financials.
+    expect(bonds?.sectors).toContainEqual({ sector: "financials", percent: "35.69" });
+    expect(bonds?.sectors).toContainEqual({ sector: "other", percent: "22.54" });
+
+    const mixed = await scenarios.compositionMultiAsset(c);
+    expect(mixed?.mix).toEqual([
+      { class: "equity", percent: "58.42" },
+      { class: "bond", percent: "41.58" },
+    ]);
+    expect(mixed?.sectors).toEqual([]);
+
+    // A sector fund's finer names fold into one group.
+    const tech = await scenarios.compositionSectorEtf(c);
+    expect(tech?.sectors.find((x) => x.sector === "technology")?.percent).toBe("99.83");
+    expect(tech?.unknown).toEqual([]);
+
+    // A gold ETC: the source publishes nothing.
+    expect(await scenarios.compositionGoldEtc(c)).toBeNull();
   });
 
   it("maps German names, never guessing", () => {
@@ -151,13 +190,44 @@ describe("allocation", () => {
     expect(await known()).toBe(0);
   });
 
+  it("stores classes and sectors with the countries, and logs an unknown name once", async () => {
+    const warned: object[] = [];
+    const answer = {
+      asOf: "2026-10-30",
+      weights: [{ country: "US", percent: "100" }],
+      mix: [{ class: "equity" as const, percent: "99" }],
+      sectors: [{ sector: "other" as const, percent: "99" }],
+      unknown: ["Neue Branche"],
+    };
+    const service = compositionService({
+      db: ctx.db,
+      source: async (type) => (type === "etf" ? answer : null),
+      now: () => RECORDED_AT,
+      log: { info: () => {}, warn: (o: object) => warned.push(o) },
+    });
+    await service.refreshDue(() => false);
+    const of = (table: "asset_mix" | "asset_sectors") =>
+      ctx.db.selectFrom(table).selectAll().where("asset_id", "=", swda).execute();
+    expect(await of("asset_mix")).toEqual([{ asset_id: swda, class: "equity", percent: "99" }]);
+    expect(await of("asset_sectors")).toEqual([{ asset_id: swda, sector: "other", percent: "99" }]);
+    await ctx.db.deleteFrom("asset_profiles").execute();
+    await service.refreshDue(() => false);
+    expect(warned.filter((w) => "name" in w)).toHaveLength(1);
+  });
+
   it("an answer about a security corrected meanwhile is dropped", async () => {
-    const service = countryService({
+    const service = compositionService({
       db: ctx.db,
       source: async (type) => {
         if (type !== "etf") return null;
         await ctx.db.updateTable("assets").set({ type: "stock" }).where("id", "=", swda).execute();
-        return { asOf: null, weights: [{ country: "US", percent: "100" }] };
+        return {
+          asOf: null,
+          weights: [{ country: "US", percent: "100" }],
+          mix: [],
+          sectors: [],
+          unknown: [],
+        };
       },
       now: () => RECORDED_AT,
       log: { info: () => {}, warn: () => {} },

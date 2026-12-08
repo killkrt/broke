@@ -1,6 +1,6 @@
 import type { Db } from "../db/database.ts";
 import { borsaItaliana } from "./borsa.ts";
-import { countryService, onvistaCountries } from "./countries.ts";
+import { compositionService, onvistaComposition } from "./composition.ts";
 import { ecb } from "./ecb.ts";
 import type { HttpClient } from "./http.ts";
 import { onvista } from "./onvista.ts";
@@ -23,9 +23,9 @@ export function createPrices(
   const borsa = borsaItaliana(http, now);
   const onv = onvista(http, now);
   const figi = openFigi(http);
-  const countries = countryService({
+  const composition = compositionService({
     db,
-    source: onvistaCountries(http),
+    source: onvistaComposition(http),
     now,
     log: opts.log ?? { info: () => {}, warn: () => {} },
   });
@@ -35,7 +35,7 @@ export function createPrices(
       providers: { borsa_italiana: borsa, onvista: onv },
       ecb: ecb(http),
       now,
-      refreshReference: countries.refreshDue,
+      refreshReference: composition.refreshDue,
       ...(opts.log ? { log: opts.log } : {}),
     }),
     search: assetSearch({ borsa, onvista: onv, figi }),

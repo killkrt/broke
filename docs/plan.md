@@ -59,7 +59,7 @@ Order: T1 stands alone. T2 → T3 → T4 and T5 (in parallel: disjoint files onc
   - Tests on recorded fixtures: both pairs above; a neighbour that is not a government bond is refused; a foreign ISIN does not try; an existing shared asset gains the ISIN. One e2e step searching `IT0005672016`.
   - Docs: domain.md (Asset, CSV import), decisions.md (the heuristic and its evidence), install.md not touched.
   - Out of scope: moving the movements of an asset already created by hand to the found one (the user edits them); the step-up coupon of a BTP Valore.
-- [ ] **M19-T2 Composition data.** The asset mix and the sectors of an ETF, stored next to its countries.
+- [x] **M19-T2 Composition data.** The asset mix and the sectors of an ETF, stored next to its countries.
   - `prices/countries.ts` becomes the composition source: from the one `breakdowns` answer, countries (as today), `instrumentBreakdown` → classes, `branchBreakdown` → sectors. Stocks, bonds, ETC/ETNs and crypto-assets: no new request.
   - Classes: `equity` (Aktien), `bond` (Anleihen, Renten), `cash` (Barmittel…, Geldmarkt, Kasse), `commodity` (Rohstoffe, Edelmetalle), else `other` (Fonds, Derivate, Sonstige…). Sectors: a fixed list of about a dozen keys (GICS-like, plus `government` and `other`) with a table of the German names seen; a name not in the table counts as `other` and is logged once, never guessed.
   - Migration 0015: `asset_mix (asset_id, class, percent)` and `asset_sectors (asset_id, sector, percent)`, same shape and checks as `asset_countries`; it empties `asset_profiles` so that every asset is asked again at the next start (countries are rewritten by the same refresh; a failure leaves the old ones).

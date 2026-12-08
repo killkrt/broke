@@ -79,14 +79,14 @@ describe("backup and restore", () => {
     writeFileSync(file, readFileSync((await copies.get(made.name)).file));
     const old = new DatabaseSync(file);
     old.exec(
-      `drop table risk_free_rates; drop table plan_months; drop table plan_links; drop table plan_securities;
+      `drop table asset_sectors; drop table asset_mix; drop table risk_free_rates; drop table plan_months; drop table plan_links; drop table plan_securities;
        drop table plan_classes; drop table plans; drop index portfolios_owner_id;
        drop index movements_portfolio_id;
        drop table cash_locks; drop table goals; drop table cash_movements; drop table cash_accounts;
        alter table portfolios drop column position;
        drop table import_presets; drop table import_aliases; drop index movements_import_key;
        alter table movements drop column import_key; alter table users drop column language;
-       delete from kysely_migration where name in ('0008_import', '0009_portfolio_position', '0010_cash', '0011_crypto', '0012_user_language', '0013_plans', '0014_risk_free')`,
+       delete from kysely_migration where name in ('0008_import', '0009_portfolio_position', '0010_cash', '0011_crypto', '0012_user_language', '0013_plans', '0014_risk_free', '0015_composition')`,
     );
     old.close();
     const second = mkdtempSync(path.join(os.tmpdir(), "broke-second-"));

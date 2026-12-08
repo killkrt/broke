@@ -1,0 +1,11 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://api.onvista.de/api/v1/funds/ISIN:IE00B579F325/breakdowns",
+    "headers": {}
+  },
+  "response": {
+    "status": 200,
+    "body": "{\"expires\":1796726179388}"
+  }
+}
