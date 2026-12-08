@@ -41,6 +41,7 @@ const KEPT = [
   "overview",
   "performance",
   "allocation",
+  "composition",
   "calendar",
   "benchmark",
   "taxes",

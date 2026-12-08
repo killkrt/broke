@@ -2421,3 +2421,95 @@ label.btn:has(input:disabled),
   flex-shrink: 0;
   white-space: nowrap;
 }
+
+/* ---------- Composition of a security (position page) ---------- */
+
+.composition {
+  display: grid;
+  gap: var(--sp-5);
+}
+
+.composition-date {
+  margin: calc(-1 * var(--sp-2)) 0 var(--sp-3);
+  font-size: var(--fs-small);
+}
+
+.composition-choice {
+  max-width: 320px;
+}
+
+.composition-block h3 {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.composition-stack {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: var(--sp-3);
+}
+
+.composition-stack span {
+  min-width: 2px;
+}
+
+.composition-toggle {
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The marker of an area that opens: a chevron drawn with borders. */
+.composition-toggle i {
+  border: solid var(--text-2);
+  border-width: 0 2px 2px 0;
+  border-radius: 0;
+  width: 6px;
+  height: 6px;
+  transform: rotate(-45deg);
+  justify-self: center;
+}
+
+.composition-toggle i.open {
+  transform: rotate(45deg);
+}
+
+.composition-bars {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.composition-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-small);
+}
+
+.composition-track {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.composition-track span {
+  display: block;
+  height: 100%;
+  background: var(--series-1);
+}
+
+.composition-empty {
+  margin: 0;
+}

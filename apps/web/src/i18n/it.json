@@ -655,6 +655,37 @@
     "chart": "Ripartizione per {{by}}",
     "classHint": "Gli ETF sono ripartiti secondo ciò che contengono (dati mensili della fonte), gli altri titoli secondo il tipo: azioni, obbligazioni, ETC/ETN come commodities, cripto. Non assegnato: ETF di cui la fonte non pubblica la composizione. La classe di un titolo si cambia dalla sua pagina."
   },
+  "composition": {
+    "title": "Composizione",
+    "asOf": "Dati al {{date}}",
+    "class": "Classe",
+    "automatic": "Automatica",
+    "chosenHint": "Scelta da te: vale in ogni tua allocazione. «Automatica» torna a ciò che dicono tipo e fonte.",
+    "source": {
+      "type": "Dal tipo del titolo.",
+      "published": "Da ciò che l'ETF contiene, secondo la fonte.",
+      "none": "La fonte non dice cosa contiene: nelle allocazioni è «Non assegnato» finché non scegli una classe."
+    },
+    "classes": "Classe",
+    "areas": "Area",
+    "sectors": "Settori",
+    "sectorNames": {
+      "technology": "Tecnologia e telecomunicazioni",
+      "financials": "Finanza",
+      "consumer": "Beni di consumo",
+      "industrials": "Industria",
+      "health_care": "Salute",
+      "energy": "Energia",
+      "materials": "Materie prime",
+      "utilities": "Servizi di pubblica utilità",
+      "real_estate": "Immobiliare",
+      "cash": "Liquidità",
+      "other": "Altro"
+    },
+    "notPublished": "La fonte non pubblica la composizione di ETC/ETN e cripto.",
+    "unknown": "La fonte non pubblica la composizione di questo ETF.",
+    "notYet": "Composizione non ancora chiesta alla fonte: arriva entro qualche minuto."
+  },
   "benchmark": {
     "title": "Scegli il benchmark",
     "compare": "Confronta",

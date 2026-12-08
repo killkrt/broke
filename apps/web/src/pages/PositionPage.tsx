@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { BigValue, Delta } from "../components/Amounts.tsx";
 import { EstimateTag } from "../components/CalendarRow.tsx";
+import { CompositionCard } from "../components/CompositionCard.tsx";
 import { Editing, EditLink } from "../components/Editing.tsx";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import { PositionChartCard } from "../components/PositionChartCard.tsx";
@@ -267,6 +268,8 @@ export function PositionPage() {
         </section>
 
         {a && (p || closed) && <PositionChartCard assetId={a.id} portfolioId={portfolioId} />}
+
+        {a && <CompositionCard asset={a} />}
 
         {a && a.provider === "manual" && !a.shared && (
           <Editing>
