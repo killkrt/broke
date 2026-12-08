@@ -281,6 +281,7 @@
     "editTitle": "Modifica titolo",
     "sourceFound": "Prezzi da {{provider}} ({{exchange}}), con circa 10 anni di storico.",
     "sourceNone": "Nessuna fonte di prezzi trovata: il titolo verrà creato senza prezzo automatico.",
+    "foundUnder": "Trovato con il suo ISIN di negoziazione {{trading}}: l'ISIN cercato, {{searched}}, resta associato al titolo.",
     "manualNotice": "Senza una fonte di prezzi il valore usa il prezzo dell'ultimo movimento. L'inserimento manuale del prezzo arriva più avanti.",
     "invalidIsin": "Un ISIN non è valido: 12 caratteri, due lettere iniziali e una cifra finale.",
     "bondFieldsRequired": "Per un'obbligazione servono scadenza, cedola annua e frequenza.",
@@ -614,6 +615,7 @@
     "title": "Allocazione",
     "open": "Apri allocazione",
     "by": "Raggruppa per",
+    "class": "Classe",
     "type": "Tipo",
     "currency": "Valuta",
     "security": "Titolo",
@@ -624,6 +626,15 @@
       "etc_etn": "ETC/ETN",
       "bond": "Obbligazioni",
       "crypto": "Cripto"
+    },
+    "classes": {
+      "equity": "Azioni",
+      "bond": "Obbligazioni",
+      "commodity": "Commodities",
+      "crypto": "Cripto",
+      "cash": "Liquidità",
+      "other": "Altro",
+      "unassigned": "Non assegnato"
     },
     "areas": {
       "north_america": "Nord America",
@@ -641,7 +652,39 @@
     "empty": "Nessuna posizione aperta da ripartire.",
     "currencyHint": "Valuta in cui il titolo è quotato, non quella di ciò che un ETF contiene.",
     "areaHint": "Paesi dei titoli contenuti negli ETF (dati mensili della fonte), della società per le azioni, dell'emittente per le obbligazioni. Non assegnato: ETC/ETN e titoli senza dati.",
-    "chart": "Ripartizione per {{by}}"
+    "chart": "Ripartizione per {{by}}",
+    "classHint": "Gli ETF sono ripartiti secondo ciò che contengono (dati mensili della fonte), gli altri titoli secondo il tipo: azioni, obbligazioni, ETC/ETN come commodities, cripto. Non assegnato: ETF di cui la fonte non pubblica la composizione. La classe di un titolo si cambia dalla sua pagina."
+  },
+  "composition": {
+    "title": "Composizione",
+    "asOf": "Dati al {{date}}",
+    "automatic": "Automatica",
+    "chosenHint": "Scelta da te: vale in ogni tua allocazione. «Automatica» torna a ciò che dicono tipo e fonte.",
+    "source": {
+      "type": "Dal tipo del titolo.",
+      "published": "Da ciò che l'ETF contiene, secondo la fonte.",
+      "none": "La fonte non dice cosa contiene: nelle allocazioni è «Non assegnato» finché non scegli una classe."
+    },
+    "classes": "Classe",
+    "areas": "Area",
+    "sectors": "Settori",
+    "sectorNames": {
+      "technology": "Tecnologia e telecomunicazioni",
+      "financials": "Finanza",
+      "consumer": "Beni di consumo",
+      "industrials": "Industria",
+      "health_care": "Salute",
+      "energy": "Energia",
+      "materials": "Materie prime",
+      "utilities": "Servizi di pubblica utilità",
+      "real_estate": "Immobiliare",
+      "cash": "Liquidità",
+      "other": "Altro"
+    },
+    "notPublished": "La fonte non pubblica la composizione di ETC/ETN e cripto.",
+    "unknown": "La fonte non pubblica la composizione di questo ETF.",
+    "notYet": "Composizione non ancora chiesta alla fonte: arriva entro qualche minuto.",
+    "choiceLabel": "Classe nelle tue allocazioni"
   },
   "benchmark": {
     "title": "Scegli il benchmark",

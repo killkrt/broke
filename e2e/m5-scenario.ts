@@ -40,19 +40,9 @@ async function importFile(page: Page) {
   await page.getByText("Cerco i titoli").waitFor({ state: "hidden", timeout: 90_000 });
   await add.click();
   await add.waitFor({ state: "hidden", timeout: 120_000 });
-  // Going on now leaves the BTP Valore out: the last step says so and asks before importing.
-  await page.getByRole("button", { name: "Avanti" }).click();
-  const out = page.getByRole("region", { name: "Cosa resta fuori" });
-  await out.getByText("BTP VALORE SC MG30 CUM").waitFor();
-  await page.getByRole("button", { name: /^Importa \d+ movimenti$/ }).waitFor();
-  if (await page.getByRole("button", { name: /^Importa \d+ movimenti$/ }).isEnabled()) {
-    await page.getByRole("button", { name: /^Importa \d+ movimenti$/ }).click();
-    const ask = page.locator("dialog[open]");
-    await ask.getByText("BTP VALORE SC MG30 CUM").waitFor();
-    await ask.getByRole("button", { name: "Annulla" }).click();
-  }
-  await out.getByRole("button", { name: "Torna ai titoli" }).click();
-  // The BTP Valore of 2024, if the other account has not added it: the frequency is asked.
+  // The BTP Valore bought under its placement ISIN is found by it (M19, D39): it is the BTP Valore
+  // of 2024 the review scenario holds, so nothing stays out and nothing is asked by name.
+  // If the other account has not added it, the coupon frequency is asked.
   const complete = page.getByRole("button", { name: "Completa…" });
   if (await complete.count()) {
     await complete.first().click();
@@ -63,15 +53,14 @@ async function importFile(page: Page) {
     await create.click();
     await create.waitFor({ state: "hidden" });
   }
-  // Its provisional ISIN is recognised by the name.
-  await page.getByRole("button", { name: /^È / }).click({ timeout: 30_000 });
   await page.getByText("Tutti i titoli sono riconosciuti").waitFor({ timeout: 30_000 });
   await page.getByRole("button", { name: "Avanti" }).click();
   const go = page.getByRole("button", { name: /^Importa \d+ movimenti$/ });
   await go.waitFor();
   const count = Number((await go.textContent())?.match(/\d+/)?.[0]);
   assert.equal(await page.getByRole("alert").count(), 0);
-  assert.equal(await out.count(), 0, "nothing stays out any more");
+  const out = page.getByRole("region", { name: "Cosa resta fuori" });
+  assert.equal(await out.count(), 0, "nothing stays out");
   await go.click();
   await page.getByText(`Importati ${count} movimenti`).waitFor({ timeout: 30_000 });
   return count;

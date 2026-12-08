@@ -145,6 +145,35 @@ export interface AssetCountriesTable {
   percent: string;
 }
 
+export interface AssetMixTable {
+  asset_id: number;
+  class: "equity" | "bond" | "cash" | "commodity" | "other";
+  percent: string;
+}
+
+export interface AssetSectorsTable {
+  asset_id: number;
+  sector:
+    | "technology"
+    | "financials"
+    | "consumer"
+    | "industrials"
+    | "health_care"
+    | "energy"
+    | "materials"
+    | "utilities"
+    | "real_estate"
+    | "cash"
+    | "other";
+  percent: string;
+}
+
+export interface AssetClassChoicesTable {
+  owner_id: number;
+  asset_id: number;
+  class: "equity" | "bond" | "commodity" | "crypto" | "cash" | "other";
+}
+
 export interface ImportAliasesTable {
   owner_id: number;
   security_key: string;
@@ -280,6 +309,9 @@ export interface Database {
   redemption_dismissals: RedemptionDismissalsTable;
   asset_profiles: AssetProfilesTable;
   asset_countries: AssetCountriesTable;
+  asset_mix: AssetMixTable;
+  asset_sectors: AssetSectorsTable;
+  asset_class_choices: AssetClassChoicesTable;
   import_aliases: ImportAliasesTable;
   import_presets: ImportPresetsTable;
   cash_accounts: CashAccountsTable;

@@ -1,5 +1,5 @@
 import { borsaItaliana } from "../src/prices/borsa.ts";
-import { onvistaCountries } from "../src/prices/countries.ts";
+import { onvistaComposition } from "../src/prices/composition.ts";
 import { ecb } from "../src/prices/ecb.ts";
 import type { HttpClient } from "../src/prices/http.ts";
 import { onvista } from "../src/prices/onvista.ts";
@@ -19,7 +19,7 @@ export function clients(http: HttpClient) {
     onvista: onv,
     figi,
     ecb: ecb(http),
-    countries: onvistaCountries(http),
+    composition: onvistaComposition(http),
     search: assetSearch({ borsa, onvista: onv, figi }),
   };
 }
@@ -36,6 +36,14 @@ export const scenarios = {
   searchTicker: (c: ReturnType<typeof clients>) => c.search.search("LDO"),
   searchName: (c: ReturnType<typeof clients>) => c.search.search("vanguard all-world"),
   searchBtpValoreByIsin: (c: ReturnType<typeof clients>) => c.search.search("IT0005594483"),
+  searchBtpValore2032ByPlacementIsin: (c: ReturnType<typeof clients>) =>
+    c.search.search("IT0005672016"),
+  searchBtpValore2030ByPlacementIsin: (c: ReturnType<typeof clients>) =>
+    c.search.search("IT0005594491"),
+  importBtpValoreByPlacementIsin: async (c: ReturnType<typeof clients>) => {
+    await c.search.prime(["IT0005672016"]);
+    return c.search.resolveIsin("IT0005672016");
+  },
   searchUnknown: (c: ReturnType<typeof clients>) => c.search.search("XS0000000009"),
   dailySwda: (c: ReturnType<typeof clients>) => c.borsa.daily("SWDA.ETF", "2016-11-29"),
   dailySwdaRecent: (c: ReturnType<typeof clients>) => c.borsa.daily("SWDA.ETF", "2026-11-20"),
@@ -48,9 +56,9 @@ export const scenarios = {
   fxUsd: (c: ReturnType<typeof clients>) => c.ecb.rates(["USD"], "2016-11-29"),
   fxUsdRecent: (c: ReturnType<typeof clients>) => c.ecb.rates(["USD"], "2026-11-30"),
   shortTermRate: (c: ReturnType<typeof clients>) => c.ecb.shortTermRate("2016-11-29"),
-  countriesSwda: (c: ReturnType<typeof clients>) => c.countries("etf", "IE00B4L5Y983"),
-  countryStock: (c: ReturnType<typeof clients>) => c.countries("stock", "NL0011585146"),
-  countryBond: (c: ReturnType<typeof clients>) => c.countries("bond", "XS2571924070"),
+  countriesSwda: (c: ReturnType<typeof clients>) => c.composition("etf", "IE00B4L5Y983"),
+  countryStock: (c: ReturnType<typeof clients>) => c.composition("stock", "NL0011585146"),
+  countryBond: (c: ReturnType<typeof clients>) => c.composition("bond", "XS2571924070"),
   indexMsciWorld: (c: ReturnType<typeof clients>) => c.search.resolveIndex("10370091"),
   indexSp500: (c: ReturnType<typeof clients>) => c.search.resolveIndex("4359526"),
   searchIndex: (c: ReturnType<typeof clients>) => c.search.raw("FTSE MIB"),
@@ -58,5 +66,9 @@ export const scenarios = {
     c.onvista.daily("INDEX/4359526@4359526", "2016-11-29"),
   latestIndex: (c: ReturnType<typeof clients>) => c.onvista.latest("INDEX/4359526@4359526"),
   searchIndexIsin: (c: ReturnType<typeof clients>) => c.search.search("US78378X1072"),
-  countryUnknown: (c: ReturnType<typeof clients>) => c.countries("stock", "XS0000000009"),
+  compositionBondEtf: (c: ReturnType<typeof clients>) => c.composition("etf", "IE00B3F81R35"),
+  compositionMultiAsset: (c: ReturnType<typeof clients>) => c.composition("etf", "LU0397221945"),
+  compositionSectorEtf: (c: ReturnType<typeof clients>) => c.composition("etf", "IE00BM67HT60"),
+  compositionGoldEtc: (c: ReturnType<typeof clients>) => c.composition("etf", "IE00B579F325"),
+  countryUnknown: (c: ReturnType<typeof clients>) => c.composition("stock", "XS0000000009"),
 } as const;

@@ -1,3 +1,4 @@
+import { ISIN_PATTERN } from "@broke/domain";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiFailure } from "../api/client.ts";
@@ -90,7 +91,13 @@ export function AssetPicker(props: {
           return;
         }
       }
-      setDialog({ kind: "candidate", candidate });
+      // A bond bought at issue is found under its trading ISIN; the one typed is kept with it.
+      const typed = debounced.toUpperCase();
+      const searched =
+        ISIN_PATTERN.test(typed) && candidate.isins[0] !== typed && candidate.isins.includes(typed)
+          ? typed
+          : undefined;
+      setDialog({ kind: "candidate", candidate, ...(searched ? { searched } : {}) });
     } catch (e) {
       setError(e);
     } finally {

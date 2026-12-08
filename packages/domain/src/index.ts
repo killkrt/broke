@@ -1,6 +1,8 @@
 export {
   type Allocation,
   type AreaShare,
+  ASSET_CLASSES,
+  type AssetClass,
   allocation,
   type BenchmarkInput,
   type BenchmarkSeries,
@@ -8,15 +10,19 @@ export {
   type CalendarEvent,
   type CalendarKind,
   type CalendarPosition,
+  type ClassWeight,
   calendarEvents,
+  classWeights,
   expectedIncome,
   type Holding,
   incomeByMonth,
   incomeByYear,
   latentTax,
+  type MixClass,
   type MonthIncome,
   maturitiesByYear,
   monthsAfter,
+  percentSplit,
   type Share,
   type TaxClass,
   type YearIncome,
@@ -111,6 +117,7 @@ export {
   orderReference,
 } from "./import.ts";
 export { DIRECTA, guessMapping, mappingFits, TRADE_REPUBLIC } from "./import-presets.ts";
+export { ISIN_PATTERN, isinCheckDigit, isinNeighbours, isValidIsin } from "./isin.ts";
 export {
   lastDayOf,
   monthOf,

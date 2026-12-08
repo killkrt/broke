@@ -1,5 +1,6 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
+import { compositionOf } from "../allocation.ts";
 import type { Db } from "../db/database.ts";
 import { owned } from "../db/owned.ts";
 import type { AssetsTable } from "../db/schema.ts";
@@ -87,6 +88,64 @@ const AssetPatch = z
     ...BondFields,
   })
   .meta({ id: "AssetUpdateBody" });
+
+const AssetClass = z
+  .enum(["equity", "bond", "commodity", "crypto", "cash", "other"])
+  .meta({ id: "AssetClass" });
+
+const Percent = Decimal.describe("Percent of the security's value: 25 is 25%");
+
+const Composition = z
+  .object({
+    asOf: CalendarDate.nullable().describe("Date of the published breakdown"),
+    choice: AssetClass.nullable().describe("The class the user chose; null: automatic"),
+    classSource: z
+      .enum(["choice", "type", "published"])
+      .nullable()
+      .describe(
+        "choice: the user's; type: from the type; published: the fund's mix; null: unassigned",
+      ),
+    classes: z.array(z.object({ key: z.enum([...AssetClass.options]), percent: Percent })),
+    countrySource: z
+      .enum(["published", "derived"])
+      .nullable()
+      .describe("published: the fund's breakdown; derived: company, issuer or ISIN"),
+    areas: z.array(
+      z.object({
+        key: z.enum([
+          "north_america",
+          "latin_america",
+          "europe",
+          "asia_pacific",
+          "middle_east_africa",
+          "other",
+          "unassigned",
+        ]),
+        percent: Percent,
+        countries: z.array(z.object({ key: z.string(), percent: Percent })),
+      }),
+    ),
+    sectors: z.array(
+      z.object({
+        key: z.enum([
+          "technology",
+          "financials",
+          "consumer",
+          "industrials",
+          "health_care",
+          "energy",
+          "materials",
+          "utilities",
+          "real_estate",
+          "cash",
+          "other",
+        ]),
+        percent: Percent,
+      }),
+    ),
+    asked: z.boolean().describe("The source was asked at least once for this security"),
+  })
+  .meta({ id: "AssetComposition" });
 
 type Row = Omit<AssetsTable, "id" | "compare_only"> & { id: number };
 
@@ -178,7 +237,45 @@ export function assetRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsyn
     return null;
   }
 
+  /**
+   * A shared listing gains the ISINs the sources found for it, such as the placement ISIN of a
+   * bond bought at issue (D39). They come from the sources, never from the client (D15).
+   */
+  async function addSourceIsins(
+    assetId: number,
+    provider: string | null,
+    priceKey: string | null,
+    isins: readonly string[],
+  ) {
+    if (!provider || !priceKey || isins.length === 0) return;
+    const shared = await db
+      .selectFrom("assets")
+      .select("id")
+      .where("id", "=", assetId)
+      .where("owner_id", "is", null)
+      .where("price_provider", "=", provider as "borsa_italiana")
+      .where("price_key", "=", priceKey)
+      .executeTakeFirst();
+    if (!shared) return;
+    const have = await db
+      .selectFrom("asset_isins")
+      .select("isin")
+      .where("asset_id", "=", assetId)
+      .execute();
+    const missing = isins.filter((i) => !have.some((h) => h.isin === i));
+    if (missing.length === 0 || have.length + missing.length > 5) return;
+    await db
+      .insertInto("asset_isins")
+      .values(missing.map((isin) => ({ asset_id: assetId, isin })))
+      .onConflict((oc) => oc.doNothing())
+      .execute();
+  }
+
   async function toCandidate(ownerId: number, c: AssetCandidate) {
+    const existingAssetId = await findExisting(ownerId, c);
+    if (existingAssetId !== null && c.isins.length > 1) {
+      await addSourceIsins(existingAssetId, c.provider, c.priceKey, c.isins);
+    }
     const { bond, ...rest } = c;
     return {
       ...rest,
@@ -187,7 +284,7 @@ export function assetRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsyn
       maturityDate: bond?.maturityDate ?? null,
       couponRate: bond?.couponRate ?? null,
       couponFrequency: bond?.couponFrequency ?? null,
-      existingAssetId: await findExisting(ownerId, c),
+      existingAssetId,
     };
   }
 
@@ -363,14 +460,20 @@ export function assetRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsyn
           currency: b.currency,
         };
         if (bound) {
-          const query = b.isins[0] ?? b.ticker;
-          const found =
-            deps.prices.search.recent(b.provider as string, b.priceKey as string) ??
-            (query
-              ? (await deps.prices.search.search(query).catch(() => [])).find(
-                  (c) => c.provider === b.provider && c.priceKey === b.priceKey,
-                )
-              : undefined);
+          const provider = b.provider as string;
+          const priceKey = b.priceKey as string;
+          let found = deps.prices.search.recent(provider, priceKey);
+          if (!found) {
+            // Every ISIN is asked: a bond bought at issue is found by its placement ISIN too, and
+            // the search keeps what each finds for this listing (D39).
+            const queries = b.isins.length > 0 ? [...new Set(b.isins)] : b.ticker ? [b.ticker] : [];
+            for (const query of queries) {
+              const hit = (await deps.prices.search.search(query).catch(() => [])).find(
+                (c) => c.provider === provider && c.priceKey === priceKey,
+              );
+              if (hit) found = deps.prices.search.recent(provider, priceKey) ?? hit;
+            }
+          }
           if (!found) return reply.code(422).send({ error: "price_source_unavailable" });
           identity = {
             isins: [...found.isins],
@@ -386,6 +489,7 @@ export function assetRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsyn
           isins: identity.isins,
         });
         if (existing !== null) {
+          if (bound) await addSourceIsins(existing, b.provider, b.priceKey, identity.isins);
           return reply.code(200).send(await loadOne(ownerId, existing));
         }
 
@@ -541,9 +645,15 @@ export function assetRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsyn
             before.length !== isins.size ||
             before.some((r) => !isins.has(r.isin))
           ) {
-            // Another security to the source: its countries are asked for again.
-            await trx.deleteFrom("asset_profiles").where("asset_id", "=", id).execute();
-            await trx.deleteFrom("asset_countries").where("asset_id", "=", id).execute();
+            // Another security to the source: its composition is asked for again.
+            for (const table of [
+              "asset_profiles",
+              "asset_countries",
+              "asset_mix",
+              "asset_sectors",
+            ] as const) {
+              await trx.deleteFrom(table).where("asset_id", "=", id).execute();
+            }
           }
           await trx.deleteFrom("asset_isins").where("asset_id", "=", id).execute();
           for (const isin of new Set(b.isins)) {
@@ -555,6 +665,65 @@ export function assetRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsyn
         });
         if (!updated) return reply.code(409).send({ error: "asset_in_plan" });
         return loadOne(ownerId, id);
+      },
+    );
+    app.get(
+      "/assets/:id/composition",
+      {
+        schema: {
+          operationId: "getAssetComposition",
+          summary: "Classes, areas with their countries and sectors of one security",
+          tags: ["assets", "analysis"],
+          params: z.object({ id: Id }),
+          response: { 200: Composition, 401: ApiError, 404: ApiError },
+        },
+      },
+      async (request, reply) => {
+        const asset = await owned(db, request.auth.id)
+          .assets()
+          .select(["assets.id", "assets.type"])
+          .where("assets.id", "=", request.params.id)
+          .executeTakeFirst();
+        if (!asset) return reply.code(404).send({ error: "asset_not_found" });
+        return compositionOf(db, request.auth.id, asset);
+      },
+    );
+
+    app.put(
+      "/assets/:id/class",
+      {
+        schema: {
+          operationId: "setAssetClass",
+          summary: "Choose the class of a security for this user, or null for automatic",
+          tags: ["assets", "analysis"],
+          params: z.object({ id: Id }),
+          body: z.object({ class: AssetClass.nullable() }),
+          response: { 200: Composition, 401: ApiError, 404: ApiError },
+        },
+      },
+      async (request, reply) => {
+        const ownerId = request.auth.id;
+        const asset = await owned(db, ownerId)
+          .assets()
+          .select(["assets.id", "assets.type"])
+          .where("assets.id", "=", request.params.id)
+          .executeTakeFirst();
+        if (!asset) return reply.code(404).send({ error: "asset_not_found" });
+        const chosen = request.body.class;
+        if (chosen === null) {
+          await db
+            .deleteFrom("asset_class_choices")
+            .where("owner_id", "=", ownerId)
+            .where("asset_id", "=", asset.id)
+            .execute();
+        } else {
+          await db
+            .insertInto("asset_class_choices")
+            .values({ owner_id: ownerId, asset_id: asset.id, class: chosen })
+            .onConflict((oc) => oc.columns(["owner_id", "asset_id"]).doUpdateSet({ class: chosen }))
+            .execute();
+        }
+        return compositionOf(db, ownerId, asset);
       },
     );
   };

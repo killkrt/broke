@@ -20,7 +20,7 @@ The exact meaning of every entity and every number the app shows. Product scope 
 | --- | --- | --- |
 | User | username, display name, password hash, is admin | Accounts created by an administrator. |
 | Portfolio | owner, name, position | The only container of investments (cash accounts are at the end of this document). Every query is scoped by owner. Listed everywhere in the order the user chose (position, then id); a new one goes last. |
-| Asset | type (`stock`, `etf`, `etc_etn`, `bond`, `crypto`), name, ISINs, ticker, exchange, quote currency, price source (provider + key, or manual), tax class (`standard` 26% or `government` 12.5%) | Assets found through a provider are shared reference data; assets created by hand belong to their creator. An asset can have more than one ISIN: a BTP Valore is subscribed under a provisional ISIN and then trades under another; movements under either belong to the same position. Listed crypto ETPs are `etc_etn`; `crypto` is a crypto-asset held directly (Bitcoin), priced in EUR by onvista and found by its symbol. |
+| Asset | type (`stock`, `etf`, `etc_etn`, `bond`, `crypto`), name, ISINs, ticker, exchange, quote currency, price source (provider + key, or manual), tax class (`standard` 26% or `government` 12.5%) | Assets found through a provider are shared reference data; assets created by hand belong to their creator. An asset can have more than one ISIN: a BTP Valore is subscribed under a provisional (placement) ISIN and then trades under another; movements under either belong to the same position. Searching the placement ISIN finds the trading listing and keeps both ISINs (D39); a shared asset found again that way gains the placement ISIN. Listed crypto ETPs are `etc_etn`; `crypto` is a crypto-asset held directly (Bitcoin), priced in EUR by onvista and found by its symbol. |
 | Bond fields | maturity date, annual coupon rate (%, `0` for zero-coupon), coupon frequency (1, 2, 4 or 12 per year) | Required for every bond. |
 | Movement | portfolio, asset (except some taxes), type, date, currency, FX rate, broker label (optional), note (optional), type-specific fields below | Belongs to exactly one portfolio. |
 | Price | asset, date, close; latest price with its timestamp | Provider prices are shared; manual prices belong to the user who entered them. |
@@ -232,11 +232,22 @@ For one portfolio, or the Total (sums over the owner's portfolios). Values use t
 
 ### Allocation
 
-Share of `V` (`value / V`) by asset type, by quote currency, by security and by area; groups ordered by value, largest first. Closed positions and positions worth 0 are left out. The currency is the one the security is quoted in, not that of what an ETF holds.
+Share of `V` (`value / V`) by asset class, by asset type, by quote currency, by security and by area; groups ordered by value, largest first. Closed positions and positions worth 0 are left out. The currency is the one the security is quoted in, not that of what an ETF holds.
 
 **Area.** Each security has country weights: the published breakdown of an ETF; the company's country for a stock; the issuer's for a bond (if the source has none: the first two letters of a stock's or bond's ISIN when they are a country, so not `XS`, `EU`). A breakdown is in percent of the fund: the value of a country is `value × percent / 100`; what is missing to 100 (cash, "other", unrecognised names) is **other**. Negative percentages are ignored; if the others add up to more than 100 they are first divided by their sum. A security with no country data, every ETC/ETN and every crypto-asset, is **unassigned**. Countries are grouped in areas: North America (US, CA), Latin America, Europe (Russia and Turkey included), Asia-Pacific (Australia and New Zealand included), Middle East and Africa; unknown countries are in **other**.
 
+**Class (M19).** Classes: equity, bond, commodity, crypto, cash, other. Each security has class weights in percent of its value:
+
+1. the user's choice, if they made one for that security: 100% of the chosen class (any of the six). The choice belongs to the user, also on a shared security;
+2. otherwise by type: `stock` → equity 100%, `bond` → bond 100%, `crypto` → crypto 100%, `etc_etn` → commodity 100% (a crypto ETP included, until the user chooses);
+3. an `etf` takes the mix its source publishes (equity, bond, cash, commodity, other). Same rules as for the countries: negative percentages are ignored (they add nothing, not even to other); if the others add up to more than 100 they are first divided by their sum; what is missing to 100 is **other**;
+4. an `etf` without a published mix, and without a choice, is **unassigned**.
+
+The value of a class is the sum over the securities of `value × percent / 100` (with the sum as divisor instead of 100 when it is above 100).
+
 **Example L — allocation.** Portfolio with ETF A (EUR, value 6 000; US 70%, JP 10%, GB 15%, rest unlisted), stock B (USD, value 3 000; US), bond C (EUR, value 1 000; IT), ETC D (EUR, value 2 000). `V = 12 000`. By type: etf 6 000 (50%), stock 3 000 (25%), etc_etn 2 000 (16.67%), bond 1 000 (8.33%). By currency: EUR 9 000 (75%), USD 3 000 (25%). By area: North America 7 200 (60%: US 7 200), unassigned 2 000, Europe 1 900 (GB 900, IT 1 000), Asia-Pacific 600, other 300.
+
+**Example L3 — allocation by class.** The securities of Example L (ETF A with no published mix, stock B, bond C, ETC D) plus: ETF E (value 4 000; mix bond 99.88%, cash 0.12%); ETF F (value 2 000; mix equity 58.42%, bond 41.58%); ETF G (value 1 000; mix equity 97%, cash 1%, the rest unlisted) for which the user chose the class bond; ETF H (value 500; mix equity 90%, cash 20%, other −3%). Expected: the value and share of each class (equity, bond, commodity, cash, other, unassigned), `V`, and the classes of F and H alone. `V = 19 500`. By class: bond 6 826.8 (35.01%: C 1 000, E 3 995.2, F 831.6, G 1 000), unassigned 6 000 (A), equity 4 577.49 (B 3 000, F 1 168.4, H 409.09), commodity 2 000 (D), cash 95.71 (E 4.8, H 90.91); no other, since E and F reach 100, H goes over it and G's own mix is not used. H alone: equity 409.0909…, cash 90.9090… (divided by 110).
 
 ### Benchmark
 
@@ -472,7 +483,7 @@ A note is left out, with the reason, when: it has a line of amounts that is not 
 
 ### Securities
 
-A security of the file is matched by ISIN to one the user can use, or to the one the user chose for that ISIN in an earlier import (a BTP Valore bought under its provisional ISIN). Otherwise it is looked up in the price sources and created, or the user picks one, or leaves its rows out.
+A security of the file is matched by ISIN to one the user can use, or to the one the user chose for that ISIN in an earlier import (a BTP Valore bought under its provisional ISIN). Otherwise it is looked up in the price sources and created, or the user picks one, or leaves its rows out. An Italian government bond's placement ISIN is looked up as in the search (D39): the security found carries both ISINs, so the rows match it.
 
 ## Cash accounts and goals
 

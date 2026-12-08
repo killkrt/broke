@@ -97,6 +97,57 @@ describe("assets", () => {
     });
   });
 
+  it("adds the placement ISIN of a BTP Valore to the shared asset of its trading ISIN", async () => {
+    const [trading] = (await search(anna, "IT0005594483")).json();
+    const created = await anna({
+      method: "POST",
+      url: "/api/assets",
+      payload: { ...trading, couponFrequency: 2 },
+    });
+    expect(created.statusCode).toBe(201);
+    expect(created.json().isins).toEqual(["IT0005594483"]);
+
+    const [placement] = (await search(bruno, "IT0005594491")).json();
+    expect(placement).toMatchObject({
+      isins: ["IT0005594483", "IT0005594491"],
+      existingAssetId: created.json().id,
+    });
+    const asset = await bruno({ method: "GET", url: `/api/assets/${created.json().id}` });
+    expect(asset.json().isins).toEqual(["IT0005594483", "IT0005594491"]);
+  });
+
+  it("creates a BTP Valore found by its placement ISIN with both ISINs", async () => {
+    const [placement] = (await search(anna, "IT0005672016")).json();
+    expect(placement).toMatchObject({ taxClass: "government", existingAssetId: null });
+    const created = await anna({
+      method: "POST",
+      url: "/api/assets",
+      // The client sends only the ISIN it searched: the server finds the other one itself.
+      payload: { ...placement, isins: ["IT0005672016"], couponFrequency: 2 },
+    });
+    expect(created.statusCode).toBe(201);
+    expect(created.json()).toMatchObject({
+      isins: ["IT0005672016", "IT0005672024"],
+      priceKey: "IT0005672024.MOT",
+      shared: true,
+    });
+  });
+
+  it("resolves the placement ISIN of an imported file to the trading listing", async () => {
+    const res = await anna({
+      method: "POST",
+      url: "/api/assets/resolve-many",
+      payload: { isins: ["IT0005672016"] },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject([
+      {
+        isin: "IT0005672016",
+        candidate: { isins: ["IT0005672024", "IT0005672016"], priceKey: "IT0005672024.MOT" },
+      },
+    ]);
+  });
+
   it("resolves many ISINs with one request to OpenFIGI per ten", async () => {
     // The recorded answers are for one ISIN each: take a batch apart.
     const single = fixtureHttp(FIXTURES);

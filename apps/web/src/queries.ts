@@ -15,6 +15,7 @@ export type Overview = Schemas["Overview"];
 export type PositionView = Schemas["PositionView"];
 export type Performance = NonNullable<Schemas["Performance"]>;
 export type Allocation = Schemas["Allocation"];
+export type AssetComposition = Schemas["AssetComposition"];
 export type Benchmark = Schemas["Benchmark"];
 export type BenchmarkCandidate = Schemas["BenchmarkCandidate"];
 export type BenchmarkBody = Schemas["BenchmarkBody"];
@@ -350,6 +351,31 @@ export function useAsset(id: number | null) {
   const list = useQuery({ ...assetsQuery, enabled: false });
   const stored = offline ? list.data?.find((a) => a.id === id) : undefined;
   return { data: q.data ?? stored, error: q.error };
+}
+
+const compositionQuery = (id: number) =>
+  queryOptions({
+    queryKey: ["composition", id] as const,
+    queryFn: () => unwrap(api.GET("/api/assets/{id}/composition", { params: { path: { id } } })),
+  });
+
+/** What a security holds; the source is asked in the background, so it is polled now and then. */
+export function useAssetComposition(id: number) {
+  return useQuery({ ...compositionQuery(id), refetchInterval: 5 * 60_000 });
+}
+
+/** The class this user gives a security, or null for automatic: every allocation follows it. */
+export function useSetAssetClass(id: number) {
+  const client = useQueryClient();
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (cls: AssetComposition["choice"]) =>
+      unwrap(api.PUT("/api/assets/{id}/class", { params: { path: { id } }, body: { class: cls } })),
+    onSuccess: (data) => {
+      client.setQueryData(compositionQuery(id).queryKey, data);
+      invalidate();
+    },
+  });
 }
 
 export function useBrokers() {

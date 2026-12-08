@@ -64,6 +64,31 @@ describe("price providers (recorded fixtures, no network)", () => {
     expect(await scenarios.searchUnknown(c)).toEqual([]);
   });
 
+  it("finds a BTP Valore bought at issue under its trading ISIN, keeping both", async () => {
+    expect(await scenarios.searchBtpValore2032ByPlacementIsin(c)).toEqual([
+      expect.objectContaining({
+        type: "bond",
+        isins: ["IT0005672024", "IT0005672016"],
+        provider: "borsa_italiana",
+        priceKey: "IT0005672024.MOT",
+        exchange: "MOT",
+        bond: expect.objectContaining({
+          government: true,
+          couponRate: "2.6",
+          maturityDate: "2032-10-28",
+        }),
+      }),
+    ]);
+    // Here the trading ISIN comes first; the other neighbour is a bank's bond, not on MOT.
+    expect(await scenarios.searchBtpValore2030ByPlacementIsin(c)).toEqual([
+      expect.objectContaining({
+        isins: ["IT0005594483", "IT0005594491"],
+        priceKey: "IT0005594483.MOT",
+        bond: expect.objectContaining({ couponRate: "3.35", maturityDate: "2030-05-14" }),
+      }),
+    ]);
+  });
+
   it("parses about 10 years of daily closes as exact decimals, in date order", async () => {
     const bars = await scenarios.dailySwda(c);
     expect(bars.length).toBeGreaterThan(2400);

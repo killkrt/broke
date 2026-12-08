@@ -14,7 +14,8 @@ const TYPES: AssetType[] = ["etf", "stock", "etc_etn", "bond", "crypto"];
 const FREQUENCIES: Frequency[] = [1, 2, 4, 12];
 
 export type AssetDialogSource =
-  | { kind: "candidate"; candidate: AssetCandidate }
+  /** `searched`: the ISIN the user typed, when the security was found under another one. */
+  | { kind: "candidate"; candidate: AssetCandidate; searched?: string }
   | { kind: "manual"; name: string }
   | { kind: "edit"; asset: Asset };
 
@@ -187,6 +188,15 @@ export function AssetDialog(props: {
                   provider: t(`asset.provider.${src.candidate.provider}`),
                 })
               : t("asset.sourceNone")}
+            {src.searched && (
+              <>
+                {" "}
+                {t("asset.foundUnder", {
+                  trading: src.candidate.isins[0] ?? "",
+                  searched: src.searched,
+                })}
+              </>
+            )}
           </div>
         )}
         {src.kind === "manual" && <div className="notice">{t("asset.manualNotice")}</div>}
