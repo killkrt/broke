@@ -172,7 +172,7 @@ describe("asset search", () => {
       expect(await s.resolveIsin("IT0005672016")).toBeNull();
     });
 
-    it("takes the retail issue when both neighbours are government bonds, else none", async () => {
+    it("takes only a retail issue, and only when one neighbour is", async () => {
       const both = ["IT0005672008.MOT", "IT0005672024.MOT"];
       const { s } = sources(both, {
         IT0005672008: { government: true, retail: false },
@@ -182,11 +182,16 @@ describe("asset search", () => {
         "IT0005672024",
         "IT0005672016",
       ]);
-      const { s: plain } = sources(both, {
-        IT0005672008: { government: true, retail: false },
+      // A plain BTP next to a number nobody knows: not issued yet, or not listed yet.
+      const { s: plain } = sources(["IT0005672024.MOT"], {
         IT0005672024: { government: true, retail: false },
       });
       expect(await plain.resolveIsin("IT0005672016")).toBeNull();
+      const { s: twice } = sources(both, {
+        IT0005672008: { government: true, retail: true },
+        IT0005672024: { government: true, retail: true },
+      });
+      expect(await twice.resolveIsin("IT0005672016")).toBeNull();
     });
 
     it("does not try a foreign ISIN", async () => {

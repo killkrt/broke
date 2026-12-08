@@ -136,25 +136,24 @@ export function assetSearch(deps: {
   /**
    * An Italian government bond bought at issue has a placement ISIN that no source knows; its
    * trading ISIN has the national number next to it (D39). A neighbour counts only when it is
-   * quoted on MOT and OpenFIGI calls it a government bond; when both do, only a single retail
-   * issue (BTP Valore) is taken, else nothing is guessed. Both ISINs stay, the trading one first.
+   * quoted on MOT and OpenFIGI calls it a retail government issue (BTP Valore): any other bond
+   * next to a number nobody knows (one not issued yet, or a subscription whose trading ISIN is not
+   * listed yet) would attach that number to the wrong security for good. Exactly one neighbour
+   * must count, else nothing is guessed. Both ISINs stay, the trading one first.
    */
   async function byPlacementIsin(isin: string): Promise<AssetCandidate | null> {
     if (!isin.startsWith("IT")) return null;
-    const found: { candidate: AssetCandidate; retail: boolean }[] = [];
+    const found: AssetCandidate[] = [];
     for (const next of isinNeighbours(isin)) {
       const hit = await motCandidate(next, undefined);
-      if (hit?.bond?.government) {
-        const retail = (await figi.bondByIsin(next).catch(() => null))?.retail ?? false;
-        found.push({ candidate: hit, retail });
-      }
+      if (!hit?.bond?.government) continue;
+      if ((await figi.bondByIsin(next).catch(() => null))?.retail) found.push(hit);
     }
-    const retail = found.filter((f) => f.retail);
-    const pick = found.length === 1 ? found[0] : retail.length === 1 ? retail[0] : undefined;
+    const pick = found.length === 1 ? found[0] : undefined;
     if (!pick) return null;
-    const trading = pick.candidate.isins[0] as string;
+    const trading = pick.isins[0] as string;
     const onv = await onvistaByIsin(trading);
-    return { ...pick.candidate, name: onv?.name ?? pick.candidate.name, isins: [trading, isin] };
+    return { ...pick, name: onv?.name ?? pick.name, isins: [trading, isin] };
   }
 
   async function resolveNow(isin: string): Promise<AssetCandidate | null> {
