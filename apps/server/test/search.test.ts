@@ -119,4 +119,80 @@ describe("asset search", () => {
       ["Bitcoin", "crypto", ["EU000A2YZK67"]],
     ]);
   });
+
+  describe("placement ISIN of a bond bought at issue", () => {
+    /** Sources that know nothing of the searched ISIN; `bonds` are what OpenFIGI says of others. */
+    function sources(
+      quoted: string[],
+      bonds: Record<string, { government: boolean; retail: boolean }>,
+    ) {
+      const asked: string[] = [];
+      const s = assetSearch({
+        borsa: {
+          id: "borsa_italiana",
+          latest: async (key: string) => {
+            asked.push(key);
+            return quoted.includes(key) ? { price: "99", asOf: "2026-12-07T16:30:00.000Z" } : null;
+          },
+          daily: async () => [],
+          intraday: async () => [],
+        },
+        onvista: { search: async () => [], listings: async () => [] },
+        figi: {
+          prime: async () => {},
+          milanByIsin: async () => null,
+          milanByTicker: async () => null,
+          bondByIsin: async (isin: string) => {
+            const b = bonds[isin];
+            return b
+              ? {
+                  name: "X",
+                  description: "BTPS 2.6 10/28/32",
+                  couponRate: "2.6",
+                  maturityDate: "2032-10-28",
+                  ...b,
+                }
+              : null;
+          },
+        },
+        // biome-ignore lint/suspicious/noExplicitAny: only what the search uses
+      } as any);
+      return { s, asked };
+    }
+
+    it("refuses a neighbour that is not a government bond", async () => {
+      const { s } = sources(["IT0005672024.MOT"], {
+        IT0005672024: { government: false, retail: false },
+      });
+      expect(await s.resolveIsin("IT0005672016")).toBeNull();
+    });
+
+    it("refuses a neighbour not quoted on MOT", async () => {
+      const { s } = sources([], { IT0005672024: { government: true, retail: true } });
+      expect(await s.resolveIsin("IT0005672016")).toBeNull();
+    });
+
+    it("takes the retail issue when both neighbours are government bonds, else none", async () => {
+      const both = ["IT0005672008.MOT", "IT0005672024.MOT"];
+      const { s } = sources(both, {
+        IT0005672008: { government: true, retail: false },
+        IT0005672024: { government: true, retail: true },
+      });
+      expect((await s.resolveIsin("IT0005672016"))?.isins).toEqual([
+        "IT0005672024",
+        "IT0005672016",
+      ]);
+      const { s: plain } = sources(both, {
+        IT0005672008: { government: true, retail: false },
+        IT0005672024: { government: true, retail: false },
+      });
+      expect(await plain.resolveIsin("IT0005672016")).toBeNull();
+    });
+
+    it("does not try a foreign ISIN", async () => {
+      const { s, asked } = sources([], {});
+      expect(await s.resolveIsin("DE000A1EWWW0")).toBeNull();
+      expect(asked.filter((k) => k !== "DE000A1EWWW0.MOT")).toEqual([]);
+    });
+  });
 });

@@ -20,7 +20,7 @@ The exact meaning of every entity and every number the app shows. Product scope 
 | --- | --- | --- |
 | User | username, display name, password hash, is admin | Accounts created by an administrator. |
 | Portfolio | owner, name, position | The only container of investments (cash accounts are at the end of this document). Every query is scoped by owner. Listed everywhere in the order the user chose (position, then id); a new one goes last. |
-| Asset | type (`stock`, `etf`, `etc_etn`, `bond`, `crypto`), name, ISINs, ticker, exchange, quote currency, price source (provider + key, or manual), tax class (`standard` 26% or `government` 12.5%) | Assets found through a provider are shared reference data; assets created by hand belong to their creator. An asset can have more than one ISIN: a BTP Valore is subscribed under a provisional ISIN and then trades under another; movements under either belong to the same position. Listed crypto ETPs are `etc_etn`; `crypto` is a crypto-asset held directly (Bitcoin), priced in EUR by onvista and found by its symbol. |
+| Asset | type (`stock`, `etf`, `etc_etn`, `bond`, `crypto`), name, ISINs, ticker, exchange, quote currency, price source (provider + key, or manual), tax class (`standard` 26% or `government` 12.5%) | Assets found through a provider are shared reference data; assets created by hand belong to their creator. An asset can have more than one ISIN: a BTP Valore is subscribed under a provisional (placement) ISIN and then trades under another; movements under either belong to the same position. Searching the placement ISIN finds the trading listing and keeps both ISINs (D39); a shared asset found again that way gains the placement ISIN. Listed crypto ETPs are `etc_etn`; `crypto` is a crypto-asset held directly (Bitcoin), priced in EUR by onvista and found by its symbol. |
 | Bond fields | maturity date, annual coupon rate (%, `0` for zero-coupon), coupon frequency (1, 2, 4 or 12 per year) | Required for every bond. |
 | Movement | portfolio, asset (except some taxes), type, date, currency, FX rate, broker label (optional), note (optional), type-specific fields below | Belongs to exactly one portfolio. |
 | Price | asset, date, close; latest price with its timestamp | Provider prices are shared; manual prices belong to the user who entered them. |
@@ -472,7 +472,7 @@ A note is left out, with the reason, when: it has a line of amounts that is not 
 
 ### Securities
 
-A security of the file is matched by ISIN to one the user can use, or to the one the user chose for that ISIN in an earlier import (a BTP Valore bought under its provisional ISIN). Otherwise it is looked up in the price sources and created, or the user picks one, or leaves its rows out.
+A security of the file is matched by ISIN to one the user can use, or to the one the user chose for that ISIN in an earlier import (a BTP Valore bought under its provisional ISIN). Otherwise it is looked up in the price sources and created, or the user picks one, or leaves its rows out. An Italian government bond's placement ISIN is looked up as in the search (D39): the security found carries both ISINs, so the rows match it.
 
 ## Cash accounts and goals
 

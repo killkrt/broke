@@ -36,6 +36,14 @@ export const scenarios = {
   searchTicker: (c: ReturnType<typeof clients>) => c.search.search("LDO"),
   searchName: (c: ReturnType<typeof clients>) => c.search.search("vanguard all-world"),
   searchBtpValoreByIsin: (c: ReturnType<typeof clients>) => c.search.search("IT0005594483"),
+  searchBtpValore2032ByPlacementIsin: (c: ReturnType<typeof clients>) =>
+    c.search.search("IT0005672016"),
+  searchBtpValore2030ByPlacementIsin: (c: ReturnType<typeof clients>) =>
+    c.search.search("IT0005594491"),
+  importBtpValoreByPlacementIsin: async (c: ReturnType<typeof clients>) => {
+    await c.search.prime(["IT0005672016"]);
+    return c.search.resolveIsin("IT0005672016");
+  },
   searchUnknown: (c: ReturnType<typeof clients>) => c.search.search("XS0000000009"),
   dailySwda: (c: ReturnType<typeof clients>) => c.borsa.daily("SWDA.ETF", "2016-11-29"),
   dailySwdaRecent: (c: ReturnType<typeof clients>) => c.borsa.daily("SWDA.ETF", "2026-11-20"),

@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://api.openfigi.com/v3/mapping",
+    "body": "[{\"idType\":\"ID_ISIN\",\"idValue\":\"IT0005672024\"}]",
+    "headers": {}
+  },
+  "response": {
+    "status": 200,
+    "body": "[{\"data\":[{\"figi\":\"BBG01XFYB7N2\",\"name\":\"BUONI POLIENNALI DEL TES\",\"ticker\":\"BTPS 2.6 10/28/32 VALR\",\"exchCode\":\"MILAN\",\"compositeFIGI\":null,\"securityType\":\"EURO-ZONE\",\"marketSector\":\"Govt\",\"shareClassFIGI\":null,\"securityType2\":\"Govt\",\"securityDescription\":\"BTPS 2.6 10/28/32\"}]}]"
+  }
+}
