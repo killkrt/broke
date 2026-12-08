@@ -168,6 +168,12 @@ export interface AssetSectorsTable {
   percent: string;
 }
 
+export interface AssetClassChoicesTable {
+  owner_id: number;
+  asset_id: number;
+  class: "equity" | "bond" | "commodity" | "crypto" | "cash" | "other";
+}
+
 export interface ImportAliasesTable {
   owner_id: number;
   security_key: string;
@@ -305,6 +311,7 @@ export interface Database {
   asset_countries: AssetCountriesTable;
   asset_mix: AssetMixTable;
   asset_sectors: AssetSectorsTable;
+  asset_class_choices: AssetClassChoicesTable;
   import_aliases: ImportAliasesTable;
   import_presets: ImportPresetsTable;
   cash_accounts: CashAccountsTable;

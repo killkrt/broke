@@ -280,6 +280,22 @@ const fixtures: Record<string, Fixture> = {
       ).rejects.toThrow(/CHECK/);
     },
   },
+  "0016_class_choices": {
+    seed: (db) =>
+      run(db, [
+        "insert into asset_class_choices (owner_id, asset_id, class) values (1, 1, 'bond')",
+      ]),
+    check: async (db) => {
+      expect(await rows(db, "select owner_id, asset_id, class from asset_class_choices")).toEqual([
+        { owner_id: 1, asset_id: 1, class: "bond" },
+      ]);
+      await expect(
+        run(db, [
+          "insert into asset_class_choices (owner_id, asset_id, class) values (1, 1, 'gold')",
+        ]),
+      ).rejects.toThrow(/CHECK|UNIQUE|PRIMARY/);
+    },
+  },
 };
 
 const names = Object.keys(migrations);
@@ -598,7 +614,7 @@ describe("0013_plans on the M14 schema", () => {
   const dump = async (db: Kysely<unknown>) => {
     const tables = (await rows(
       db,
-      "select name from sqlite_schema where type = 'table' and name not like 'plan%' and name not in ('risk_free_rates', 'asset_mix', 'asset_sectors') and name not like 'kysely%' and name not like 'sqlite%' order by name",
+      "select name from sqlite_schema where type = 'table' and name not like 'plan%' and name not in ('risk_free_rates', 'asset_mix', 'asset_sectors', 'asset_class_choices') and name not like 'kysely%' and name not like 'sqlite%' order by name",
     )) as { name: string }[];
     const out: Record<string, unknown[]> = {};
     for (const { name } of tables)

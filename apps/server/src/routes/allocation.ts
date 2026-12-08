@@ -15,6 +15,13 @@ const share = <T extends z.ZodType<string>>(key: T) =>
 const Allocation = z
   .object({
     total: Decimal,
+    byClass: z
+      .array(
+        share(z.enum(["equity", "bond", "commodity", "crypto", "cash", "other", "unassigned"])),
+      )
+      .describe(
+        "Asset classes: ETFs split by what they hold; unassigned: ETFs whose mix is unknown (domain.md)",
+      ),
     byType: z.array(share(z.enum(["stock", "etf", "etc_etn", "bond", "crypto"]))),
     byCurrency: z.array(share(z.string())).describe("Currency each security is quoted in"),
     bySecurity: z.array(

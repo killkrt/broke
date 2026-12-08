@@ -1,14 +1,17 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  type AssetClass,
   allocation,
   benchmarkSeries,
   calendarEvents,
+  classWeights,
   expectedIncome,
   type Holding,
   incomeByMonth,
   incomeByYear,
   latentTax,
+  type MixClass,
   maturitiesByYear,
 } from "../src/analysis.ts";
 import { areaOf, countryOfIsin } from "../src/countries.ts";
@@ -40,6 +43,7 @@ const holding = (h: Partial<Holding> & Pick<Holding, "key" | "value">): Holding 
   type: "etf",
   currency: "EUR",
   countries: null,
+  classes: null,
   ...h,
 });
 
@@ -123,6 +127,72 @@ describe("allocation", () => {
       holding({ key: "C", type: "bond", value: "250", countries: fromIsin("XS2571924070") }),
     ]);
     expect(at10(areas(a))).toEqual(golden.L2.area ?? golden.L2);
+  });
+
+  it("L3: by class, with a choice by hand", () => {
+    const mix = (...list: [MixClass, string][]) =>
+      list.map(([cls, percent]) => ({ class: cls, percent }));
+    const of = (
+      type: Holding["type"],
+      m: ReturnType<typeof mix> | null,
+      choice: AssetClass | null = null,
+    ) => classWeights(type, m, choice);
+    const list = [
+      holding({ key: "A", value: "6000", classes: of("etf", null) }),
+      holding({ key: "B", type: "stock", value: "3000", classes: of("stock", null) }),
+      holding({ key: "C", type: "bond", value: "1000", classes: of("bond", null) }),
+      holding({ key: "D", type: "etc_etn", value: "2000", classes: of("etc_etn", null) }),
+      holding({
+        key: "E",
+        value: "4000",
+        classes: of("etf", mix(["bond", "99.88"], ["cash", "0.12"])),
+      }),
+      holding({
+        key: "F",
+        value: "2000",
+        classes: of("etf", mix(["equity", "58.42"], ["bond", "41.58"])),
+      }),
+      holding({
+        key: "G",
+        value: "1000",
+        classes: of("etf", mix(["equity", "97"], ["cash", "1"]), "bond"),
+      }),
+      holding({
+        key: "H",
+        value: "500",
+        classes: of("etf", mix(["equity", "90"], ["cash", "20"], ["other", "-3"])),
+      }),
+    ];
+    const alone = (key: string) =>
+      allocation(list.filter((h) => h.key === key)).class.map((c) => ({
+        key: c.key,
+        value: c.value,
+      }));
+    expect(
+      at10({
+        total: allocation(list).total,
+        class: allocation(list).class,
+        F: alone("F"),
+        H: alone("H"),
+      }),
+    ).toEqual(golden.L3);
+  });
+
+  it("class: what a mix leaves out is other; type and choice need no mix", () => {
+    const a = allocation([
+      holding({
+        key: "A",
+        value: "1000",
+        classes: classWeights("etf", [{ class: "equity", percent: "97" }], null),
+      }),
+    ]);
+    expect(a.class.map((c) => [c.key, c.value])).toEqual([
+      ["equity", "970"],
+      ["other", "30"],
+    ]);
+    expect(classWeights("crypto", null, null)).toEqual([{ class: "crypto", percent: "100" }]);
+    expect(classWeights("etf", [], null)).toBeNull();
+    expect(classWeights("etc_etn", null, "crypto")).toEqual([{ class: "crypto", percent: "100" }]);
   });
 
   it("the same security in two portfolios is one group; worthless and empty ones are left out", () => {
