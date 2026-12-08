@@ -81,4 +81,4 @@ Order: T1 stands alone. T2 → T3 → T4 and T5 (in parallel: disjoint files onc
   - "Classe" control: `Automatica` or one of the classes; saving it changes the card and every allocation of the user at once. Disabled offline.
   - Empty state per kind: ETC/ETN and crypto-assets ("la fonte non pubblica la composizione"), an ETF not yet asked or unknown to the source.
   - iPhone and iPad widths checked in WebKit; texts in it/en; design.md; e2e step on an ETF and on a bond.
-- [ ] **M19-T6 Close.** `npm run check`; full `npm run e2e` (onvista answered again on 2026-12-08: the benchmark step owed since 2026-12-04 should run); scoped code review of the diff of `apps/server` and `packages/domain`; manual check of the three new things; review note `docs/reviews/M19.md`; test image.
+- [x] **M19-T6 Close.** `npm run check`; full `npm run e2e` (onvista answered again on 2026-12-08: the benchmark step owed since 2026-12-04 should run); scoped code review of the diff of `apps/server` and `packages/domain`; manual check of the three new things; review note `docs/reviews/M19.md`; test image.
