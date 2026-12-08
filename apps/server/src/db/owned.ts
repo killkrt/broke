@@ -26,6 +26,10 @@ export function owned(db: Db, ownerId: number) {
           eb.or([eb("assets.owner_id", "is", null), eb("assets.owner_id", "=", ownerId)]),
         ),
 
+    /** The classes this owner chose by hand (domain.md, Allocation, Class). */
+    classChoices: () =>
+      db.selectFrom("asset_class_choices").where("asset_class_choices.owner_id", "=", ownerId),
+
     /** Cash accounts, goals, cash movements and locks all carry their owner (migration 0010). */
     cashAccounts: () =>
       db.selectFrom("cash_accounts").where("cash_accounts.owner_id", "=", ownerId),

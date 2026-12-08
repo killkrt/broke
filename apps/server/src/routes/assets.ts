@@ -1,5 +1,6 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
+import { compositionOf } from "../allocation.ts";
 import type { Db } from "../db/database.ts";
 import { owned } from "../db/owned.ts";
 import type { AssetsTable } from "../db/schema.ts";
@@ -87,6 +88,64 @@ const AssetPatch = z
     ...BondFields,
   })
   .meta({ id: "AssetUpdateBody" });
+
+const AssetClass = z
+  .enum(["equity", "bond", "commodity", "crypto", "cash", "other"])
+  .meta({ id: "AssetClass" });
+
+const Percent = Decimal.describe("Percent of the security's value: 25 is 25%");
+
+const Composition = z
+  .object({
+    asOf: CalendarDate.nullable().describe("Date of the published breakdown"),
+    choice: AssetClass.nullable().describe("The class the user chose; null: automatic"),
+    classSource: z
+      .enum(["choice", "type", "published"])
+      .nullable()
+      .describe(
+        "choice: the user's; type: from the type; published: the fund's mix; null: unassigned",
+      ),
+    classes: z.array(z.object({ key: z.enum([...AssetClass.options]), percent: Percent })),
+    countrySource: z
+      .enum(["published", "derived"])
+      .nullable()
+      .describe("published: the fund's breakdown; derived: company, issuer or ISIN"),
+    areas: z.array(
+      z.object({
+        key: z.enum([
+          "north_america",
+          "latin_america",
+          "europe",
+          "asia_pacific",
+          "middle_east_africa",
+          "other",
+          "unassigned",
+        ]),
+        percent: Percent,
+        countries: z.array(z.object({ key: z.string(), percent: Percent })),
+      }),
+    ),
+    sectors: z.array(
+      z.object({
+        key: z.enum([
+          "technology",
+          "financials",
+          "consumer",
+          "industrials",
+          "health_care",
+          "energy",
+          "materials",
+          "utilities",
+          "real_estate",
+          "cash",
+          "other",
+        ]),
+        percent: Percent,
+      }),
+    ),
+    asked: z.boolean().describe("The source was asked at least once for this security"),
+  })
+  .meta({ id: "AssetComposition" });
 
 type Row = Omit<AssetsTable, "id" | "compare_only"> & { id: number };
 
@@ -606,6 +665,65 @@ export function assetRoutes(deps: { db: Db; prices: Prices }): FastifyPluginAsyn
         });
         if (!updated) return reply.code(409).send({ error: "asset_in_plan" });
         return loadOne(ownerId, id);
+      },
+    );
+    app.get(
+      "/assets/:id/composition",
+      {
+        schema: {
+          operationId: "getAssetComposition",
+          summary: "Classes, areas with their countries and sectors of one security",
+          tags: ["assets", "analysis"],
+          params: z.object({ id: Id }),
+          response: { 200: Composition, 401: ApiError, 404: ApiError },
+        },
+      },
+      async (request, reply) => {
+        const asset = await owned(db, request.auth.id)
+          .assets()
+          .select(["assets.id", "assets.type"])
+          .where("assets.id", "=", request.params.id)
+          .executeTakeFirst();
+        if (!asset) return reply.code(404).send({ error: "asset_not_found" });
+        return compositionOf(db, request.auth.id, asset);
+      },
+    );
+
+    app.put(
+      "/assets/:id/class",
+      {
+        schema: {
+          operationId: "setAssetClass",
+          summary: "Choose the class of a security for this user, or null for automatic",
+          tags: ["assets", "analysis"],
+          params: z.object({ id: Id }),
+          body: z.object({ class: AssetClass.nullable() }),
+          response: { 200: Composition, 401: ApiError, 404: ApiError },
+        },
+      },
+      async (request, reply) => {
+        const ownerId = request.auth.id;
+        const asset = await owned(db, ownerId)
+          .assets()
+          .select(["assets.id", "assets.type"])
+          .where("assets.id", "=", request.params.id)
+          .executeTakeFirst();
+        if (!asset) return reply.code(404).send({ error: "asset_not_found" });
+        const chosen = request.body.class;
+        if (chosen === null) {
+          await db
+            .deleteFrom("asset_class_choices")
+            .where("owner_id", "=", ownerId)
+            .where("asset_id", "=", asset.id)
+            .execute();
+        } else {
+          await db
+            .insertInto("asset_class_choices")
+            .values({ owner_id: ownerId, asset_id: asset.id, class: chosen })
+            .onConflict((oc) => oc.columns(["owner_id", "asset_id"]).doUpdateSet({ class: chosen }))
+            .execute();
+        }
+        return compositionOf(db, ownerId, asset);
       },
     );
   };

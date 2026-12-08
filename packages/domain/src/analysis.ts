@@ -44,6 +44,48 @@ export interface Holding {
   readonly countries:
     | readonly { readonly country: string; readonly percent: DecimalString }[]
     | null;
+  /** Class weights in percent of the value (`classWeights`); null when unassigned. */
+  readonly classes: readonly ClassWeight[] | null;
+}
+
+/** Asset classes of the allocation (domain.md, Allocation, Class). */
+export type AssetClass = "equity" | "bond" | "commodity" | "crypto" | "cash" | "other";
+export const ASSET_CLASSES: readonly AssetClass[] = [
+  "equity",
+  "bond",
+  "commodity",
+  "crypto",
+  "cash",
+  "other",
+];
+/** What a fund's source publishes: every class but crypto. */
+export type MixClass = Exclude<AssetClass, "crypto">;
+
+export interface ClassWeight {
+  readonly class: AssetClass;
+  readonly percent: DecimalString;
+}
+
+const CLASS_OF_TYPE: Readonly<Record<Exclude<AssetType, "etf">, AssetClass>> = {
+  stock: "equity",
+  bond: "bond",
+  crypto: "crypto",
+  etc_etn: "commodity",
+};
+
+/**
+ * Class weights of one security: the user's choice, else its type, else (an ETF) the mix its
+ * source publishes; null when an ETF has neither (unassigned). The published mix is returned as
+ * it is: `allocation` applies the rules on negative percentages and sums above 100.
+ */
+export function classWeights(
+  type: AssetType,
+  mix: readonly { readonly class: MixClass; readonly percent: DecimalString }[] | null,
+  choice: AssetClass | null,
+): readonly ClassWeight[] | null {
+  if (choice) return [{ class: choice, percent: "100" }];
+  if (type !== "etf") return [{ class: CLASS_OF_TYPE[type], percent: "100" }];
+  return mix && mix.length > 0 ? mix : null;
 }
 
 export interface Share<K extends string = string> {
@@ -59,6 +101,7 @@ export interface AreaShare extends Share<Area> {
 
 export interface Allocation {
   readonly total: DecimalString;
+  readonly class: readonly Share<AssetClass | "unassigned">[];
   readonly type: readonly Share<AssetType>[];
   readonly currency: readonly Share[];
   readonly security: readonly Share[];
@@ -83,7 +126,49 @@ function shares<K extends string>(
     }));
 }
 
+/**
+ * A value split by weights in percent: negative ones ignored, divided by their sum when that is
+ * above 100. `rest` is what is missing to 100 (zero when they reach it); null when no weight is
+ * left.
+ */
+function spread<K extends string>(
+  value: Decimal,
+  weights: readonly { readonly key: K; readonly percent: DecimalString }[],
+): { parts: [K, Decimal][]; rest: Decimal } | null {
+  const kept = weights
+    .map((w) => ({ key: w.key, percent: dec(w.percent) }))
+    .filter((w) => w.percent.greaterThan(ZERO));
+  if (kept.length === 0) return null;
+  const sum = kept.reduce((t, w) => t.plus(w.percent), ZERO);
+  const base = sum.greaterThan(HUNDRED) ? sum : HUNDRED;
+  let rest = value;
+  const parts = kept.map((w): [K, Decimal] => {
+    const part = value.times(w.percent).div(base);
+    rest = rest.minus(part);
+    return [w.key, part];
+  });
+  // 50-digit divisions may leave a residue far below any displayed figure.
+  return { parts, rest: sum.lessThan(HUNDRED) ? rest : ZERO };
+}
+
+/**
+ * Weights of one security in percent, with the rules of the allocation (negative ones ignored,
+ * above 100 divided by their sum, what is missing to 100 is other); largest first. Null when no
+ * weight is left.
+ */
+export function percentSplit<K extends string>(
+  weights: readonly { readonly key: K; readonly percent: DecimalString }[],
+): { key: K | "other"; percent: DecimalString }[] | null {
+  const split = spread(HUNDRED, weights);
+  if (!split) return null;
+  const sums = new Map<string, Decimal>();
+  for (const [key, part] of split.parts) add(sums, key, part);
+  if (!split.rest.isZero()) add(sums, "other", split.rest);
+  return shares<K | "other">(sums, HUNDRED).map((s) => ({ key: s.key, percent: s.value }));
+}
+
 export function allocation(holdings: readonly Holding[]): Allocation {
+  const cls = new Map<string, Decimal>();
   const type = new Map<string, Decimal>();
   const currency = new Map<string, Decimal>();
   const security = new Map<string, Decimal>();
@@ -97,31 +182,41 @@ export function allocation(holdings: readonly Holding[]): Allocation {
     add(type, h.type, value);
     add(currency, h.currency, value);
     add(security, h.key, value);
-    const weights = (h.countries ?? [])
-      .map((c) => ({ country: c.country, percent: dec(c.percent) }))
-      .filter((c) => c.percent.greaterThan(ZERO));
-    if (weights.length === 0 || h.type === "etc_etn" || h.type === "crypto") {
+
+    const byClass = spread(
+      value,
+      (h.classes ?? []).map((c) => ({ key: c.class, percent: c.percent })),
+    );
+    if (!byClass) add(cls, "unassigned", value);
+    else {
+      for (const [key, part] of byClass.parts) add(cls, key, part);
+      if (!byClass.rest.isZero()) add(cls, "other", byClass.rest);
+    }
+
+    const byCountry =
+      h.type === "etc_etn" || h.type === "crypto"
+        ? null
+        : spread(
+            value,
+            (h.countries ?? []).map((c) => ({ key: c.country, percent: c.percent })),
+          );
+    if (!byCountry) {
       add(area, "unassigned", value);
       continue;
     }
-    const sum = weights.reduce((s, w) => s.plus(w.percent), ZERO);
-    const base = sum.greaterThan(HUNDRED) ? sum : HUNDRED;
-    let rest = value;
-    for (const w of weights) {
-      const part = value.times(w.percent).div(base);
-      const key = areaOf(w.country);
-      rest = rest.minus(part);
+    for (const [country, part] of byCountry.parts) {
+      const key = areaOf(country);
       add(area, key, part);
       if (key === "other") continue;
       const list = countries.get(key) ?? new Map<string, Decimal>();
       countries.set(key, list);
-      add(list, w.country, part);
+      add(list, country, part);
     }
-    // 50-digit divisions may leave a residue far below any displayed figure.
-    if (sum.lessThan(HUNDRED)) add(area, "other", rest);
+    if (!byCountry.rest.isZero()) add(area, "other", byCountry.rest);
   }
   return {
     total: toDecimalString(total),
+    class: shares<AssetClass | "unassigned">(cls, total),
     type: shares<AssetType>(type, total),
     currency: shares(currency, total),
     security: shares(security, total),
