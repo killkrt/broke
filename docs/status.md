@@ -1,13 +1,13 @@
 # broke — Status
 
-Updated: 2026-12-07
+Updated: 2026-12-08
 
 ## Now
 
 - **Release:** `2026.12.07-94c68a0` (M18), also `latest` on Docker Hub; tags `m0`–`m15` point into the old history (gitea only), `m16` onwards into the public one.
-- **Milestone:** none open. M18 approved by the user on 2026-12-07, merged into `main`, tagged `m18`, released and pushed to `gitea` and `github`.
-- **Next action:** wait for the user's next request; it becomes M19 (refine its tasks first, workflow "Starting a milestone").
-- **Benchmark e2e owed:** on 2026-12-04 onvista answered 429 (rate limit) to this address all day, so `npm run e2e` now asks onvista first and, on a 429, skips only M4's benchmark step, saying so at the start and at the end. Everything else passed on 2026-12-04 and again on 2026-12-07 (M18); rerun when onvista answers again to cover the benchmark. In M17 the skipped step also leaves beta, the correlation with the benchmark and the benchmark's rolling line checked by the engine and API tests only, not in the browser.
+- **Milestone:** M19 — Bonds bought at issue, composition and asset classes, asked on 2026-12-08 from another user's feedback; tasks refined in [plan.md](plan.md), branch `m19-composition`. Nothing implemented yet. M18 approved on 2026-12-07, merged, tagged `m18`, released and pushed.
+- **Next action:** M19-T1 (placement ISIN of a government bond), then T2 → T3 → T4 and T5 → T6.
+- **Benchmark e2e owed:** on 2026-12-04 onvista answered 429 (rate limit) to this address all day, so `npm run e2e` now asks onvista first and, on a 429, skips only M4's benchmark step, saying so at the start and at the end. Everything else passed on 2026-12-04 and again on 2026-12-07 (M18); rerun when onvista answers again to cover the benchmark: on 2026-12-08 it answered direct requests (search and breakdowns) again, so the full run of M19-T6 should cover it. In M17 the skipped step also leaves beta, the correlation with the benchmark and the benchmark's rolling line checked by the engine and API tests only, not in the browser.
 - **Docker on a PC (2026-12-04, outside milestones):** [deploy/compose/compose.yaml](../deploy/compose/compose.yaml) runs the public `killkrt/broke:latest` image on any computer with Docker (port 8080, named volume `broke-data`); guide in [install.md](install.md) section 9. The file downloads from GitHub's raw URL, since the repository is public. Image not yet started through this file.
 - **Repositories (D37):** one history on `gitea` and `github`, every push checked by the pre-push hook (`.githooks/pre-push`). `main` restarted on 2026-12-04 on top of the public GitHub history; the old history is only on gitea, branch `archive/pre-public`.
 
@@ -25,6 +25,7 @@ None.
 
 ## Assumptions to confirm at the next review
 
+- M19 (defaults taken while refining, easy to change): classes are fixed (Azioni, Obbligazioni, Commodities, Crypto, Liquidità, Altro), no free labels; an ETF is split by what it holds, so an equity ETF also shows the fraction of cash it keeps; every ETC/ETN starts as Commodities, a crypto ETP included, until the user sets its class; the choice of a class is per user; "Classe" is the first grouping of Allocazione and "Tipo" stays; sectors only for ETFs, not for single stocks; the market of an ETF stays Milan first (point 1 of the feedback, left out).
 - M5-T18: the order number on the PDF is the CSV's "Riferimento ordine" (same format; no CSV yet covers 1 December). If not, the next CSV would propose those orders again.
 
 ## Milestone history

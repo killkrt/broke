@@ -157,9 +157,9 @@ The sheet's "Glide" (a suggested path of the class percentages year by year, as 
 ## Views
 
 - **Portfolio**: current value, invested capital, value chart, return charts; the positions as a list or as a map (each security a tile as large as its weight, coloured by its return over a chosen horizon; added on 2026-12-04).
-- **Position**: one security: value, cost, movements, and the chart of its price with the purchases and sales marked on it and the average cost (added on 2026-12-04).
+- **Position**: one security: value, cost, movements, and the chart of its price with the purchases and sales marked on it and the average cost (added on 2026-12-04). Its composition, when the source publishes it: asset classes, areas and countries, sectors (asked on 2026-12-08).
 - **Total**: the same view on the sum of all the user's portfolios.
-- **Allocation**: breakdown by asset type, currency and single security; by geographic area only if the data is available.
+- **Allocation**: breakdown by asset type, currency and single security; by geographic area only if the data is available. By asset class too (equities, bonds, commodities, crypto-assets, cash), looking inside the ETFs: two ETFs are no longer the same thing when one holds shares and the other bonds. The class of a security is worked out by the app and each user can correct it (asked on 2026-12-08). Free labels chosen by the user are not part of it.
 - **Benchmark comparison**: a reference index or ETF overlaid on the TWR chart; each portfolio and the Total have their own, changeable at any time (decided 30 November 2026).
 - **Statistics** (asked by the user on 2026-12-03): for a portfolio or the Total, over a chosen horizon: returns by month and year (always the whole history) with the benchmark year by year; drawdown; volatility, best and worst day and month, positive months, distribution of daily returns; where the gain comes from (prices, fees, income, taxes; realised and latent); the best and worst securities, with their annualised return; deposits over time; fees and concentration; a few counts. Horizons month, year to date, year, max (default) and custom (confirmed by the user on 2026-12-03). Added on 2026-12-04 (chosen by the user among the proposals): risk measures (Sharpe and Sortino ratios against the €STR as the risk-free rate; beta and correlation with the benchmark), the rolling twelve-month return, and the correlation between the securities held with the share of the risk each one carries.
 - **Cash**: the cash accounts with balance, locked and available; the goals with their progress; total cash over time; net worth. Net worth over time, investments and cash stacked (added on 2026-12-04).
@@ -178,6 +178,7 @@ Known limits:
 - The free price history goes back about 10 years.
 - Both price sources are unofficial: they may change without notice, and their terms allow personal use only. The user accepts this for a private server.
 - Bonds listed only on EuroTLX, and any security no provider covers, need a manual price.
+- A government bond bought at issue (BTP Valore, BTP Italia) keeps a placement ISIN that no source knows: the app looks for the trading ISIN next to it and keeps both (asked on 2026-12-08). Where that fails the security is searched by its trading ISIN.
 - The correlation between securities uses provider prices only: a security priced by hand is left out of it.
 
 ## CSV import
