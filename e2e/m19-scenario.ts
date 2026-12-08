@@ -1,10 +1,12 @@
 // The M19 review scenario, on the review scenario's data: a BTP Valore bought at issue found by its
-// placement ISIN (T1); the allocation by class (T4).
+// placement ISIN (T1); the allocation by class (T4); the card "Composizione" of a security (T5),
+// also at iPhone and iPad sizes in WebKit.
 //   BASE_URL=... [SHOTS=dir] node e2e/m19-scenario.ts
 import assert from "node:assert/strict";
-import { chromium, type Page } from "playwright";
+import { type Browser, chromium, type Page, webkit } from "playwright";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:18080";
+const SHOTS = process.env.SHOTS ?? "";
 const PASSWORD = "password-di-prova";
 
 const get = async (page: Page, path: string) =>
@@ -105,19 +107,97 @@ async function byClass(page: Page) {
   console.log("M19 allocation by class: ok");
 }
 
-const browser = await chromium.launch();
-try {
-  const context = await browser.newContext({ locale: "it-IT" });
-  const page = await context.newPage();
-  page.setDefaultTimeout(20_000);
+const assetId = async (page: Page, priceKey: string) =>
+  ((await get(page, "/assets")) as Asset[]).find((a) => a.priceKey === priceKey)?.id;
+
+/** T5: what an ETF and a bond are made of; the class chosen by hand moves the allocation. */
+async function composition(page: Page) {
+  const etf = await assetId(page, "SWDA.ETF");
+  assert.ok(etf);
+  await page.goto(`${BASE}/posizioni/${etf}`);
+  const card = page.getByRole("region", { name: "Composizione" });
+  await card.getByText(/^Dati al /).waitFor({ timeout: 30_000 });
+  await card.getByRole("heading", { name: "Settori" }).waitFor();
+  await card.getByText("Tecnologia e telecomunicazioni").waitFor();
+  await card.getByText("Da ciò che l'ETF contiene, secondo la fonte.").waitFor();
+  await card.getByRole("button", { name: /Nord America/ }).click();
+  await card.getByText("Stati Uniti").waitFor();
+
+  const bondOf = async () =>
+    Number(
+      ((await get(page, "/allocation")).byClass as Group[]).find((g) => g.key === "bond")?.value ??
+        0,
+    );
+  const before = await bondOf();
+  await card.getByLabel("Classe nelle tue allocazioni").selectOption({ label: "Obbligazioni" });
+  await card.getByText("Scelta da te: vale in ogni tua allocazione.", { exact: false }).waitFor();
+  assert.ok((await bondOf()) > before, "the choice moves the allocation");
+  await card.getByLabel("Classe nelle tue allocazioni").selectOption({ label: "Automatica" });
+  await card.getByText("Da ciò che l'ETF contiene, secondo la fonte.").waitFor();
+  assert.equal(await bondOf(), before);
+
+  const bond = await assetId(page, "IT0005594483.MOT");
+  assert.ok(bond);
+  await page.goto(`${BASE}/posizioni/${bond}`);
+  await card.getByText("Dal tipo del titolo.").waitFor();
+  await card.locator(".alloc-name", { hasText: "Obbligazioni" }).waitFor();
+  await card.getByRole("button", { name: /Europa/ }).click();
+  await card.getByText("Italia").waitFor();
+  assert.equal(await card.getByRole("heading", { name: "Settori" }).count(), 0);
+  console.log("M19 composition: ok");
+}
+
+/** T5 at the sizes of the installed app: the card fits the screen. */
+async function sizes(browser: Browser) {
+  for (const [label, viewport] of [
+    ["iphone", { width: 390, height: 844 }],
+    ["ipad", { width: 820, height: 1180 }],
+  ] as const) {
+    const context = await browser.newContext({ locale: "it-IT", viewport, hasTouch: true });
+    const page = await context.newPage();
+    page.setDefaultTimeout(20_000);
+    await login(page);
+    const etf = await assetId(page, "SWDA.ETF");
+    await page.goto(`${BASE}/posizioni/${etf}`);
+    const card = page.getByRole("region", { name: "Composizione" });
+    await card.getByRole("heading", { name: "Settori" }).waitFor();
+    await card.scrollIntoViewIfNeeded();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    assert.ok(overflow <= 0, `${label}: the page does not scroll sideways`);
+    const box = await card.boundingBox();
+    assert.ok(box && box.x >= 0 && box.x + box.width <= viewport.width, `${label}: card fits`);
+    if (SHOTS) await card.screenshot({ path: `${SHOTS}/m19-composition-${label}.png` });
+    await context.close();
+  }
+  console.log("M19 composition at iPhone and iPad sizes: ok");
+}
+
+async function login(page: Page) {
   await page.goto(BASE);
   await page.getByLabel("Nome utente").fill("anna");
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Accedi" }).click();
   await page.getByRole("heading", { name: "Totale" }).waitFor();
+}
+
+const browser = await chromium.launch();
+try {
+  const context = await browser.newContext({ locale: "it-IT" });
+  const page = await context.newPage();
+  page.setDefaultTimeout(20_000);
+  await login(page);
   await placementIsin(page);
   await byClass(page);
+  await composition(page);
   await context.close();
 } finally {
   await browser.close();
+}
+const phone = await webkit.launch();
+try {
+  await sizes(phone);
+} finally {
+  await phone.close();
 }

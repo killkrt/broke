@@ -655,6 +655,37 @@
     "chart": "Breakdown by {{by}}",
     "classHint": "ETFs are split by what they hold (monthly data from the source), other assets by their type: stocks, bonds, ETCs/ETNs as commodities, crypto. Unassigned: ETFs whose source does not publish what they hold. You change an asset's class from its page."
   },
+  "composition": {
+    "title": "Composition",
+    "asOf": "Data as of {{date}}",
+    "automatic": "Automatic",
+    "chosenHint": "Your choice: every allocation of yours follows it. “Automatic” goes back to what the type and the source say.",
+    "source": {
+      "type": "From the type of the asset.",
+      "published": "From what the ETF holds, according to the source.",
+      "none": "The source does not say what it holds: it is “Unassigned” in the allocations until you choose a class."
+    },
+    "classes": "Class",
+    "areas": "Area",
+    "sectors": "Sectors",
+    "sectorNames": {
+      "technology": "Technology and telecoms",
+      "financials": "Financials",
+      "consumer": "Consumer goods",
+      "industrials": "Industrials",
+      "health_care": "Health care",
+      "energy": "Energy",
+      "materials": "Materials",
+      "utilities": "Utilities",
+      "real_estate": "Real estate",
+      "cash": "Cash",
+      "other": "Other"
+    },
+    "notPublished": "The source does not publish what ETCs/ETNs and crypto-assets hold.",
+    "unknown": "The source does not publish what this ETF holds.",
+    "notYet": "Not yet asked to the source: it arrives within a few minutes.",
+    "choiceLabel": "Class in your allocations"
+  },
   "benchmark": {
     "title": "Choose the benchmark",
     "compare": "Compare",
