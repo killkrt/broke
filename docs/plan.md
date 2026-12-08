@@ -76,7 +76,7 @@ Order: T1 stands alone. T2 → T3 → T4 and T5 (in parallel: disjoint files onc
   - `AllocationView`: grouping "Classe", first in the switch; "Tipo" stays as it is. Same list, bars and palette rules as the other groupings; "Non assegnato" last, as for the areas. Available in the page and in the Overview card.
   - The device's saved grouping is kept; a device with none starts on "Classe".
   - Texts in it/en, an (i) saying that ETFs are split by what they hold and that the class of a security is changed from its page. design.md. e2e step on Totale and on a portfolio.
-- [ ] **M19-T5 Composition card on the position page (web).**
+- [x] **M19-T5 Composition card on the position page (web).**
   - After "Prezzo e acquisti": card "Composizione" with three blocks, each only when it has data: Classe (one stacked bar with legend), Area (areas, each opening on its countries, as in Allocazione), Settori (bars, largest first, "Altro" last). Under the title "Dati al <date>" when the source gives one.
   - "Classe" control: `Automatica` or one of the classes; saving it changes the card and every allocation of the user at once. Disabled offline.
   - Empty state per kind: ETC/ETN and crypto-assets ("la fonte non pubblica la composizione"), an ETF not yet asked or unknown to the source.
