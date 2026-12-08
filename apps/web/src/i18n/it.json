@@ -615,6 +615,7 @@
     "title": "Allocazione",
     "open": "Apri allocazione",
     "by": "Raggruppa per",
+    "class": "Classe",
     "type": "Tipo",
     "currency": "Valuta",
     "security": "Titolo",
@@ -625,6 +626,15 @@
       "etc_etn": "ETC/ETN",
       "bond": "Obbligazioni",
       "crypto": "Cripto"
+    },
+    "classes": {
+      "equity": "Azioni",
+      "bond": "Obbligazioni",
+      "commodity": "Commodities",
+      "crypto": "Cripto",
+      "cash": "Liquidità",
+      "other": "Altro",
+      "unassigned": "Non assegnato"
     },
     "areas": {
       "north_america": "Nord America",
@@ -642,7 +652,8 @@
     "empty": "Nessuna posizione aperta da ripartire.",
     "currencyHint": "Valuta in cui il titolo è quotato, non quella di ciò che un ETF contiene.",
     "areaHint": "Paesi dei titoli contenuti negli ETF (dati mensili della fonte), della società per le azioni, dell'emittente per le obbligazioni. Non assegnato: ETC/ETN e titoli senza dati.",
-    "chart": "Ripartizione per {{by}}"
+    "chart": "Ripartizione per {{by}}",
+    "classHint": "Gli ETF sono ripartiti secondo ciò che contengono (dati mensili della fonte), gli altri titoli secondo il tipo: azioni, obbligazioni, ETC/ETN come commodities, cripto. Non assegnato: ETF di cui la fonte non pubblica la composizione. La classe di un titolo si cambia dalla sua pagina."
   },
   "benchmark": {
     "title": "Scegli il benchmark",

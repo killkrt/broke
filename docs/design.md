@@ -31,7 +31,7 @@ Derived from the concept. Mockups cover the ones marked ★.
 | Position detail | yes | yes | one security: movements, cost basis, gain/loss; chart of price, purchases and average cost |
 | Transactions list ★ | yes | yes | text search; filters by portfolio, type, broker and year, several values each; multi-select to move; filter linked / not linked to the plan; multi-select to link or unlink |
 | Transaction form ★ | yes | yes | variants: buy/sell, dividend/coupon, split, tax, bond; buy/sell of a plan security: the switch "Collegato al piano" |
-| Allocation | yes | yes | by type, currency, security, geography if available |
+| Allocation | yes | yes | by class (the default), type, currency, security, geography if available |
 | Benchmark | yes | yes | overlay on the TWR chart |
 | Calendar | yes | yes | upcoming receipts, maturities (bars per year when there are several), total per year; receipts by month with the expected yield |
 | Statistics | yes | yes | portfolio or Total and horizon at the top; cards: key figures, months × years heat map with the benchmark per year, drawdown, distribution of daily returns, where the gain comes from (waterfall), securities (best and worst, sortable by contribution or annualised return), deposits over time, fees and concentration; risk and return, rolling twelve-month return, correlation between securities (M17) |
@@ -123,7 +123,7 @@ Tokens are defined once in [design/mockups/tokens.css](design/mockups/tokens.css
 - **Chart kinds' tooltips** (M18): each kind of chart, and each choice of the gain chart, says what it shows in the browser's tooltip on pointing at it (`title`); nothing on touch.
 - **Realised gains figure** (M18): under the amount, "+14,58% sul costo del venduto, al lordo delle tasse"; without sales, "dalle vendite, al lordo delle tasse" as before.
 - **Total gain figure** (headline, M18): "Guadagno totale" after the invested capital, signed and in `gain` / `loss`, "+4,10% sul versato netto" under it; (i) explains it.
-- **Allocation**: ring with gaps between segments, total in the middle, a list with amount and percent next to it; grouping by type, currency, security, area (countries under each area on the page). More than six groups: the sixth colour stands for all the others.
+- **Allocation**: ring with gaps between segments, total in the middle, a list with amount and percent next to it; grouping by class (first, and the default on a device that never chose one; an (i) next to the switch says that ETFs are split by what they hold and that a security's class is changed from its page; "Non assegnato" last), type, currency, security, area (countries under each area on the page). More than six groups: the sixth colour stands for all the others.
 - **Horizons**: `1G`, `1S`, `1M`, `YTD`, `1A`, `Max`, and a calendar button for a custom range. `1G` shows the last session minute by minute against the previous close (dotted line).
 - **Heat map** (Statistiche): months × years, each cell tinted `gain` or `loss` with strength proportional to the return (capped at ±5%), the number always written in the cell; the year total in its own column, the benchmark and the difference under it.
 - **Waterfall** (Statistiche): horizontal bars from a common zero, gains in `gain`, costs and taxes in `loss`, the net result last in the text colour.
