@@ -196,6 +196,7 @@ Headline: **total gain** `V − net deposits + income received`, the same as `G`
 **Gain over a horizon** (M20, asked by the user on 2026-12-11: the gain chart starts from 0 at the start of the range; chosen by the user: "as if bought at the start of the period"). Over a horizon `(s, e]`, for each day `d` from `s` to `e`, as if everything held at the close of `s` had been bought that day at its value:
 
 - **Total gain of the horizon** `G_d − G_s`, the sum of the daily changes of `(s, d]`. Its **base** is `V_s + N_d − N_s`: the starting value plus the net deposits of the horizon. **Simple return of the horizon** = gain ÷ base, none when the base is 0 or less.
+- **Under the headline value** (M21, asked by the user on 2026-12-11: the TWR next to an amount in euro misleads): the total gain of the horizon at `e` in euro, which is the change of the horizon, and its simple return; without a simple return, the amount alone. Over `Max` they are the headline total gain and its percent on net deposits. The TWR of the horizon is a headline figure of its own.
 - **Rebased cost** `K′_d`, the sum over the positions of: at `s`, the position's value at the close of `s` (0 when nothing is held); after `s`, in processing order, a buy adds its cost, fees included, and a sell or redemption of `n` out of the `q` held leaves `K′ × (q − n) / q` (0 when it closes the position); splits and income leave it as it is. **Gain/loss on cost of the horizon** `V_d − K′_d`, percent `(V_d − K′_d) / K′_d`, none when `K′_d` is 0.
 - When `s` is before the first movement (`Max`), `V_s = N_s = G_s = 0` and `K′ = K`: the figures are those from the first movement, and the last point is the headline. Over any other horizon the first point is 0 and the last one is not the headline.
 - The total gain of the horizon counts the income and the sales of the horizon; the gain on cost only what is still held, as from the first movement.
@@ -214,7 +215,7 @@ Headline: **total gain** `V − net deposits + income received`, the same as `G`
 
 Invested capital `K_d`: 1 000, 1 000, 2 100, then the sell of 5 at the average 105 leaves `15 × 105 = 1 575`, and 1 575 on day 4. Gain/loss on cost: 0, **+100** (+10.00%), **−120** (−5.7142…%), **0**, **0**: on day 4 the dividend is in the total gain (+30) but not on cost.
 
-Headline on day 4: total gain **+30.00**, **+1.9047…%**. Over `(1, 4]`: the drawdown is 0 on day 1, then −10.00%, −4.5454…%, −2.7272…% (the peak is day 1); `N` and `C` are the same as over the max horizon. Gain over the horizon (`V_1 = 1 100`, `N_1 = 1 000`, `G_1 = +100`; `K′_1 = 1 100`, the 10 units at 110):
+Headline on day 4: total gain **+30.00**, **+1.9047…%**. Under the value over `(1, 4]`: **−70.00**, **−4.1791…%**; the TWR of the same horizon is `1.07 / 1.10 − 1` = **−2.7272…%**. Over `(1, 4]`: the drawdown is 0 on day 1, then −10.00%, −4.5454…%, −2.7272…% (the peak is day 1); `N` and `C` are the same as over the max horizon. Gain over the horizon (`V_1 = 1 100`, `N_1 = 1 000`, `G_1 = +100`; `K′_1 = 1 100`, the 10 units at 110):
 
 | Day | Total gain | Base | Simple | `K′_d` | On cost | Percent |
 | --- | --- | --- | --- | --- | --- | --- |
