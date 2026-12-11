@@ -117,6 +117,12 @@ export interface Performance {
   /** Change net of deposits over the horizon, EUR. */
   readonly change: DecimalString;
   readonly twr: DecimalString;
+  /**
+   * Simple return of the horizon: its total gain, which is `change`, over the starting value plus
+   * its net deposits (domain.md "Gain over a horizon"); null when that base is 0 or less. The
+   * `simple` of the last point.
+   */
+  readonly simple: DecimalString | null;
   /** Annualised; null below 365 days or when it does not exist. */
   readonly xirr: DecimalString | null;
   /** From `start` to `end`; from the first movement when the horizon starts before it. */
@@ -208,6 +214,9 @@ export function performance(
   }
 
   const endValue = (days[ie] as SeriesDay).value;
+  // G_e − G_s over V_s + N_e − N_s, as in the last point.
+  const gain = endValue.minus(netDeposits).plus(income).minus(startGain);
+  const gainBase = startValue.plus(netDeposits).minus(startDeposits);
   const barUnit = barUnitFor(ie - is);
   const flows = [
     { date: s, amount: toDecimalString(startValue.negated()) },
@@ -226,6 +235,7 @@ export function performance(
     endValue: toDecimalString(endValue),
     change: toDecimalString(change),
     twr: toDecimalString(growth.minus(ONE)),
+    simple: gainBase.greaterThan(ZERO) ? toDecimalString(gain.div(gainBase)) : null,
     xirr:
       length >= MIN_XIRR_DAYS
         ? xirr([...flows, { date: e, amount: toDecimalString(endValue) }])
