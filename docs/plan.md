@@ -37,4 +37,4 @@ Exit criteria: in "Guadagno", with `Sul carico` or `Totale`, in € or %, the fi
 
 - [x] **M20-T1 Plan and formulas.** This list; domain.md "Gain over a horizon" with Example E over `(1, 4]`; design.md and concept.md.
 - [x] **M20-T2 Engine, API and chart.** `rebasedCost` in `packages/domain/src/series.ts` (per position, from its value at the start); `performance` takes the positions for its points and gives `gain`, `gainBase`, `simple`, `cost` (now `K′`), `onCost`, `onCostPercent` over the horizon; expected values of the example computed by a sub-agent from the formulas only; API contract and generated client; tooltips and hints of the chart in both languages.
-- [~] **M20-T3 Close.** `npm run check`; the e2e steps of the gain chart (`e2e/run.sh --only`); manual check on the running app; review note `docs/reviews/M20.md`; test image.
+- [x] **M20-T3 Close.** `npm run check`; `e2e/run.sh --only m17` (review scenario with the new step on the gain of the month, M17 and M11; the benchmark step skipped, onvista 429); review note `docs/reviews/M20.md`; test image `2026.12.11-adaad6d`.
