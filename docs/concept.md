@@ -99,6 +99,8 @@ Added on 2026-12-07 (asked by the user: "indicators that tell me how my investme
 
 Changed on 2026-12-11 (asked by the user): the gain chart starts from 0 at the start of the chosen range and shows the gain of that range, as if what was held at its start had been bought that day at its value; over the whole history it is unchanged. The headline figures stay those since the first movement.
 
+Changed on 2026-12-11 (asked by the user: the TWR next to the change in euro under the value misleads): under the current value, the gain of the chosen range in euro with its own percent (the simple return of the range; over the whole history, the total gain on net deposits). The TWR of the range is a headline figure beside the invested capital; the total gain since the first movement sits with the figures below, next to the gain/loss.
+
 The chart horizons are: day, week, month, year to date, year, max, custom.
 
 ## Cash accounts and goals
