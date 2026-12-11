@@ -182,7 +182,7 @@ Two or more flows with no sign change (everything lost, or nothing invested) hav
 
 ### 5. Total gain and simple return (M18)
 
-What the investment has earned in all, asked by the user on 2026-12-07 ("how is it really going"). For each day `d` of the series, counted from the first movement (not from the start of a horizon):
+What the investment has earned in all, asked by the user on 2026-12-07 ("how is it really going"). For each day `d` of the series, counted from the first movement (the headline figures, and the chart over `Max`; over a shorter horizon the chart uses "Gain over a horizon" below):
 
 - **Net deposits** `N_d = Σ_{k ≤ d} (B_k − S_k)`;
 - **Income to date** `C_d = Σ_{k ≤ d} I_k`;
@@ -192,6 +192,13 @@ What the investment has earned in all, asked by the user on 2026-12-07 ("how is 
 - **Gain/loss on cost** (asked by the user on 2026-12-07, the figure of Getquin): `V_d − K_d`, with `K_d` the invested capital (Σ `K` of the positions after the movements dated up to `d`); percent `(V_d − K_d) / K_d`, none when `K_d` is 0. Today it is the headline gain/loss.
 
 Headline: **total gain** `V − net deposits + income received`, the same as `G` today, and its percent on the net deposits (none when they are 0 or less).
+
+**Gain over a horizon** (M20, asked by the user on 2026-12-11: the gain chart starts from 0 at the start of the range; chosen by the user: "as if bought at the start of the period"). Over a horizon `(s, e]`, for each day `d` from `s` to `e`, as if everything held at the close of `s` had been bought that day at its value:
+
+- **Total gain of the horizon** `G_d − G_s`, the sum of the daily changes of `(s, d]`. Its **base** is `V_s + N_d − N_s`: the starting value plus the net deposits of the horizon. **Simple return of the horizon** = gain ÷ base, none when the base is 0 or less.
+- **Rebased cost** `K′_d`, the sum over the positions of: at `s`, the position's value at the close of `s` (0 when nothing is held); after `s`, in processing order, a buy adds its cost, fees included, and a sell or redemption of `n` out of the `q` held leaves `K′ × (q − n) / q` (0 when it closes the position); splits and income leave it as it is. **Gain/loss on cost of the horizon** `V_d − K′_d`, percent `(V_d − K′_d) / K′_d`, none when `K′_d` is 0.
+- When `s` is before the first movement (`Max`), `V_s = N_s = G_s = 0` and `K′ = K`: the figures are those from the first movement, and the last point is the headline. Over any other horizon the first point is 0 and the last one is not the headline.
+- The total gain of the horizon counts the income and the sales of the horizon; the gain on cost only what is still held, as from the first movement.
 
 **Drawdown of the chart**: over a horizon `(s, e]`, `W_d / max(W_k, s ≤ k ≤ d) − 1` with `W` the TWR growth from `s` (`W_s = 1`): the drawdown of Statistics, one value per point.
 
@@ -207,7 +214,14 @@ Headline: **total gain** `V − net deposits + income received`, the same as `G`
 
 Invested capital `K_d`: 1 000, 1 000, 2 100, then the sell of 5 at the average 105 leaves `15 × 105 = 1 575`, and 1 575 on day 4. Gain/loss on cost: 0, **+100** (+10.00%), **−120** (−5.7142…%), **0**, **0**: on day 4 the dividend is in the total gain (+30) but not on cost.
 
-Headline on day 4: total gain **+30.00**, **+1.9047…%**. Over `(1, 4]`: the drawdown is 0 on day 1, then −10.00%, −4.5454…%, −2.7272…% (the peak is day 1); `N`, `C`, `G` and the simple return are the same as over the max horizon.
+Headline on day 4: total gain **+30.00**, **+1.9047…%**. Over `(1, 4]`: the drawdown is 0 on day 1, then −10.00%, −4.5454…%, −2.7272…% (the peak is day 1); `N` and `C` are the same as over the max horizon. Gain over the horizon (`V_1 = 1 100`, `N_1 = 1 000`, `G_1 = +100`; `K′_1 = 1 100`, the 10 units at 110):
+
+| Day | Total gain | Base | Simple | `K′_d` | On cost | Percent |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 0 | 1 100 | 0 | 1 100 | 0 | 0 |
+| 2 | −220 | 2 200 (`1 100 + 2 100 − 1 000`) | −10.00% | 2 200 (`1 100 + 1 100`) | −220 | −10.00% |
+| 3 | −100 | 1 675 (`1 100 + 1 575 − 1 000`) | −5.9701…% (`−100 / 1 675`) | 1 650 (`2 200 × 15 / 20`) | −75 | −4.5454…% (`−75 / 1 650`) |
+| 4 | −70 | 1 675 | −4.1791…% (`−70 / 1 675`) | 1 650 | −75 | −4.5454…% |
 
 ### Examples over a series
 

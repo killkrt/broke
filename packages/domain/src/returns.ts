@@ -1,7 +1,7 @@
 import { Decimal } from "decimal.js";
 import { dateOf, dayNumber, monthsBefore, weekdayOf } from "./days.ts";
 import { type DecimalString, dec, toDecimalString } from "./decimal.ts";
-import type { SeriesDay } from "./series.ts";
+import { rebasedCost, type SeriesDay, type SeriesPosition } from "./series.ts";
 
 /**
  * Calculation engine, part 2: returns over a horizon of the valuation series (docs/domain.md,
@@ -87,15 +87,20 @@ export interface PerformancePoint {
   readonly staleSince: string | null;
   /** N_d: net deposits since the first movement (domain.md "Total gain and simple return"). */
   readonly deposited: DecimalString;
-  /** G_d = V_d − N_d + C_d: total gain since the first movement, EUR. */
+  /**
+   * G_d − G_s: total gain of the horizon, EUR (domain.md "Gain over a horizon"). Like the five
+   * fields after it, it is the figure since the first movement when the horizon starts before it.
+   */
   readonly gain: DecimalString;
-  /** G_d / N_d; null when N_d ≤ 0. */
+  /** V_s + N_d − N_s: the starting value plus the net deposits of the horizon. */
+  readonly gainBase: DecimalString;
+  /** gain / gainBase; null when the base is 0 or less. */
   readonly simple: DecimalString | null;
-  /** K_d: invested capital, the cost of what is held. */
+  /** K′_d: the cost of what is held, what was held at the start counted at its value then. */
   readonly cost: DecimalString;
-  /** V_d − K_d: gain/loss on cost of what is held, EUR. */
+  /** V_d − K′_d: gain/loss on cost of the horizon, EUR. */
   readonly onCost: DecimalString;
-  /** (V_d − K_d) / K_d; null when K_d is 0. */
+  /** (V_d − K′_d) / K′_d; null when K′_d is 0. */
   readonly onCostPercent: DecimalString | null;
   /** W_d / max W − 1 over the horizon, on the TWR: 0 or negative. */
   readonly drawdown: DecimalString;
@@ -130,8 +135,8 @@ export function performance(
   days: readonly SeriesDay[],
   start: string | null,
   end: string,
-  /** False: no points and no bars, for the numbers alone. */
-  detail = true,
+  /** The positions the series is made of, for the points and the bars; null: the numbers alone. */
+  positions: readonly SeriesPosition[] | null,
 ): Performance | null {
   const first = days[0];
   const last = days.at(-1);
@@ -152,6 +157,7 @@ export function performance(
   let deposits = ZERO;
   let growth = ONE;
   let peak = ONE;
+  const detail = positions !== null;
   // N and C from the first movement, whatever the horizon.
   let netDeposits = ZERO;
   let income = ZERO;
@@ -160,11 +166,20 @@ export function performance(
     income = income.plus(d.income);
   };
   for (let i = 0; i <= is; i++) accrue(days[i] as SeriesDay);
+  // V_s, N_s and G_s: all 0 when the horizon starts before the first movement.
+  const startValue = is >= 0 ? (days[is] as SeriesDay).value : ZERO;
+  const startDeposits = netDeposits;
+  const startGain = startValue.minus(netDeposits).plus(income);
+  // From the first movement K′ is K itself.
+  const rebased = positions !== null && is >= 0 ? rebasedCost(positions, s, e) : null;
   const points: PerformancePoint[] = [];
   const point = (i: number) => {
     if (!detail) return;
     const d = days[i] as SeriesDay;
-    const gain = d.value.minus(netDeposits).plus(income);
+    const gain = d.value.minus(netDeposits).plus(income).minus(startGain);
+    const base = startValue.plus(netDeposits).minus(startDeposits);
+    const cost = rebased ? (rebased[i - is] as Decimal) : d.cost;
+    const onCost = d.value.minus(cost);
     points.push({
       date: d.date,
       value: toDecimalString(d.value),
@@ -172,10 +187,11 @@ export function performance(
       staleSince: d.staleSince,
       deposited: toDecimalString(netDeposits),
       gain: toDecimalString(gain),
-      simple: netDeposits.greaterThan(ZERO) ? toDecimalString(gain.div(netDeposits)) : null,
-      cost: toDecimalString(d.cost),
-      onCost: toDecimalString(d.value.minus(d.cost)),
-      onCostPercent: d.cost.isZero() ? null : toDecimalString(d.value.minus(d.cost).div(d.cost)),
+      gainBase: toDecimalString(base),
+      simple: base.greaterThan(ZERO) ? toDecimalString(gain.div(base)) : null,
+      cost: toDecimalString(cost),
+      onCost: toDecimalString(onCost),
+      onCostPercent: cost.isZero() ? null : toDecimalString(onCost.div(cost)),
       drawdown: toDecimalString(growth.div(peak).minus(ONE)),
     });
   };
@@ -191,7 +207,6 @@ export function performance(
     point(i);
   }
 
-  const startValue = is >= 0 ? (days[is] as SeriesDay).value : ZERO;
   const endValue = (days[ie] as SeriesDay).value;
   const barUnit = barUnitFor(ie - is);
   const flows = [

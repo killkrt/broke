@@ -447,6 +447,52 @@ function coster(position: SeriesPosition): (day: number) => Decimal {
 }
 
 /**
+ * K′ of domain.md "Gain over a horizon", one per day from `start` to `to` (both included): the cost
+ * of what is held as if every position held at the close of `start` had been bought that day at
+ * its value.
+ */
+export function rebasedCost(
+  positions: readonly SeriesPosition[],
+  start: string,
+  to: string,
+): Decimal[] {
+  const s = dayNumber(start);
+  const e = dayNumber(to);
+  const out: Decimal[] = Array.from({ length: Math.max(e - s + 1, 0) }, () => ZERO);
+  for (const position of positions) {
+    const ordered = processingOrder(position.movements);
+    const { steps } = computePosition(position.type, ordered);
+    let k = valuer(position)(s).value;
+    /** The first day not yet written with the cost of this position. */
+    let next = s;
+    const fill = (until: number) => {
+      if (!k.isZero()) {
+        for (let d = next; d < until; d++) out[d - s] = (out[d - s] as Decimal).plus(k);
+      }
+      next = until;
+    };
+    for (const [i, m] of ordered.entries()) {
+      const day = dayNumber(m.date);
+      if (day <= s) continue;
+      if (day > e) break;
+      const after = steps[i];
+      if (!after) continue;
+      const before = steps[i - 1];
+      if (m.type === "buy") {
+        fill(day);
+        k = k.plus(dec(after.totalCost).minus(dec(before?.totalCost ?? "0")));
+      } else if (m.type === "sell" || m.type === "redemption") {
+        fill(day);
+        const left = dec(after.quantity);
+        k = left.isZero() || !before ? ZERO : k.times(left).div(dec(before.quantity));
+      }
+    }
+    fill(e + 1);
+  }
+  return out;
+}
+
+/**
  * One point per calendar day from the first movement to `to` (included). Empty without movements.
  */
 export function valuationSeries(positions: readonly SeriesPosition[], to: string): SeriesDay[] {

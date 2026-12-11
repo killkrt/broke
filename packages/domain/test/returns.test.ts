@@ -17,6 +17,7 @@ const golden = JSON.parse(
   readFileSync(new URL("./fixtures/returns.json", import.meta.url), "utf8"),
 );
 const at10 = (v: DecimalString | null | undefined) => (v == null ? v : round(v, 10));
+const examples = { E: exampleE, I: exampleI, J: exampleJ };
 const series = {
   E: valuationSeries(exampleE, "2025-01-09"),
   I: valuationSeries(exampleI, "2025-06-14"),
@@ -46,7 +47,7 @@ describe("returns: golden examples", () => {
   }
 
   it("E over the whole series", () => {
-    const p = performance(series.E, null, "2025-01-09");
+    const p = performance(series.E, null, "2025-01-09", exampleE);
     expect({ twr: at10(p?.twr), change: at10(p?.change) }).toEqual(golden.horizons.E);
     expect(p?.twr).toBe("0.05");
     expect(p?.xirr).toBeNull();
@@ -55,7 +56,7 @@ describe("returns: golden examples", () => {
   for (const id of ["I", "J"] as const) {
     for (const h of golden.horizons[id]) {
       it(`${id} over (${h.s}, ${h.e}]`, () => {
-        const p = performance(series[id], h.s, h.e);
+        const p = performance(series[id], h.s, h.e, examples[id]);
         expect({ s: p?.start, e: p?.end, twr: at10(p?.twr), change: at10(p?.change) }).toEqual(h);
       });
     }
@@ -91,6 +92,7 @@ describe("total gain, simple return and drawdown (Example E, continued)", () => 
       date: x.date,
       deposited: at6(x.deposited),
       gain: at6(x.gain),
+      gainBase: at6(x.gainBase),
       simple: at6(x.simple),
       drawdown: at6(x.drawdown),
       cost: at6(x.cost),
@@ -99,11 +101,12 @@ describe("total gain, simple return and drawdown (Example E, continued)", () => 
     }));
 
   it("over the whole series", () => {
-    expect(view(performance(days, null, "2025-01-10"))).toEqual([
+    expect(view(performance(days, null, "2025-01-10", exampleE4))).toEqual([
       {
         date: "2025-01-06",
         deposited: "1000",
         gain: "0",
+        gainBase: "1000",
         simple: "0",
         drawdown: "0",
         cost: "1000",
@@ -114,6 +117,7 @@ describe("total gain, simple return and drawdown (Example E, continued)", () => 
         date: "2025-01-07",
         deposited: "1000",
         gain: "100",
+        gainBase: "1000",
         simple: "0.1",
         drawdown: "0",
         cost: "1000",
@@ -124,6 +128,7 @@ describe("total gain, simple return and drawdown (Example E, continued)", () => 
         date: "2025-01-08",
         deposited: "2100",
         gain: "-120",
+        gainBase: "2100",
         simple: "-0.057143",
         drawdown: "-0.1",
         cost: "2100",
@@ -134,6 +139,7 @@ describe("total gain, simple return and drawdown (Example E, continued)", () => 
         date: "2025-01-09",
         deposited: "1575",
         gain: "0",
+        gainBase: "1575",
         simple: "0",
         drawdown: "-0.045455",
         cost: "1575",
@@ -144,6 +150,7 @@ describe("total gain, simple return and drawdown (Example E, continued)", () => 
         date: "2025-01-10",
         deposited: "1575",
         gain: "30",
+        gainBase: "1575",
         simple: "0.019048",
         drawdown: "-0.027273",
         cost: "1575",
@@ -153,11 +160,58 @@ describe("total gain, simple return and drawdown (Example E, continued)", () => 
     ]);
   });
 
-  it("over (1, 4]: N, C and G from the first movement, the drawdown from the start", () => {
-    const p = view(performance(days, "2025-01-07", "2025-01-10"));
+  // Expected values computed independently from the formulas of domain.md "Gain over a horizon".
+  it("over (1, 4]: the gain of the horizon, as if bought at the close of day 1", () => {
+    const p = view(performance(days, "2025-01-07", "2025-01-10", exampleE4));
     expect(p?.map((x) => x.drawdown)).toEqual(["0", "-0.1", "-0.045455", "-0.027273"]);
-    expect(p?.map((x) => x.gain)).toEqual(["100", "-120", "0", "30"]);
-    expect(p?.[0]?.deposited).toBe("1000");
+    expect(p?.map((x) => x.deposited)).toEqual(["1000", "2100", "1575", "1575"]);
+    expect(p?.map((x) => x.gain)).toEqual(["0", "-220", "-100", "-70"]);
+    expect(p?.map((x) => x.gainBase)).toEqual(["1100", "2200", "1675", "1675"]);
+    expect(p?.map((x) => x.simple)).toEqual(["0", "-0.1", "-0.059701", "-0.041791"]);
+    expect(p?.map((x) => x.cost)).toEqual(["1100", "2200", "1650", "1650"]);
+    expect(p?.map((x) => x.onCost)).toEqual(["0", "-220", "-75", "-75"]);
+    expect(p?.map((x) => x.onCostPercent)).toEqual(["0", "-0.1", "-0.045455", "-0.045455"]);
+  });
+
+  it("over (3, 4]: only the dividend, and nothing on cost", () => {
+    const p = view(performance(days, "2025-01-09", "2025-01-10", exampleE4));
+    expect(p?.map((x) => x.gain)).toEqual(["0", "30"]);
+    expect(p?.map((x) => x.gainBase)).toEqual(["1575", "1575"]);
+    expect(p?.map((x) => x.simple)).toEqual(["0", "0.019048"]);
+    expect(p?.map((x) => x.cost)).toEqual(["1575", "1575"]);
+    expect(p?.map((x) => x.onCost)).toEqual(["0", "0"]);
+    expect(p?.map((x) => x.onCostPercent)).toEqual(["0", "0"]);
+  });
+
+  it("over (1, 4] with everything sold on day 4: no base and no cost left", () => {
+    const sold = [
+      {
+        ...(exampleE4[0] as (typeof exampleE4)[number]),
+        movements: [
+          ...(exampleE4[0] as (typeof exampleE4)[number]).movements,
+          {
+            id: "sell-all",
+            type: "sell" as const,
+            date: "2025-01-10",
+            quantity: "15",
+            price: "200",
+            fees: "0",
+            fxRate: "1",
+          },
+        ],
+      },
+    ];
+    const last = view(
+      performance(valuationSeries(sold, "2025-01-10"), "2025-01-07", "2025-01-10", sold),
+    )?.at(-1);
+    expect(last).toMatchObject({
+      gain: "1355",
+      gainBase: "-1325",
+      simple: null,
+      cost: "0",
+      onCost: "0",
+      onCostPercent: null,
+    });
   });
 
   it("has no simple return once more was taken out than put in", () => {
@@ -178,7 +232,7 @@ describe("total gain, simple return and drawdown (Example E, continued)", () => 
         ],
       },
     ];
-    const p = performance(valuationSeries(sold, "2025-01-10"), null, "2025-01-10");
+    const p = performance(valuationSeries(sold, "2025-01-10"), null, "2025-01-10", sold);
     const last = p?.points.at(-1);
     // N = 1 575 − 3 000 = −1 425; G = 0 + 1 425 = +1 425.
     expect({ deposited: last?.deposited, gain: last?.gain, simple: last?.simple }).toEqual({
@@ -234,7 +288,7 @@ describe("horizons and bars", () => {
 
   it("I by week, cut to the horizon", () => {
     // The engine picks days for a horizon this short; weeks are checked on the same change sums.
-    const p = performance(series.I, null, "2025-06-14");
+    const p = performance(series.I, null, "2025-06-14", exampleI);
     expect(p?.barUnit).toBe("day");
     const sum = (from: string, to: string) =>
       p?.bars
@@ -246,7 +300,12 @@ describe("horizons and bars", () => {
   });
 
   it("groups by calendar week and month, the last bar cut at the end", () => {
-    const weeks = performance(valuationSeries(exampleJ, "2025-07-10"), null, "2025-07-10");
+    const weeks = performance(
+      valuationSeries(exampleJ, "2025-07-10"),
+      null,
+      "2025-07-10",
+      exampleJ,
+    );
     expect(weeks?.barUnit).toBe("week");
     expect(weeks?.bars.map((b) => [b.from, b.to])).toEqual([
       ["2025-06-02", "2025-06-08"],
@@ -257,7 +316,12 @@ describe("horizons and bars", () => {
       ["2025-07-07", "2025-07-10"],
     ]);
     expect(weeks?.bars.map((b) => b.change)).toEqual(["24", "30", "0", "0", "0", "0"]);
-    const months = performance(valuationSeries(exampleJ, "2025-11-10"), null, "2025-11-10");
+    const months = performance(
+      valuationSeries(exampleJ, "2025-11-10"),
+      null,
+      "2025-11-10",
+      exampleJ,
+    );
     expect(months?.barUnit).toBe("month");
     expect(months?.bars[0]).toEqual({ from: "2025-06-02", to: "2025-06-30", change: "54" });
     expect(months?.bars.at(-1)).toMatchObject({ from: "2025-11-01", to: "2025-11-10" });
@@ -270,11 +334,11 @@ describe("horizons and bars", () => {
   });
 
   it("starts at zero with the closing value of the first day", () => {
-    const p = performance(series.I, "2025-06-05", "2025-06-10");
+    const p = performance(series.I, "2025-06-05", "2025-06-10", exampleI);
     expect(p?.points[0]).toMatchObject({ date: "2025-06-05", twr: "0" });
     expect(p?.points).toHaveLength(6);
-    expect(performance(series.I, "2025-06-14", "2025-06-14")).toBeNull();
-    expect(performance([], null, "2025-06-14")).toBeNull();
+    expect(performance(series.I, "2025-06-14", "2025-06-14", exampleI)).toBeNull();
+    expect(performance([], null, "2025-06-14", [])).toBeNull();
   });
 
   it("XIRR is counted from the first money at work, not from an empty start", () => {
@@ -297,12 +361,13 @@ describe("horizons and bars", () => {
       tradeRates: [],
     };
     const days = valuationSeries([emptied], "2025-11-30");
-    const p = performance(days, "2024-11-30", "2025-11-30");
+    const p = performance(days, "2024-11-30", "2025-11-30", [emptied]);
     expect(p).toMatchObject({ startValue: "0", base: "100", xirr: null });
   });
 
   it("XIRR appears from 365 days on", () => {
-    const year = (to: string) => performance(valuationSeries(exampleJ, to), null, to)?.xirr;
+    const year = (to: string) =>
+      performance(valuationSeries(exampleJ, to), null, to, exampleJ)?.xirr;
     expect(year("2026-06-01")).toBeNull();
     expect(year("2026-06-02")).not.toBeNull();
   });

@@ -545,14 +545,14 @@
     "hint": {
       "value": "Quanto valgono i titoli giorno per giorno.",
       "deposited": "Il valore e quanto hai versato netto (acquisti − vendite): la distanza tra le due linee è il guadagno, cedole escluse.",
-      "gain": "Quanto stai guadagnando: sul carico dei titoli in mano, o in totale con cedole e vendite; in euro o in percentuale.",
+      "gain": "Quanto hai guadagnato nel periodo scelto, da 0 al suo inizio: sul carico dei titoli in mano, o in totale con cedole e vendite; in euro o in percentuale.",
       "twr": "Rendimento TWR: misura come sono andati gli investimenti senza l'effetto di quando e quanto hai versato. È quello da confrontare con un benchmark.",
       "bars": "Quanto hai guadagnato o perso in ogni giorno, settimana o mese, senza contare versamenti e prelievi.",
       "drawdown": "Quanto sei sotto il punto più alto raggiunto nel periodo, sul rendimento TWR.",
-      "onCost": "Valore − carico dei titoli che hai in mano (come Getquin e il Guadagno/perdita in alto).",
-      "total": "Valore − versato netto + cedole e dividendi incassati: tutto quello che hai guadagnato dall'inizio.",
+      "onCost": "Valore − carico dei titoli che hai in mano. Su Max è il Guadagno/perdita in alto (come Getquin); su un periodo più corto i titoli che avevi all'inizio contano al valore di quel giorno, come se li avessi comprati allora.",
+      "total": "Variazione del valore − versato netto + cedole e dividendi incassati: tutto quello che hai guadagnato nel periodo; su Max, dall'inizio.",
       "eur": "In euro.",
-      "pct": "In percentuale: sul carico, o sul versato netto per il totale."
+      "pct": "In percentuale: sul carico, o sul versato netto per il totale. Su un periodo più corto di Max: sul valore a inizio periodo più quanto hai comprato (o versato netto) da allora."
     },
     "gainBasis": "Base del guadagno",
     "onCostBasis": "Sul carico",
@@ -561,6 +561,9 @@
     "onCostLabel": "Guadagno/perdita sul carico nel tempo",
     "onCostPctLabel": "Guadagno/perdita sul carico in percentuale nel tempo",
     "onCostTip": "{{pct}} su un carico di {{cost}}",
+    "onCostTipFrom": "{{pct}} su {{cost}} (valore iniziale + acquisti)",
+    "onBase": "{{pct}} su {{base}} (valore iniziale + versato netto)",
+    "simpleTipFrom": "guadagno {{gain}} su {{deposited}} (valore iniziale + versato netto)",
     "costTip": "carico {{cost}}",
     "noOnCost": "Nel periodo non avevi titoli in mano.",
     "title": "Grafici",
