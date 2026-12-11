@@ -3615,6 +3615,17 @@
             "description": "Time-weighted return over the horizon; 0.05 is 5%",
             "$ref": "#/components/schemas/DecimalInput"
           },
+          "simple": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecimalInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Simple return of the horizon: change over the starting value plus the net deposits of the horizon; null when that is 0 or less"
+          },
           "xirr": {
             "anyOf": [
               {
@@ -3756,6 +3767,7 @@
           "endValue",
           "change",
           "twr",
+          "simple",
           "xirr",
           "points",
           "barUnit",
@@ -10007,6 +10019,17 @@
             "description": "Time-weighted return over the horizon; 0.05 is 5%",
             "$ref": "#/components/schemas/Decimal"
           },
+          "simple": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Simple return of the horizon: change over the starting value plus the net deposits of the horizon; null when that is 0 or less"
+          },
           "xirr": {
             "anyOf": [
               {
@@ -10150,6 +10173,7 @@
           "endValue",
           "change",
           "twr",
+          "simple",
           "xirr",
           "points",
           "barUnit",

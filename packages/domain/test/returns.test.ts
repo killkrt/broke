@@ -173,6 +173,24 @@ describe("total gain, simple return and drawdown (Example E, continued)", () => 
     expect(p?.map((x) => x.onCostPercent)).toEqual(["0", "-0.1", "-0.045455", "-0.045455"]);
   });
 
+  // domain.md "Under the headline value": the amount is the change, the percent its simple return.
+  it("gives the simple return of the horizon with its change, whatever the points", () => {
+    const whole = performance(days, null, "2025-01-10", null);
+    expect({ change: whole?.change, simple: at6(whole?.simple ?? null) }).toEqual({
+      change: "30",
+      simple: "0.019048",
+    });
+    const part = performance(days, "2025-01-07", "2025-01-10", null);
+    expect({
+      change: part?.change,
+      simple: at6(part?.simple ?? null),
+      twr: at6(part?.twr ?? null),
+    }).toEqual({ change: "-70", simple: "-0.041791", twr: "-0.027273" });
+    const drawn = performance(days, "2025-01-07", "2025-01-10", exampleE4);
+    expect(drawn?.simple).toBe(drawn?.points.at(-1)?.simple);
+    expect(drawn?.change).toBe(drawn?.points.at(-1)?.gain);
+  });
+
   it("over (3, 4]: only the dividend, and nothing on cost", () => {
     const p = view(performance(days, "2025-01-09", "2025-01-10", exampleE4));
     expect(p?.map((x) => x.gain)).toEqual(["0", "30"]);

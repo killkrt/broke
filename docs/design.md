@@ -15,7 +15,7 @@ If the reference is ambiguous or contradicts the concept, ask the user rather th
 - Simple to use; modern and pleasant look.
 - Italian or English interface (per account); numbers and dates in the language's format: `1.234,56 €` and Italian dates, or `€1,234.56` and British dates.
 - Three form factors: desktop browser, iPhone, iPad. Same visual language, navigation adapted to each.
-- The headline of every portfolio screen is current value, invested capital and total gain (M18), then the charts.
+- The headline of every portfolio screen is current value (with the gain of the chart's horizon under it), invested capital and the TWR of the horizon (M21), then the charts.
 - Prices are delayed; the time of the last update is always visible.
 - The latent tax figure is an estimate and must look like one.
 
@@ -122,7 +122,9 @@ Tokens are defined once in [design/mockups/tokens.css](design/mockups/tokens.css
 - **Percent under a figure** (M18): in gain/loss, total gain and realised gains the signed percentage in the sentence under the amount is in `gain` or `loss`, the rest of the sentence muted.
 - **Chart kinds' tooltips** (M18): each kind of chart, and each choice of the gain chart, says what it shows in the browser's tooltip on pointing at it (`title`); nothing on touch.
 - **Realised gains figure** (M18): under the amount, "+14,58% sul costo del venduto, al lordo delle tasse"; without sales, "dalle vendite, al lordo delle tasse" as before.
-- **Total gain figure** (headline, M18): "Guadagno totale" after the invested capital, signed and in `gain` / `loss`, "+4,10% sul versato netto" under it; (i) explains it.
+- **Under the value** (M21): arrow, the gain of the chart's horizon in euro and its simple return, "↗ +312,40 € (+1,23%) · ultimo mese", in `gain` / `loss`; "Guadagno nel periodo" with its (i) under it. Never the TWR next to an amount in euro: the two are not each other's ratio. Without a simple return (nothing deposited in the horizon), the amount alone.
+- **TWR figure** (headline, M21): "Rendimento TWR" after the invested capital, signed and in `gain` / `loss`, the horizon ("ultimo mese") under it; (i) explains it. It follows the horizon of the chart.
+- **Total gain figure** (M18; among the figures under the headline since M21, after the gain/loss): "Guadagno totale", signed and in `gain` / `loss`, "+4,10% sul versato netto, dall'inizio" under it; (i) explains it. Always since the first movement.
 - **Allocation**: ring with gaps between segments, total in the middle, a list with amount and percent next to it; grouping by class (first, and the default on a device that never chose one; an (i) next to the switch says that ETFs are split by what they hold and that a security's class is changed from its page; "Non assegnato" last), type, currency, security, area (countries under each area on the page). More than six groups: the sixth colour stands for all the others.
 - **Horizons**: `1G`, `1S`, `1M`, `YTD`, `1A`, `Max`, and a calendar button for a custom range. `1G` shows the last session minute by minute against the previous close (dotted line).
 - **Heat map** (Statistiche): months × years, each cell tinted `gain` or `loss` with strength proportional to the return (capped at ±5%), the number always written in the cell; the year total in its own column, the benchmark and the difference under it.

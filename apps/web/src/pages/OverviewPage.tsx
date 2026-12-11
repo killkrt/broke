@@ -347,7 +347,7 @@ export function OverviewPage() {
                   {perf && (
                     <div className={loading}>
                       <div style={{ marginTop: 10 }}>
-                        <Delta amount={perf.change} percent={perf.twr} />{" "}
+                        <Delta amount={perf.change} percent={perf.simple} />{" "}
                         <span className="faint" style={{ fontSize: 13 }}>
                           · {horizonText}
                         </span>
@@ -373,21 +373,19 @@ export function OverviewPage() {
                     <span className="num">{formatEuro(data.netDeposits)}</span>
                   </div>
                 </div>
-                <div>
+                <div className={loading}>
                   <div className="muted" style={{ marginBottom: 8 }}>
-                    <Named of="totalGain" />
+                    <Named of="twr" />
                   </div>
                   <div
-                    className={`num ${isGain(data.totalGain) ? "gain" : "loss"}`}
+                    className={`num ${perf ? (isGain(perf.twr) ? "gain" : "loss") : ""}`}
                     style={{ fontSize: 28, fontWeight: 500, letterSpacing: "-0.02em" }}
                   >
-                    {formatSignedEuro(data.totalGain)}
+                    {perf ? formatSignedPercent(perf.twr) : "—"}
                   </div>
-                  {data.totalGainPercent !== null && (
-                    <div className="faint num" style={{ marginTop: 10, fontSize: 13 }}>
-                      <WithPercent of="overview.totalGainSub" pct={data.totalGainPercent} />
-                    </div>
-                  )}
+                  <div className="faint" style={{ marginTop: 10, fontSize: 13 }}>
+                    {horizonText}
+                  </div>
                 </div>
                 <div style={{ flex: 1 }} />
                 <Updated at={data.pricesAsOf} className="hide-phone" />
@@ -404,16 +402,20 @@ export function OverviewPage() {
                     <WithPercent of="overview.gainSub" pct={data.gainPercent} />
                   </div>
                 </div>
-                <div className={loading}>
+                <div>
                   <div className="kpi-label">
-                    <Named of="twr" />
+                    <Named of="totalGain" />
                   </div>
-                  <div
-                    className={`kpi-value num ${perf ? (isGain(perf.twr) ? "gain" : "loss") : ""}`}
-                  >
-                    {perf ? formatSignedPercent(perf.twr) : "—"}
+                  <div className={`kpi-value num ${isGain(data.totalGain) ? "gain" : "loss"}`}>
+                    {formatSignedEuro(data.totalGain)}
                   </div>
-                  <div className="kpi-sub">{horizonText}</div>
+                  <div className="kpi-sub num">
+                    {data.totalGainPercent === null ? (
+                      t("overview.horizon.max")
+                    ) : (
+                      <WithPercent of="overview.totalGainSub" pct={data.totalGainPercent} />
+                    )}
+                  </div>
                 </div>
                 <div className={loading}>
                   <div className="kpi-label">

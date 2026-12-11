@@ -332,7 +332,30 @@ async function m3(page: Page) {
         useGrouping: "always",
       }).format(Math.abs(Number(v))),
     )}`;
-  assert.ok((await main()).includes(signed(overview.totalGain)), "headline");
+  assert.ok((await main()).includes(signed(overview.totalGain)), "total gain among the figures");
+  // M21: under the value, the gain of the horizon and its simple return, never the TWR (domain.md
+  // "Under the headline value"); over the whole history they are the total gain on net deposits.
+  const underValue = async (perf: { change: string; simple: string }, horizon: string) => {
+    const amount = signed(perf.change).replace(/[.+]/g, "\\$&");
+    const shown = (await main()).match(
+      new RegExp(`${amount} \\(([+−]?)([\\d.]+),(\\d{2})%\\) · ${horizon}`),
+    );
+    assert.ok(shown, `gain and percent under the value, ${horizon}`);
+    const percent = Number(
+      `${shown[1] === "−" ? "-" : ""}${shown[2]?.replace(/\./g, "")}.${shown[3]}`,
+    );
+    assert.ok(Math.abs(percent - Number(perf.simple) * 100) < 0.011, `simple return, ${horizon}`);
+  };
+  assert.ok(
+    Math.abs(Number(max.performance.simple) - Number(overview.totalGainPercent)) < 1e-6,
+    "over the history the simple return is the total gain on net deposits",
+  );
+  await underValue(max.performance, "dall'inizio");
+  assert.match(await main(), /Guadagno nel periodo/);
+  assert.match(
+    await main(),
+    /Guadagno totale\s*[+−]?[\d.]+,\d{2} €[+−]?\d+,\d{2}% sul versato netto/,
+  );
   for (const [tab, slider] of [
     ["Versato", "Valore e versato netto nel tempo"],
     ["Drawdown", /^Drawdown nel tempo/],
@@ -382,6 +405,13 @@ async function m3(page: Page) {
     Math.abs(Number(monthLast.gain) - Number(month.change)) < 0.01,
     "the total gain of the month is its change",
   );
+  assert.ok(
+    Math.abs(Number(monthLast.simple) - Number(month.simple)) < 1e-6,
+    "the simple return of the month is the last point of its chart",
+  );
+  await page.getByText("· ultimo mese").waitFor();
+  await underValue(month, "ultimo mese");
+  assert.match(await main(), /Rendimento TWR\s*[+−]?\d+,\d{2}%ultimo mese/);
   await card.getByRole("button", { name: "Guadagno", exact: true }).click();
   await page.getByRole("slider", { name: "Guadagno totale nel tempo" }).waitFor();
   assert.ok((await tip()).startsWith(signed(monthLast.gain)), "the gain chart shows the month");

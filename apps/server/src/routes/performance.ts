@@ -24,6 +24,9 @@ const Performance = z
     endValue: Decimal,
     change: Decimal.describe("Change net of deposits over the horizon, EUR"),
     twr: Decimal.describe("Time-weighted return over the horizon; 0.05 is 5%"),
+    simple: Decimal.nullable().describe(
+      "Simple return of the horizon: change over the starting value plus the net deposits of the horizon; null when that is 0 or less",
+    ),
     xirr: Decimal.nullable().describe(
       "Personal annual return; null below 365 days or when it does not exist",
     ),
