@@ -134,6 +134,9 @@ export function PerformanceCard(props: {
       ? [t("charts.compareTip", { name: line.name, pct: formatSignedPercent(v) })]
       : [];
 
+  // The gain chart counts from the start of the horizon; before the first movement, from that.
+  const fromStart = p !== null && p.points[0]?.date === p.start;
+
   const staleLine = (since: string | null) =>
     since === null ? [] : [t("charts.stale", { date: formatDateShort(since) })];
 
@@ -193,7 +196,12 @@ export function PerformanceCard(props: {
           lines: [
             ...(x.simple === null
               ? []
-              : [t("charts.onDeposited", { pct: formatSignedPercent(x.simple) })]),
+              : [
+                  t(fromStart ? "charts.onBase" : "charts.onDeposited", {
+                    pct: formatSignedPercent(x.simple),
+                    base: formatEuro(x.gainBase),
+                  }),
+                ]),
             formatDate(x.date),
             ...staleLine(x.staleSince),
           ],
@@ -216,7 +224,7 @@ export function PerformanceCard(props: {
           lines: [
             x.onCostPercent === null
               ? t("charts.costTip", { cost: formatEuro(x.cost) })
-              : t("charts.onCostTip", {
+              : t(fromStart ? "charts.onCostTipFrom" : "charts.onCostTip", {
                   pct: formatSignedPercent(x.onCostPercent),
                   cost: formatEuro(x.cost),
                 }),
@@ -244,7 +252,7 @@ export function PerformanceCard(props: {
           tip: {
             title: formatSignedPercent(x.onCostPercent ?? "0"),
             lines: [
-              t("charts.onCostTip", {
+              t(fromStart ? "charts.onCostTipFrom" : "charts.onCostTip", {
                 pct: formatSignedEuro(x.onCost),
                 cost: formatEuro(x.cost),
               }),
@@ -273,9 +281,9 @@ export function PerformanceCard(props: {
           tip: {
             title: formatSignedPercent(x.simple ?? "0"),
             lines: [
-              t("charts.simpleTip", {
+              t(fromStart ? "charts.simpleTipFrom" : "charts.simpleTip", {
                 gain: formatSignedEuro(x.gain),
-                deposited: formatEuro(x.deposited),
+                deposited: formatEuro(x.gainBase),
               }),
               formatDate(x.date),
               ...staleLine(x.staleSince),

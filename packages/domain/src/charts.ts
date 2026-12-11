@@ -175,7 +175,7 @@ export function positionsMap(
     if (!first || end < first.date) continue;
     const value = own[dayNumber(end) - dayNumber(first.date)]?.value ?? own.at(-1)?.value ?? ZERO;
     if (!value.greaterThan(ZERO)) continue;
-    const perf = performance(own, start, end, false);
+    const perf = performance(own, start, end, null);
     cells.push({ security, value, twr: perf?.twr ?? "0", change: perf?.change ?? "0" });
   }
   const total = cells.reduce((a, c) => a.plus(c.value), ZERO);

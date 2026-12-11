@@ -545,14 +545,14 @@
     "hint": {
       "value": "What the assets are worth, day by day.",
       "deposited": "The value and your net deposits (buys − sells): the gap between the two lines is the gain, income excluded.",
-      "gain": "What you are gaining: on the cost of what you hold, or in total with income and sales; in euros or in percent.",
+      "gain": "What you gained over the chosen period, from 0 at its start: on the cost of what you hold, or in total with income and sales; in euros or in percent.",
       "twr": "TWR: how the investments did, without the effect of when and how much you deposited. The one to compare with a benchmark.",
       "bars": "What you gained or lost each day, week or month, not counting deposits and withdrawals.",
       "drawdown": "How far below the highest point of the period you are, on the TWR.",
-      "onCost": "Value − cost of what you hold (as Getquin and the Gain/loss above).",
-      "total": "Value − net deposits + income received: everything you have earned since the start.",
+      "onCost": "Value − cost of what you hold. Over Max it is the Gain/loss above (as Getquin); over a shorter period what you held at its start counts at its value on that day, as if you had bought it then.",
+      "total": "Change in value − net deposits + income received: everything you earned over the period; over Max, since the start.",
       "eur": "In euros.",
-      "pct": "In percent: on cost, or on net deposits for the total."
+      "pct": "In percent: on cost, or on net deposits for the total. Over a period shorter than Max: on the value at its start plus what you bought (or deposited, net) since."
     },
     "gainBasis": "Gain basis",
     "onCostBasis": "On cost",
@@ -561,6 +561,9 @@
     "onCostLabel": "Gain/loss on cost over time",
     "onCostPctLabel": "Gain/loss on cost in percent over time",
     "onCostTip": "{{pct}} on a cost of {{cost}}",
+    "onCostTipFrom": "{{pct}} on {{cost}} (starting value + buys)",
+    "onBase": "{{pct}} on {{base}} (starting value + net deposits)",
+    "simpleTipFrom": "gain {{gain}} on {{deposited}} (starting value + net deposits)",
     "costTip": "cost {{cost}}",
     "noOnCost": "You held nothing in this period.",
     "title": "Charts",

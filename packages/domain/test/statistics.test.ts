@@ -114,7 +114,7 @@ describe("statistics: golden Example Q", () => {
 describe("statistics: rules", () => {
   it("net gain plus taxes is the change of the horizon", () => {
     const st = statistics({ days, positions, taxes: exampleQ.taxes, start: null, end: TODAY });
-    const p = performance(days, null, TODAY);
+    const p = performance(days, null, TODAY, [exampleQ.A, exampleQ.B]);
     expect(toDecimalString(dec(st?.gain.net ?? "0").plus(8))).toBe(p?.change);
   });
 

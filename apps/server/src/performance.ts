@@ -114,11 +114,11 @@ export type SeriesCache = ReturnType<typeof seriesCache>;
 
 /** Null when there is nothing to show in the horizon (no movements, or a range before the first). */
 export function performanceOf(series: OwnerSeries, horizon: Horizon) {
-  const { days, today, session } = series;
+  const { days, today, session, positions } = series;
   const p =
     horizon.kind === "custom"
-      ? performance(days, horizon.from, horizon.to)
-      : performance(days, horizonStart(horizon.kind, today, session), today);
+      ? performance(days, horizon.from, horizon.to, positions)
+      : performance(days, horizonStart(horizon.kind, today, session), today, positions);
   if (!p) return null;
   // Points and bars are only drawn: display precision keeps the answer small.
   return {
@@ -129,6 +129,7 @@ export function performanceOf(series: OwnerSeries, horizon: Horizon) {
       twr: round(x.twr, 6),
       deposited: round(x.deposited, 2),
       gain: round(x.gain, 2),
+      gainBase: round(x.gainBase, 2),
       simple: x.simple === null ? null : round(x.simple, 6),
       cost: round(x.cost, 2),
       onCost: round(x.onCost, 2),
