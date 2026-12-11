@@ -25,16 +25,8 @@ These hold across the whole project. Breaking one needs an entry in [decisions.m
 
 ## Closed milestones
 
-M0–M20 are in [plan-archive.md](plan-archive.md), which is not read at the start of a session. When a milestone is approved and closed, move its section there.
+M0–M21 are in [plan-archive.md](plan-archive.md), which is not read at the start of a session. When a milestone is approved and closed, move its section there.
 
 ---
 
-## M21 — Headline: gain of the horizon under the value, TWR beside it
-
-Request (2026-12-11): under the current value the amount was the change of the horizon in euro and the percent its TWR, which is not the ratio of the two and misleads (−11,99 € next to +31,69%). The user wants the gain in euro with its own percent there, and the TWR where the total gain was. Chosen by the user on 2026-12-11: the line under the value keeps following the horizon of the chart (gain of the horizon and its simple return; over `Max` the total gain on net deposits), the TWR of the horizon takes the third headline figure, and the total gain since the first movement takes the TWR's place among the figures below.
-
-Exit criteria: under the value, euro and percent are the total gain of the horizon and its simple return (domain.md "Gain over a horizon"), the last point of the chart Guadagno → Totale; over `Max` they are the total gain and its percent on net deposits; the third headline figure is the TWR of the horizon; the second figure below is the total gain since the first movement, whatever the horizon; every (i) says what its figure is, in both languages.
-
-- [x] **M21-T1 Plan and documents.** This list; domain.md (the simple return of the horizon as a number of the performance), design.md and concept.md.
-- [x] **M21-T2 Engine, API and headline.** `simple` on the performance (domain, API contract, generated client); the headline and the figures below in `OverviewPage`; strings and hints in Italian and English; review scenario.
-- [x] **M21-T3 Close.** `npm run check`; `e2e/run.sh --only m13` (review scenario with the new steps on the line under the value, and the English interface; the benchmark step skipped, onvista 429); no code review sub-agent (a few lines of the engine, covered by tests); review note `docs/reviews/M21.md`; test image `2026.12.11-4d8cc0f`.
+No milestone open. The next one is refined from the user's next request.
