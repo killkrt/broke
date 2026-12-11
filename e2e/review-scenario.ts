@@ -367,6 +367,27 @@ async function m3(page: Page) {
   await card.getByText("per giorno, al netto dei depositi").waitFor();
   assert.match(await main(), /solo da 1 anno in su/);
 
+  // M20: over a horizon the gain chart counts from its start (domain.md "Gain over a horizon").
+  const month = (await (await page.request.get(`${BASE}/api/performance?horizon=1m`)).json())
+    .performance;
+  const [monthFirst, monthLast] = [month.points[0], month.points.at(-1)];
+  assert.equal(monthFirst.date, month.start, "the month starts after the first movement");
+  assert.deepEqual(
+    [monthFirst.gain, monthFirst.simple, monthFirst.onCost, monthFirst.onCostPercent].map(Number),
+    [0, 0, 0, 0],
+    "the gain of the month starts from 0",
+  );
+  assert.equal(Number(monthFirst.cost).toFixed(2), Number(month.startValue).toFixed(2));
+  assert.ok(
+    Math.abs(Number(monthLast.gain) - Number(month.change)) < 0.01,
+    "the total gain of the month is its change",
+  );
+  await card.getByRole("button", { name: "Guadagno", exact: true }).click();
+  await page.getByRole("slider", { name: "Guadagno totale nel tempo" }).waitFor();
+  assert.ok((await tip()).startsWith(signed(monthLast.gain)), "the gain chart shows the month");
+  await card.getByRole("button", { name: "Variazioni", exact: true }).click();
+  await page.getByRole("slider", { name: /Variazione per periodo/ }).waitFor();
+
   // Custom range; the choice survives a reload and applies to a single portfolio too.
   await card.getByRole("button", { name: "Periodo personalizzato" }).click();
   await card.getByLabel("Dalla chiusura del").fill("2025-06-30");

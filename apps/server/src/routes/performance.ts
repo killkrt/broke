@@ -38,15 +38,18 @@ const Performance = z
           ),
           deposited: Decimal.describe("Net deposits since the first movement, EUR"),
           gain: Decimal.describe(
-            "Total gain since the first movement: value − net deposits + income, EUR",
+            "Total gain of the horizon: the change of value − net deposits + income since its start, EUR; since the first movement when the horizon starts before it",
           ),
-          simple: Decimal.nullable().describe(
-            "Total gain over net deposits; null when they are 0 or less",
+          gainBase: Decimal.describe(
+            "What `simple` is made on: the value at the start of the horizon plus the net deposits since, EUR",
           ),
+          simple: Decimal.nullable().describe("gain over gainBase; null when it is 0 or less"),
           drawdown: Decimal.describe("Below the highest TWR of the horizon so far; −0.05 is −5%"),
-          cost: Decimal.describe("Invested capital: the cost of what is held, EUR"),
-          onCost: Decimal.describe("Gain/loss on cost of what is held: value − cost, EUR"),
-          onCostPercent: Decimal.nullable().describe("onCost over cost; null when nothing is held"),
+          cost: Decimal.describe(
+            "Cost of what is held, EUR, what was held at the start of the horizon counted at its value then; the invested capital when the horizon starts before the first movement",
+          ),
+          onCost: Decimal.describe("Gain/loss on cost of the horizon: value − cost, EUR"),
+          onCostPercent: Decimal.nullable().describe("onCost over cost; null when cost is 0"),
         }),
       )
       .describe("One per calendar day, rounded for display"),

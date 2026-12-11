@@ -188,6 +188,7 @@ export {
   type DatedRate,
   isStale,
   priceOn,
+  rebasedCost,
   type SeriesDay,
   type SeriesPosition,
   type TradeForPrice,

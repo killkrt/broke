@@ -439,7 +439,7 @@ export function statistics(input: {
         !(d.value.isZero() && d.deposits.isZero() && d.withdrawals.isZero() && d.income.isZero()),
     );
     if (active.length === 0) continue;
-    const perf = performance(own, s, e, false);
+    const perf = performance(own, s, e, null);
     if (!perf) continue;
     securities.push({
       security,

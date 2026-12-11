@@ -3657,7 +3657,11 @@
                   "$ref": "#/components/schemas/DecimalInput"
                 },
                 "gain": {
-                  "description": "Total gain since the first movement: value − net deposits + income, EUR",
+                  "description": "Total gain of the horizon: the change of value − net deposits + income since its start, EUR; since the first movement when the horizon starts before it",
+                  "$ref": "#/components/schemas/DecimalInput"
+                },
+                "gainBase": {
+                  "description": "What `simple` is made on: the value at the start of the horizon plus the net deposits since, EUR",
                   "$ref": "#/components/schemas/DecimalInput"
                 },
                 "simple": {
@@ -3669,18 +3673,18 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Total gain over net deposits; null when they are 0 or less"
+                  "description": "gain over gainBase; null when it is 0 or less"
                 },
                 "drawdown": {
                   "description": "Below the highest TWR of the horizon so far; −0.05 is −5%",
                   "$ref": "#/components/schemas/DecimalInput"
                 },
                 "cost": {
-                  "description": "Invested capital: the cost of what is held, EUR",
+                  "description": "Cost of what is held, EUR, what was held at the start of the horizon counted at its value then; the invested capital when the horizon starts before the first movement",
                   "$ref": "#/components/schemas/DecimalInput"
                 },
                 "onCost": {
-                  "description": "Gain/loss on cost of what is held: value − cost, EUR",
+                  "description": "Gain/loss on cost of the horizon: value − cost, EUR",
                   "$ref": "#/components/schemas/DecimalInput"
                 },
                 "onCostPercent": {
@@ -3692,7 +3696,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "onCost over cost; null when nothing is held"
+                  "description": "onCost over cost; null when cost is 0"
                 }
               },
               "required": [
@@ -3702,6 +3706,7 @@
                 "staleSince",
                 "deposited",
                 "gain",
+                "gainBase",
                 "simple",
                 "drawdown",
                 "cost",
@@ -10044,7 +10049,11 @@
                   "$ref": "#/components/schemas/Decimal"
                 },
                 "gain": {
-                  "description": "Total gain since the first movement: value − net deposits + income, EUR",
+                  "description": "Total gain of the horizon: the change of value − net deposits + income since its start, EUR; since the first movement when the horizon starts before it",
+                  "$ref": "#/components/schemas/Decimal"
+                },
+                "gainBase": {
+                  "description": "What `simple` is made on: the value at the start of the horizon plus the net deposits since, EUR",
                   "$ref": "#/components/schemas/Decimal"
                 },
                 "simple": {
@@ -10056,18 +10065,18 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Total gain over net deposits; null when they are 0 or less"
+                  "description": "gain over gainBase; null when it is 0 or less"
                 },
                 "drawdown": {
                   "description": "Below the highest TWR of the horizon so far; −0.05 is −5%",
                   "$ref": "#/components/schemas/Decimal"
                 },
                 "cost": {
-                  "description": "Invested capital: the cost of what is held, EUR",
+                  "description": "Cost of what is held, EUR, what was held at the start of the horizon counted at its value then; the invested capital when the horizon starts before the first movement",
                   "$ref": "#/components/schemas/Decimal"
                 },
                 "onCost": {
-                  "description": "Gain/loss on cost of what is held: value − cost, EUR",
+                  "description": "Gain/loss on cost of the horizon: value − cost, EUR",
                   "$ref": "#/components/schemas/Decimal"
                 },
                 "onCostPercent": {
@@ -10079,7 +10088,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "onCost over cost; null when nothing is held"
+                  "description": "onCost over cost; null when cost is 0"
                 }
               },
               "required": [
@@ -10089,6 +10098,7 @@
                 "staleSince",
                 "deposited",
                 "gain",
+                "gainBase",
                 "simple",
                 "drawdown",
                 "cost",
