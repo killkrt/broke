@@ -97,6 +97,8 @@ Added on 2026-12-07 (asked by the user: "indicators that tell me how my investme
 5. **Total gain**: value − net deposits + income received, in euro, with its percent on net deposits (the "simple return" of brokers and of Getquin); a headline figure next to the gain/loss, which stays.
 6. **More charts** beside value, TWR and changes: value and net deposits; gain, on cost (as the headline gain/loss) or total, in euro or percent (the total in percent is the simple return); drawdown. Realised gains also as a percent of the cost of what was sold.
 
+Changed on 2026-12-11 (asked by the user): the gain chart starts from 0 at the start of the chosen range and shows the gain of that range, as if what was held at its start had been bought that day at its value; over the whole history it is unchanged. The headline figures stay those since the first movement.
+
 The chart horizons are: day, week, month, year to date, year, max, custom.
 
 ## Cash accounts and goals
