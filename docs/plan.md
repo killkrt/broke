@@ -25,16 +25,8 @@ These hold across the whole project. Breaking one needs an entry in [decisions.m
 
 ## Closed milestones
 
-M0–M19 are in [plan-archive.md](plan-archive.md), which is not read at the start of a session. When a milestone is approved and closed, move its section there.
+M0–M20 are in [plan-archive.md](plan-archive.md), which is not read at the start of a session. When a milestone is approved and closed, move its section there.
 
 ---
 
-## M20 — Gain chart from the start of the range
-
-Request (2026-12-11): the gain chart showed the same percentage whatever the range, because every point was counted from the first movement; the user wants it to start from 0 at the start of the range. Chosen by the user on 2026-12-11: "as if bought at the start of the period" (the value at the start becomes the cost), not the same curve shifted to zero.
-
-Exit criteria: in "Guadagno", with `Sul carico` or `Totale`, in € or %, the first point of `1S`, `1M`, `YTD`, `1A` and of a custom range is 0 and the curve is the gain of the range; over `Max` nothing changes and the last point is the headline; on `1G` the last month, from 0.
-
-- [x] **M20-T1 Plan and formulas.** This list; domain.md "Gain over a horizon" with Example E over `(1, 4]`; design.md and concept.md.
-- [x] **M20-T2 Engine, API and chart.** `rebasedCost` in `packages/domain/src/series.ts` (per position, from its value at the start); `performance` takes the positions for its points and gives `gain`, `gainBase`, `simple`, `cost` (now `K′`), `onCost`, `onCostPercent` over the horizon; expected values of the example computed by a sub-agent from the formulas only; API contract and generated client; tooltips and hints of the chart in both languages.
-- [x] **M20-T3 Close.** `npm run check`; `e2e/run.sh --only m17` (review scenario with the new step on the gain of the month, M17 and M11; the benchmark step skipped, onvista 429); review note `docs/reviews/M20.md`; test image `2026.12.11-adaad6d`.
+No milestone open. The next one is refined from the user's next request.

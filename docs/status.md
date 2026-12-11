@@ -5,8 +5,8 @@ Updated: 2026-12-11
 ## Now
 
 - **Release:** `2026.12.08-0b56a7e` (M19), also `latest` on Docker Hub; built from the milestone branch before the merge, so its code is that of `m19` (only documents changed after it). Tags `m0`–`m15` point into the old history (gitea only), `m16` onwards into the public one.
-- **Milestone:** M20 (gain chart from the start of the range) on branch `m20-gain-from-range-start`, asked on 2026-12-11: ready for the user's review ([reviews/M20.md](reviews/M20.md)). Test image `2026.12.11-adaad6d` on Docker Hub (the code of M20; `latest` is still M19).
-- **Next action:** the user's review of M20; on approval merge into `main`, tag `m20`, move the milestone to the archive, release `latest`.
+- **Milestone:** none open. M20 (gain chart from the start of the range) approved on 2026-12-11, merged into `main`, tagged `m20`; not pushed to gitea and GitHub yet (not asked).
+- **Next action:** the next request of the user.
 - **Benchmark e2e owed:** on 2026-12-04 onvista answered 429 (rate limit) to this address all day, so `npm run e2e` now asks onvista first and, on a 429, skips only M4's benchmark step, saying so at the start and at the end. Everything else passed on 2026-12-04 and again on 2026-12-07 (M18); rerun when onvista answers again to cover the benchmark: on 2026-12-08 it answered direct requests (search and breakdowns) again, but every e2e run of M19 on 2026-12-08 still got a 429: still owed. On 2026-12-08 the ECB's €STR service also answered 503 for a while, so M17's step "the €STR has been downloaded" failed until it came back (the server retries after an hour); rerun later it passed. In M17 the skipped step also leaves beta, the correlation with the benchmark and the benchmark's rolling line checked by the engine and API tests only, not in the browser. On 2026-12-11 (M20, review scenario and M17 only) onvista answered 429 again: still owed.
 - **Docker on a PC (2026-12-04, outside milestones):** [deploy/compose/compose.yaml](../deploy/compose/compose.yaml) runs the public `killkrt/broke:latest` image on any computer with Docker (port 8080, named volume `broke-data`); guide in [install.md](install.md) section 9. The file downloads from GitHub's raw URL, since the repository is public. Image not yet started through this file.
 - **Repositories (D37):** one history on `gitea` and `github`, every push checked by the pre-push hook (`.githooks/pre-push`). `main` restarted on 2026-12-04 on top of the public GitHub history; the old history is only on gitea, branch `archive/pre-public`.
@@ -51,4 +51,4 @@ None.
 | M17 — More charts and statistics | [reviews/M17.md](reviews/M17.md) | approved | 2026-12-04 |
 | M18 — List horizon, total gain and more charts | [reviews/M18.md](reviews/M18.md) | approved | 2026-12-07 |
 | M19 — Bonds bought at issue, composition and asset classes | [reviews/M19.md](reviews/M19.md) | approved | 2026-12-08 |
-| M20 — Gain chart from the start of the range | [reviews/M20.md](reviews/M20.md) | in review | 2026-12-11 |
+| M20 — Gain chart from the start of the range | [reviews/M20.md](reviews/M20.md) | approved | 2026-12-11 |
