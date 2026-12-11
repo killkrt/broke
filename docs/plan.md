@@ -37,4 +37,4 @@ Exit criteria: under the value, euro and percent are the total gain of the horiz
 
 - [x] **M21-T1 Plan and documents.** This list; domain.md (the simple return of the horizon as a number of the performance), design.md and concept.md.
 - [x] **M21-T2 Engine, API and headline.** `simple` on the performance (domain, API contract, generated client); the headline and the figures below in `OverviewPage`; strings and hints in Italian and English; review scenario.
-- [~] **M21-T3 Close.** `npm run check`; `e2e/run.sh --only m13` (review scenario with the new steps on the line under the value, and the English interface; the benchmark step skipped, onvista 429); no code review sub-agent (a few lines of the engine, covered by tests); review note `docs/reviews/M21.md`; test image.
+- [x] **M21-T3 Close.** `npm run check`; `e2e/run.sh --only m13` (review scenario with the new steps on the line under the value, and the English interface; the benchmark step skipped, onvista 429); no code review sub-agent (a few lines of the engine, covered by tests); review note `docs/reviews/M21.md`; test image `2026.12.11-4d8cc0f`.
