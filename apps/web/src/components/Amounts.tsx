@@ -13,8 +13,11 @@ export function BigValue({ value }: { value: string }) {
   );
 }
 
-/** Signed amount with sign, arrow and colour: never colour alone (design.md). */
-export function Delta(props: { amount: string; percent?: string; suffix?: string }) {
+/**
+ * Signed amount with sign, arrow and colour: never colour alone (design.md). Without a percent
+ * (none given, or null: it does not exist), the amount alone.
+ */
+export function Delta(props: { amount: string; percent?: string | null; suffix?: string }) {
   const { t } = useTranslation();
   const up = isGain(props.amount);
   return (
@@ -22,7 +25,7 @@ export function Delta(props: { amount: string; percent?: string; suffix?: string
       <Icon name={up ? "up" : "down"} />
       <span className="visually-hidden">{up ? t("amounts.up") : t("amounts.down")}</span>
       {formatSignedEuro(props.amount)}
-      {props.percent !== undefined && ` (${formatSignedPercent(props.percent)})`}
+      {props.percent != null && ` (${formatSignedPercent(props.percent)})`}
       {props.suffix}
     </span>
   );

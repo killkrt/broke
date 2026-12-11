@@ -35,6 +35,6 @@ Request (2026-12-11): under the current value the amount was the change of the h
 
 Exit criteria: under the value, euro and percent are the total gain of the horizon and its simple return (domain.md "Gain over a horizon"), the last point of the chart Guadagno → Totale; over `Max` they are the total gain and its percent on net deposits; the third headline figure is the TWR of the horizon; the second figure below is the total gain since the first movement, whatever the horizon; every (i) says what its figure is, in both languages.
 
-- [~] **M21-T1 Plan and documents.** This list; domain.md (the simple return of the horizon as a number of the performance), design.md and concept.md.
-- [ ] **M21-T2 Engine, API and headline.** `simple` on the performance (domain, API contract, generated client); the headline and the figures below in `OverviewPage`; strings and hints in Italian and English; review scenario.
+- [x] **M21-T1 Plan and documents.** This list; domain.md (the simple return of the horizon as a number of the performance), design.md and concept.md.
+- [~] **M21-T2 Engine, API and headline.** `simple` on the performance (domain, API contract, generated client); the headline and the figures below in `OverviewPage`; strings and hints in Italian and English; review scenario.
 - [ ] **M21-T3 Close.** `npm run check`; review scenario; review note `docs/reviews/M21.md`; test image.
